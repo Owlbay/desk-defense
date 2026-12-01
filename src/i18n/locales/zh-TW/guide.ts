@@ -108,7 +108,7 @@ export default {
 
   // ───────────── 玩法 · 模式 ─────────────
   'guide.play.modes.title': '模式',
-  'guide.play.modes.intro': '三種玩法加一個每日挑戰。無盡模式和每日挑戰一開始就能玩；通關戰役第一章後開放自訂模式，並解鎖更多地圖。',
+  'guide.play.modes.intro': '三種玩法加一個每日挑戰，全部一開始就能玩：戰役的每一章、無盡和自訂的所有地圖都不需要先解鎖。',
   'guide.play.modes.campaign.name': '戰役',
   'guide.play.modes.campaign.desc':
     '3 章，每章一張地圖、20 波手工編排的波次，可選普通或困難。依剩餘生命評 1～3 星，星星用來買永久天賦；新塔和新技能隨進度解鎖。',
@@ -130,8 +130,7 @@ export default {
   'guide.play.modes.diff.col.interest': '利息上限',
   'guide.play.modes.diff.eliteNever': '不出現',
   'guide.play.modes.diff.abyss': '魔境 {n}',
-  'guide.play.modes.diff.unlock':
-    '解鎖：簡單和普通一開始就能選；普通撐到第 30 波開困難，困難第 40 波開噩夢，噩夢第 35 波開魔境 I，之後每級魔境撐到第 30 波開下一級。',
+  'guide.play.modes.diff.unlock': '難度：所有難度（簡單到魔境 X）一開始都能選，沒有解鎖門檻；難度越高墨水越多。',
   'guide.play.modes.seed':
     '**種子**：同一個種子代表同樣的雜物配置、波次和事件時間表。暫停選單、結算畫面和排行榜裡都能複製，傳給朋友就能打同一局。',
   'guide.play.modes.score': '**得分** =（撐過的波數 × 100 + 擊殺數 + 剩餘生命 × 50 + 剩餘金幣 × 0.1）× 難度倍率。',

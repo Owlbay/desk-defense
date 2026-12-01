@@ -136,38 +136,22 @@ describe('progress rules', () => {
     expect(p.currency.star).toBe(3);
   });
 
-  it('chapter / difficulty unlocks', () => {
+  it('all modes / chapters / difficulties are open from the start', () => {
     const p = defaultProfile();
-    expect(chapterUnlocked(p, 'ch1')).toBe(true);
-    expect(chapterUnlocked(p, 'ch2')).toBe(false);
-    expect(campaignDiffUnlocked(p, 'ch1', 'hard')).toBe(false);
-    // 无尽模式默认开放（新玩家可直接玩，简单 / 普通可选，只有第一章地图）；自定义仍需通关第一章
+    for (const m of ['ch1', 'ch2', 'ch3'] as const) {
+      expect(chapterUnlocked(p, m)).toBe(true);
+      expect(campaignDiffUnlocked(p, m, 'normal')).toBe(true);
+      expect(campaignDiffUnlocked(p, m, 'hard')).toBe(true);
+    }
+    expect(campaignDiffUnlocked(p, 'ch1', 'easy')).toBe(false);
     expect(endlessUnlocked(p)).toBe(true);
-    expect(difficultyUnlocked(p, 'normal')).toBe(true);
-    expect(endlessMaps(p, ['ch1', 'ch2', 'ch3'])).toEqual(['ch1']);
-    expect(customUnlocked(p)).toBe(false);
-    recordCampaignClear(p, 'ch1', 'normal', 1);
     expect(customUnlocked(p)).toBe(true);
-    expect(endlessMaps(p, ['ch1', 'ch2', 'ch3'])).toEqual(['ch1']);
-    expect(chapterUnlocked(p, 'ch2')).toBe(true);
-    expect(campaignDiffUnlocked(p, 'ch1', 'hard')).toBe(true);
-    expect(difficultyUnlocked(p, 'normal')).toBe(true);
-    expect(difficultyUnlocked(p, 'hard')).toBe(false);
-    p.bestWave.normal = 30;
-    expect(difficultyUnlocked(p, 'hard')).toBe(true);
-    expect(difficultyUnlocked(p, 'nightmare')).toBe(false);
-    p.bestWave.hard = 40;
-    expect(difficultyUnlocked(p, 'nightmare')).toBe(true);
-    expect(maxAbyssLevel(p)).toBe(0);
-    p.bestWave.nightmare = 35;
-    expect(maxAbyssLevel(p)).toBe(1);
-    p.bestWave.abyss1 = 30;
-    p.bestWave.abyss2 = 29;
-    expect(maxAbyssLevel(p)).toBe(2);
-    expect(difficultyUnlocked(p, 'abyss', 2)).toBe(true);
-    expect(difficultyUnlocked(p, 'abyss', 3)).toBe(false);
-    for (let i = 1; i <= 10; i++) p.bestWave[`abyss${i}`] = 60;
+    expect(endlessMaps(p, ['ch1', 'ch2', 'ch3'])).toEqual(['ch1', 'ch2', 'ch3']);
+    for (const d of ['easy', 'normal', 'hard', 'nightmare'] as const) expect(difficultyUnlocked(p, d)).toBe(true);
     expect(maxAbyssLevel(p)).toBe(10);
+    expect(difficultyUnlocked(p, 'abyss', 1)).toBe(true);
+    expect(difficultyUnlocked(p, 'abyss', 10)).toBe(true);
+    expect(difficultyUnlocked(p, 'abyss', 11)).toBe(false);
   });
 
   it('ink by difficulty factor', () => {

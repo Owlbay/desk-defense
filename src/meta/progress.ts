@@ -87,17 +87,14 @@ export function chapterCleared(p: Profile, map: MapId): boolean {
   return CAMPAIGN_DIFFS.some((d) => campaignStars(p, map, d) > 0);
 }
 
-export function chapterUnlocked(p: Profile, map: MapId): boolean {
-  const i = MAPS.indexOf(map);
-  if (i <= 0) return true;
-  return chapterCleared(p, MAPS[i - 1]);
+/** 所有章节默认开放（不再要求通关上一章） */
+export function chapterUnlocked(_p: Profile, map: MapId): boolean {
+  return MAPS.includes(map);
 }
 
-/** 战役困难：需先通关该章普通 */
-export function campaignDiffUnlocked(p: Profile, map: MapId, d: DifficultyId): boolean {
-  if (!chapterUnlocked(p, map)) return false;
-  if (d === 'hard') return campaignStars(p, map, 'normal') > 0;
-  return d === 'normal';
+/** 战役普通 / 困难默认都能挑战（不再要求先通关普通） */
+export function campaignDiffUnlocked(_p: Profile, map: MapId, d: DifficultyId): boolean {
+  return chapterUnlocked(_p, map) && CAMPAIGN_DIFFS.includes(d);
 }
 
 /** 记录战役通关，返回新获得的星星（只计提升的部分） */
@@ -115,39 +112,22 @@ export function totalStarsEarned(p: Profile): number {
   return Object.values(p.campaign).reduce((a, b) => a + b, 0);
 }
 
-// ───────────── 无尽难度解锁（文档 04 §2.2） ─────────────
+// ───────────── 模式 / 难度开放 ─────────────
+// 战役、无尽、自定义全部默认开放：所有章节、所有难度（含魔境 I–X）一开始就能挑战。
+// 下面的函数保留签名，方便以后需要时重新加门槛。
 
-/** 无尽模式默认开放：新玩家打开游戏就能直接玩（地图至少有第一章，其他章节通关战役后加入） */
-export const ENDLESS_OPEN_BY_DEFAULT = true;
-export const endlessUnlocked = (p: Profile): boolean => ENDLESS_OPEN_BY_DEFAULT || chapterCleared(p, 'ch1');
-/** 自定义模式仍需通关战役第一章 */
-export const customUnlocked = (p: Profile): boolean => chapterCleared(p, 'ch1');
-/** 无尽模式可选的地图：第一章始终可选，其余章节通关后加入 */
-export const endlessMaps = (p: Profile, all: readonly MapId[]): MapId[] => all.filter((m) => m === 'ch1' || chapterCleared(p, m));
+export const endlessUnlocked = (_p: Profile): boolean => true;
+export const customUnlocked = (_p: Profile): boolean => true;
+/** 无尽模式可选的地图：全部章节 */
+export const endlessMaps = (_p: Profile, all: readonly MapId[]): MapId[] => [...all];
 
 export const bestWave = (p: Profile, key: string): number => p.bestWave[key] ?? 0;
 
-/** 已解锁的最高魔境等级（0 = 未解锁） */
-export function maxAbyssLevel(p: Profile): number {
-  if (bestWave(p, 'nightmare') < 35) return 0;
-  let lvl = 1;
-  while (lvl < ABYSS_MAX && bestWave(p, `abyss${lvl}`) >= 30) lvl++;
-  return lvl;
-}
+/** 可选的最高魔境等级：全部开放 */
+export const maxAbyssLevel = (_p: Profile): number => ABYSS_MAX;
 
-export function difficultyUnlocked(p: Profile, d: DifficultyId, abyssLevel = 1): boolean {
-  if (!endlessUnlocked(p)) return false;
-  switch (d) {
-    case 'easy':
-    case 'normal':
-      return true;
-    case 'hard':
-      return bestWave(p, 'normal') >= 30;
-    case 'nightmare':
-      return bestWave(p, 'hard') >= 40;
-    case 'abyss':
-      return abyssLevel <= maxAbyssLevel(p);
-  }
+export function difficultyUnlocked(_p: Profile, d: DifficultyId, abyssLevel = 1): boolean {
+  return DIFFS.includes(d) && (d !== 'abyss' || (abyssLevel >= 1 && abyssLevel <= ABYSS_MAX));
 }
 
 export function unlockHint(d: DifficultyId, abyssLevel = 1): string {

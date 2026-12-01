@@ -122,7 +122,7 @@ export default {
   // ───────────── How to Play · Modes ─────────────
   'guide.play.modes.title': 'Modes',
   'guide.play.modes.intro':
-    'Three ways to play, plus a Daily Challenge. Endless and the Daily Challenge are open from the start; clearing Chapter 1 of the Campaign opens Custom mode and more maps.',
+    'Three ways to play, plus a Daily Challenge, all open from the start: every Campaign chapter and every map in Endless and Custom is available right away.',
   'guide.play.modes.campaign.name': 'Campaign',
   'guide.play.modes.campaign.desc':
     '3 chapters, each with its own map and 20 hand-crafted waves, on Normal or Hard. You earn 1–3 stars based on lives left, and stars buy permanent talents. New towers and skills unlock as you progress.',
@@ -146,7 +146,7 @@ export default {
   'guide.play.modes.diff.eliteNever': 'Never',
   'guide.play.modes.diff.abyss': 'Abyss {n}',
   'guide.play.modes.diff.unlock':
-    'Unlocks: Easy and Normal are available from the start. Reach wave 30 on Normal for Hard, wave 40 on Hard for Nightmare, and wave 35 on Nightmare for Abyss I. After that, reach wave 30 on each Abyss level to open the next.',
+    'Difficulty: every level, from Easy to Abyss X, is open from the start. Higher difficulties earn more ink.',
   'guide.play.modes.seed':
     '**Seed**: the same seed means the same clutter layout, waves and event schedule. You can copy it from the pause menu, the results screen and the leaderboard. Send it to a friend to play the exact same run.',
   'guide.play.modes.score': '**Score** = (waves survived × 100 + kills + lives left × 50 + gold left × 0.1) × difficulty multiplier.',

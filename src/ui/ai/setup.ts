@@ -7,16 +7,7 @@
 import { resolveConfig, saveableConfig } from '../../agent';
 import type { DifficultyId, MapId } from '../../core/types';
 import { t } from '../../i18n';
-import {
-  ABYSS_MAX,
-  campaignDiffUnlocked,
-  chapterCleared,
-  DIFF_NAME,
-  difficultyUnlocked,
-  MAPS,
-  maxAbyssLevel,
-  roman,
-} from '../../meta/progress';
+import { ABYSS_MAX, campaignDiffUnlocked, DIFF_NAME, difficultyUnlocked, MAPS, maxAbyssLevel, roman } from '../../meta/progress';
 import type { App } from '../App';
 import { audio } from '../audio';
 import { collapsible } from '../collapse';
@@ -39,17 +30,15 @@ export function mountAiSetup(app: App, body: HTMLElement): () => void {
   let disposed = false;
   const run = { seed: '', layoutSeed: randomSeed(), rerolled: false };
 
-  // ── 可选范围：AI 模式不发奖励，简单 / 普通与第一章始终可选，其余跟随玩家的解锁进度 ──
-  const mapOk = (m: MapId): boolean => (st.run.mode === 'campaign' ? chapterCleared(p, m) : m === 'ch1' || chapterCleared(p, m));
+  // ── 可选范围：所有模式、章节、难度默认开放（AI 模式不发奖励） ──
+  const mapOk = (m: MapId): boolean => MAPS.includes(m);
   const abyssMax = maxAbyssLevel(p);
   const diffOk = (d: DifficultyId): boolean => {
     if (st.run.mode === 'campaign') return (d === 'normal' || d === 'hard') && campaignDiffUnlocked(p, st.run.map, d);
     if (d === 'easy' || d === 'normal') return true;
     return d === 'abyss' ? abyssMax > 0 : difficultyUnlocked(p, d);
   };
-  const campaignOk = MAPS.some((m) => chapterCleared(p, m));
   const fixRun = (): void => {
-    if (st.run.mode === 'campaign' && !campaignOk) st.run.mode = 'endless';
     if (!mapOk(st.run.map)) st.run.map = MAPS.find(mapOk) ?? 'ch1';
     if (!diffOk(st.run.difficulty)) st.run.difficulty = 'normal';
     st.run.abyss = Math.max(1, Math.min(abyssMax || 1, st.run.abyss));
@@ -187,7 +176,7 @@ export function mountAiSetup(app: App, body: HTMLElement): () => void {
     fixRun();
     clear(modeBox);
     for (const m of ['endless', 'campaign'] as const) {
-      const ok = m === 'endless' || campaignOk;
+      const ok = true;
       modeBox.appendChild(
         h(
           `button.seg${st.run.mode === m ? '.on' : ''}${ok ? '' : '.locked'}`,

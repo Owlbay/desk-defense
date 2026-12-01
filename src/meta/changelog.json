@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.3.10",
+    "date": "2026-12-01",
+    "notes": {
+      "zh-CN": [
+        "战役、无尽、自定义全部默认开放：战役每一章的普通和困难、无尽和自定义的所有地图、所有难度（含魔境 I～X）一开始就能挑战，不再需要解锁"
+      ],
+      "zh-TW": [
+        "戰役、無盡、自訂全部預設開放：戰役每一章的普通和困難、無盡和自訂的所有地圖、所有難度（含魔境 I～X）一開始就能挑戰，不再需要解鎖"
+      ],
+      "en": [
+        "Campaign, Endless and Custom are all open from the start: every chapter on Normal and Hard, every map, and every difficulty up to Abyss X, with no unlock requirements"
+      ],
+      "ja": [
+        "キャンペーン、エンドレス、カスタムを最初からすべて開放：全章のふつう・むずかしい、全マップ、魔境 X までの全難易度に解放条件はなくなりました"
+      ]
+    }
+  },
+  {
     "version": "0.3.9",
     "date": "2026-11-30",
     "notes": {
