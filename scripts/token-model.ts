@@ -18,7 +18,7 @@ import { catalogText, decisionMessage, runHeader, systemBlocks } from '../src/ag
 import { scriptedTurn } from '../src/agent/providers/scripted';
 import type { DecisionContext, DecisionOutcome, LLMProvider } from '../src/agent/providers/types';
 import { runAgentGame } from '../src/agent/runner';
-import { LEGACY_TOOLS, SLIM_TOOLS } from '../src/agent/tools';
+import { AGENT_TOOLS, SLIM_TOOLS } from '../src/agent/tools';
 import { budgetTokens, emptyUsage, type TokenUsage, usageTotal } from '../src/agent/types';
 import { createWorld, type RunOptions } from '../src/core';
 import type { MapId } from '../src/core/types';
@@ -74,7 +74,7 @@ class TokenModel implements LLMProvider {
     const prefix = this.legacy
       ? LEGACY_RULES_TOKENS +
         estimateTokens(`# Reference data (static)\n${catalogText('all')}`) +
-        estimateTokens(JSON.stringify(LEGACY_TOOLS.map(({ name, description, input_schema }) => ({ name, description, input_schema }))))
+        estimateTokens(JSON.stringify(AGENT_TOOLS.map(({ name, description, input_schema }) => ({ name, description, input_schema }))))
       : estimateTokens(ctx.system.join('\n\n')) +
         estimateTokens(JSON.stringify(ctx.tools.map(({ name, description, input_schema }) => ({ name, description, input_schema }))));
     const msg = estimateTokens(this.legacy ? legacyMsg : ctx.message);
@@ -140,7 +140,7 @@ export async function tokenRun(
   const prefixTokens = legacy
     ? LEGACY_RULES_TOKENS +
       estimateTokens(catalogText('all')) +
-      estimateTokens(JSON.stringify(LEGACY_TOOLS.map(({ name, description, input_schema }) => ({ name, description, input_schema }))))
+      estimateTokens(JSON.stringify(AGENT_TOOLS.map(({ name, description, input_schema }) => ({ name, description, input_schema }))))
     : estimateTokens(systemBlocks('player').join('\n\n')) +
       estimateTokens(
         JSON.stringify(

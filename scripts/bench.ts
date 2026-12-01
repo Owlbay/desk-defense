@@ -7,16 +7,15 @@
  *    无限生命跑若干波，比较"打掉的敌人总生命 / 金币"。
  * 2) 辅助塔：同样金币的 一半铅笔 + 一半辅助塔，对比 全部铅笔。
  * 3) 传奇分支：每种塔 3 座直接升到 Lv10 的 A / B 分支（配 8 座 Lv5 铅笔打底），比较 25～40 波这些塔的输出与漏怪。
- * 4) 神话（文档 11 §5）：同样的布置但 3 座塔进化到 ★3（苍蝇拍：1 座，配 8 座 Lv5 订书机），只有第一座自动释放主动能力，统计 40～52 波：
+ * 4) 神话（文档 11 §5）：同样的布置但 3 座塔专精点满（3/3/3；苍蝇拍：1 座，配 8 座 Lv5 订书机），只有第一座的神话能力自动释放（其余压住冷却），统计 40～52 波：
  *    A / B 的"打掉的生命占比"之比（目标 ±15%），以及能力单次释放的价值 ÷ 大橡皮单次释放的价值（目标 1～1.5）。
  *    价值 = 开 / 关能力（或大橡皮）两局的漏掉生命之差 ÷ 释放次数。
  * 5) 台灯联动（文档 02 §2.5）：同样的位置（挨在一起），联动开 / 关（LAMP.link = 0）对比 Boss 波与普通波的输出；
  *    再拿 10 座激光笔（不限座数的大组）与同样金币的传奇 A 铅笔 / 尺子比较。单塔性价比里的"孤灯"用 --patch '{"lamp.link":0}' 跑 solo。
  */
-import { ABILITY_FX, EVO } from '../src/config/evolution';
+import { ABILITY_FX, SPEC } from '../src/config/evolution';
 import { BRANCH, LAMP, SWATTER, TOWERS } from '../src/config/towers';
 import { type Branch, createWorld, type IWorld, type MapId, type TowerId } from '../src/core';
-import { BOTS, StrategyBot } from './bots';
 import { airSamples, coverage, groundSamples, planMaze, targetCells } from './bots/maze';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
@@ -32,10 +31,10 @@ const ATTACKERS: TowerId[] = ['pencil', 'stapler', 'glue', 'lamp', 'compass', 'e
 /** 传奇 / 神话对比的塔（苍蝇拍只打空中，不参加单塔性价比） */
 const LEGENDS: TowerId[] = [...ATTACKERS, 'swatter', 'calculator', 'piggy'];
 
-// --patch '{"branch.glue.B.dps":8,"fx.pencil_b.mul":2}'：运行时临时改配置（branch / swatter / fx / evo / towers），不写文件
+// --patch '{"branch.glue.B.dps":8,"fx.pencil_b.mul":2}'：运行时临时改配置（branch / swatter / fx / spec / towers），不写文件
 const patchArg = arg('patch', '{}') === '{}' ? '' : arg('patch', '');
 if (patchArg) {
-  const roots: Record<string, unknown> = { branch: BRANCH, swatter: SWATTER, fx: ABILITY_FX, evo: EVO, towers: TOWERS, lamp: LAMP };
+  const roots: Record<string, unknown> = { branch: BRANCH, swatter: SWATTER, fx: ABILITY_FX, spec: SPEC, towers: TOWERS, lamp: LAMP };
   for (const [path, v] of Object.entries(JSON.parse(patchArg) as Record<string, number>)) {
     const parts = path.split('.');
     let o = roots[parts[0]] as Record<string, unknown>;
@@ -258,7 +257,7 @@ interface MythOut {
 }
 
 /** 跑第 1～to 波，统计 from 起的出怪生命、漏掉的生命（漏怪时的剩余生命 + 护盾）、释放次数；cast 每 20 步调用一次 */
-function mythRun(w: IWorld, from: number, to: number, cast?: () => void): MythOut {
+function mythRun(w: IWorld, from: number, to: number, cast?: () => void, each?: () => void): MythOut {
   const s = w.state;
   const out: MythOut = { spawned: 0, leaked: 0, casts: 0 };
   const last = new Map<number, { id: string; hp: number }>();
@@ -274,6 +273,7 @@ function mythRun(w: IWorld, from: number, to: number, cast?: () => void): MythOu
       w.command({ type: 'startWave' });
     }
     if (cast && s.wave >= from && step % 20 === 0) cast();
+    each?.();
     last.clear();
     for (const e of s.enemies) last.set(e.uid, { id: e.id, hp: e.hp + e.shield });
     w.step();
@@ -299,7 +299,7 @@ function mythRun(w: IWorld, from: number, to: number, cast?: () => void): MythOu
 function mythicBench(): void {
   const from = 40;
   const to = 52;
-  console.log(`\n## 4) 神话：3 座 ★3（A / B，自动放能力）+ 8 座 Lv5 铅笔，统计第 ${from}～${to} 波`);
+  console.log(`\n## 4) 神话：3 座专精 3/3/3（A / B，能力自动释放）+ 8 座 Lv5 铅笔，统计第 ${from}～${to} 波`);
   console.log(
     '   打掉占比 = 1 − 漏掉生命 / 出怪生命；能力价值 = (关能力漏掉 − 开能力漏掉) / 次数（只有 1 座塔放能力），与同布置下"大橡皮"的同一指标相比',
   );
@@ -312,20 +312,20 @@ function mythicBench(): void {
     for (const u of base) for (let l = 1; l < 5; l++) w.command({ type: 'upgrade', uid: u });
     for (const u of placeBest(w, id, air ? 1 : 3)) {
       for (let l = 1; l < 10; l++) w.command({ type: 'upgrade', uid: u, branch: br });
-      for (let k = 0; k < 3; k++) w.command({ type: 'evolve', uid: u });
+      for (let lv = 0; lv < 3; lv++) for (const track of [0, 1, 2] as const) w.command({ type: 'specialize', uid: u, track });
     }
     return w;
   };
-  // 只让第一座神话塔放能力（另外两座的冷却拉满）：三座同时放会互相重叠（全场定身、白昼……），
-  // 每次释放的价值就被低估了；大橡皮也只有一个施法者
-  const abilityCaster = (w: IWorld, map: MapId) => {
-    const bot = new StrategyBot(w, { ...BOTS.expert({ mode: 'custom', map }), abilities: 'ready' }) as unknown as { useAbilities(): void };
-    const myth = [...w.state.towers.values()].filter((t) => t.stars >= 3);
-    for (const t of myth.slice(1)) {
-      t.abilityCd = 1e9;
-      t.abilityCharges = 0;
-    }
-    return () => bot.useAbilities();
+  // 神话能力在 core 里自动释放。只让第一座放（另外两座压住冷却 / 充能）：三座同时放会互相重叠（全场定身、白昼……），
+  // 每次释放的价值就被低估了；大橡皮也只有一个施法者。keep = 0：全部压住（"关能力"对照）
+  const suppress = (w: IWorld, keep: number) => {
+    const myth = [...w.state.towers.values()].filter((t) => t.spec[2] >= 1).slice(keep);
+    return () => {
+      for (const t of myth) {
+        t.abilityCd = 1e9;
+        t.abilityCharges = 0;
+      }
+    };
   };
   const eraserCaster = (w: IWorld) => () => {
     const sk = w.state.skills.find((k) => k.id === 'eraser_strike');
@@ -360,10 +360,11 @@ function mythicBench(): void {
         for (let k = 0; k < SEEDS; k++) {
           const seed = `myth-${map}-${k}`;
           const w1 = setup(id, br, map, seed);
-          add(acc.on, mythRun(w1, from, to, abilityCaster(w1, map)));
-          add(acc.off, mythRun(setup(id, br, map, seed), from, to));
+          add(acc.on, mythRun(w1, from, to, undefined, suppress(w1, 1)));
+          const w2 = setup(id, br, map, seed);
+          add(acc.off, mythRun(w2, from, to, undefined, suppress(w2, 0)));
           const w3 = setup(id, br, map, seed, ['eraser_strike']);
-          add(acc.er, mythRun(w3, from, to, eraserCaster(w3)));
+          add(acc.er, mythRun(w3, from, to, eraserCaster(w3), suppress(w3, 0)));
         }
       r[br] = acc;
     }

@@ -19,7 +19,7 @@ export type GatingLevel = 'aggressive' | 'normal' | 'off';
 
 const ALWAYS: DecisionReason[] = ['game_start', 'perk', 'crate', 'event_warn', 'drop_warn', 'boss_spawn', 'leak', 'player'];
 
-/** 最便宜的"有用"花钱动作（攻击塔 / 升级 / 分支 / 进化；墙不算——墙要配合规划，留给建造阶段的正常决策） */
+/** 最便宜的"有用"花钱动作（攻击塔 / 升级 / 分支 / 专精；墙不算——墙要配合规划，留给建造阶段的正常决策） */
 export function cheapestUsefulAction(w: IWorld): number {
   let min = Infinity;
   for (const b of w.getBuildOptions()) {
@@ -31,7 +31,7 @@ export function cheapestUsefulAction(w: IWorld): number {
     const info = w.getTowerInfo(t.uid);
     if (!info) continue;
     if (info.upgradeCost !== null) min = Math.min(min, info.upgradeCost);
-    if (info.evolveCost !== null) min = Math.min(min, info.evolveCost);
+    for (const l of info.spec ?? []) if (l.cost !== null) min = Math.min(min, l.cost);
   }
   return min;
 }
@@ -82,7 +82,7 @@ export function eventNeedsDecision(id: RandomEventId, w: IWorld): boolean {
 
 function readyAbility(w: IWorld): boolean {
   if (w.state.skills.some((k) => k.ready && k.target !== 'none' && k.id !== 'relocate')) return true;
-  for (const t of w.state.towers.values()) if (t.stars >= 3 && t.abilityCd <= 0) return true;
+  // 神话能力自动释放（core），不再为它叫模型
   return false;
 }
 

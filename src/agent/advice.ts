@@ -3,11 +3,12 @@
  * 模型可以直接照抄进 act.actions。以前每条提示各带一个「→ 建议」，互相打架（修迷宫？补组合？花钱？），
  * 模型要自己权衡；现在只给一个默认答案，其余提示降为依据。
  *
- * 优先级：危险 / 吃紧的路线与飞行线 > 反复漏怪的缺口 > Boss 波缺 Boss 克制 > 其他缺的克制 > 迷宫不够长 > 花掉余钱。
+ * 优先级：危险 / 吃紧的路线与飞行线 > 反复漏怪的缺口 > Boss 波缺 Boss 克制 > 其他缺的克制 > Boss 波解锁神话能力 > 迷宫不够长 > 花掉余钱。
  * 组合技、回收零伤害塔不进清单（不急），写在 also 里。
  * 纯函数、确定性，不改世界。
  */
 import { ENEMIES } from '../config/enemies';
+import { TOWERS } from '../config/towers';
 import type { IWorld } from '../core/types';
 import { missingPurposes, type ThreatLine } from './battle';
 import { bestComboPair, mazeStatus, outOfReach } from './board';
@@ -87,6 +88,11 @@ export function turnAdvice(w: IWorld, o: AdviceInput): Advice {
     add({ do: 'build_near', purpose: p }, `next wave needs ${p}, none on board`);
     break;
   }
+  // Boss 波：输出最高的传奇塔还没解锁神话能力（专精线 2，自动释放）且买得起 → 先点它
+  if (boss) {
+    const top = mythicCandidate(w);
+    if (top) add({ do: 'specialize', uid: top.uid, track: 2 }, `boss next wave: #${top.uid} ${top.id} mythic ability`);
+  }
   // 5. 迷宫明显短于中心策略的目标（前期最划算的投资）
   const m = mazeStatus(w, o.plan);
   if (m.len && m.base && m.left > 0) {
@@ -111,6 +117,18 @@ export function turnAdvice(w: IWorld, o: AdviceInput): Advice {
         .join(' ')})`,
     );
   return { actions, why, also };
+}
+
+/** 输出最高、还没解锁神话能力、现在买得起这一级的传奇攻击塔 */
+function mythicCandidate(w: IWorld): { uid: number; id: string } | null {
+  let best: { uid: number; id: string; dmg: number } | null = null;
+  for (const t of w.state.towers.values()) {
+    if (t.level < 10 || t.spec[2] > 0 || !TOWERS[t.id].attacks) continue;
+    if (best && t.damage <= best.dmg) continue;
+    const ln = w.getTowerInfo(t.uid)?.spec?.[2];
+    if (ln?.canAfford) best = { uid: t.uid, id: t.id, dmg: t.damage };
+  }
+  return best;
 }
 
 /** 发给模型的一行：NEXT [...JSON 动作...] ← 理由 | … ; also … */

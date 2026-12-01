@@ -103,7 +103,7 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     kind: 'read',
     roles: ALL,
     description:
-      'Detailed info for one tower: stats, next upgrade cost, branch options at Lv9, evolve cost, sell value, ability cooldown, target modes.',
+      'Detailed info for one tower: stats, next upgrade cost, branch options at Lv9, specialization tracks at Lv10 (level, next cost), sell value, ability cooldown, target modes.',
     input_schema: obj({ uid: UID }, ['uid']),
   },
   {
@@ -139,11 +139,12 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     input_schema: obj({ uid: UID, branch: BRANCH }, ['uid', 'branch']),
   },
   {
-    name: 'evolve_tower',
+    name: 'specialize_tower',
     kind: 'action',
     roles: P,
-    description: 'Spend gold to add one evolution star (★1..★3) to a Lv10 tower. ★3 unlocks a mythic active ability (tower_ability).',
-    input_schema: obj({ uid: UID }, ['uid']),
+    description:
+      'Lv10 tower: buy one level (max 3) of a specialization track: 0/1 = trait I/II, 2 = mythic ability (casts automatically; levels 2-3 shorten its cooldown). Prices rise with level and points bought; omit track = lowest track.',
+    input_schema: obj({ uid: UID, track: int('0 trait I | 1 trait II | 2 mythic ability') }, ['uid']),
   },
   {
     name: 'sell_tower',
@@ -176,25 +177,6 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
         spawner: str('seal_tape: drop spawner id, e.g. drop-3'),
       },
       ['skill'],
-    ),
-  },
-  {
-    name: 'tower_ability',
-    kind: 'action',
-    roles: P,
-    description:
-      'Use the mythic (★3) active ability of a tower. Target depends on ability (see get_tower): none; circle/rect3: x,y cell; direction: x,y cell to aim at (or angle in radians); axis: axis+index; enemy/tower: target_uid.',
-    input_schema: obj(
-      {
-        uid: UID,
-        x: X,
-        y: Y,
-        angle: num('radians, 0 = +x, y grows downward'),
-        axis: str('row or col', ['row', 'col']),
-        index: int('row/column index'),
-        target_uid: int('enemy or tower uid'),
-      },
-      ['uid'],
     ),
   },
   {
@@ -263,19 +245,51 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
   },
 ];
 
-/** 兼容旧名字：AGENT_TOOLS = 细粒度旧工具 */
-export const AGENT_TOOLS = LEGACY_TOOLS;
+/**
+ * 不再列出的旧工具（传奇专精取代 ★ 之后）：evolve_tower = 点等级最低的专精线；tower_ability = 神话能力已自动释放，只回一句说明。
+ * 执行器 / 军师建议解析照认，但不发给模型、不进 MCP 工具列表。
+ */
+export const HIDDEN_LEGACY_TOOLS: AgentToolDef[] = [
+  {
+    name: 'evolve_tower',
+    kind: 'action',
+    roles: P,
+    description: 'Old name: buys the lowest specialization track of a Lv10 tower (= specialize_tower without track).',
+    input_schema: obj({ uid: UID }, ['uid']),
+  },
+  {
+    name: 'tower_ability',
+    kind: 'action',
+    roles: P,
+    description:
+      'Removed: mythic abilities now cast automatically (see specialize_tower track 2). Kept only so old calls get a clear answer.',
+    input_schema: obj(
+      {
+        uid: UID,
+        x: X,
+        y: Y,
+        angle: num('radians, 0 = +x, y grows downward'),
+        axis: str('row or col', ['row', 'col']),
+        index: int('row/column index'),
+        target_uid: int('enemy or tower uid'),
+      },
+      ['uid'],
+    ),
+  },
+];
+
+/** 兼容旧名字：AGENT_TOOLS = 细粒度旧工具（含不再列出的旧名字，军师建议解析用） */
+export const AGENT_TOOLS = [...LEGACY_TOOLS, ...HIDDEN_LEGACY_TOOLS];
 
 /** act 里的动作类型 → 旧工具名 */
 export const ACT_TO_LEGACY: Record<string, string> = {
   place: 'place_tower',
   upgrade: 'upgrade_tower',
   branch: 'choose_branch',
-  evolve: 'evolve_tower',
+  specialize: 'specialize_tower',
   sell: 'sell_tower',
   target: 'set_target_mode',
   cast_skill: 'cast_skill',
-  tower_ability: 'tower_ability',
   collect: 'collect_pickup',
   choose_perk: 'choose_perk',
   reroll_perks: 'reroll_perks',
@@ -284,6 +298,8 @@ export const ACT_TO_LEGACY: Record<string, string> = {
   start_wave: 'start_wave',
 };
 export const ACT_KINDS_V1 = [...Object.keys(ACT_TO_LEGACY), 'end_turn'];
+/** 旧的低层动作名（不在 Schema 枚举里）：evolve = specialize 不给 track（点等级最低的线）；tower_ability = 已自动释放，回一句说明 */
+const ACT_LEGACY_KINDS: Record<string, string> = { evolve: 'evolve_tower', tower_ability: 'tower_ability' };
 /**
  * 高层意图（由 planner.ts 挑具体格子 / 目标执行）。§19.12 起合并为 6 个，Schema 只列这些：
  *   maze {rebuild?} | build_near {tower | purpose | pair} | upgrade_best | spend | save | reclaim
@@ -310,22 +326,33 @@ export function normalizeAction(a0: Record<string, unknown>): Record<string, unk
       return { ...a, do: 'build_near' };
     case 'rebuild_maze':
       return { ...a, do: 'maze', rebuild: true };
+    case 'evolve': {
+      // 旧「进化」= 点等级最低的专精线
+      const { track: _t, ...b } = a;
+      void _t;
+      return { ...b, do: 'specialize' };
+    }
+    case 'tower_ability':
+      // 已自动释放：只留 uid，executeAct 回一句说明
+      return { do: 'tower_ability', ...(a.uid !== undefined ? { uid: a.uid } : {}) };
   }
   return a;
 }
 
 export const ACT_KINDS = [...INTENT_KINDS, ...ACT_KINDS_V1];
 
+/** 旧动作名用到的字段 */
+const ACT_FIELDS_LEGACY: Record<string, string[]> = { evolve: ['uid'], tower_ability: ['uid'] };
+
 /** 每种动作用到的字段（其余字段忽略） */
 const ACT_FIELDS: Record<string, string[]> = {
   place: ['tower', 'x', 'y'],
   upgrade: ['uid'],
   branch: ['uid', 'branch'],
-  evolve: ['uid'],
+  specialize: ['uid', 'track'],
   sell: ['uid'],
   target: ['uid', 'mode'],
   cast_skill: ['skill', 'x', 'y', 'uid', 'axis', 'index', 'spawner'],
-  tower_ability: ['uid', 'x', 'y', 'angle', 'axis', 'index', 'target_uid'],
   collect: ['uid'],
   choose_perk: ['id', 'uid', 'branch'],
   reroll_perks: [],
@@ -366,8 +393,7 @@ const ACTION_FIELDS: Record<string, JsonSchema> = {
   skill: str('cast_skill id', SKILL_IDS),
   axis: str('row|col', ['row', 'col']),
   index: int('row/col index'),
-  angle: num('radians'),
-  target_uid: int('ability target uid'),
+  track: int('specialize: 0 trait I | 1 trait II | 2 mythic ability'),
   id: str('choose_perk id / demolish spawner id'),
   option: str('choose_crate option', ['gold', 'lives', 'cooldown', 'xp', 'caffeine', 'charge']),
   spawner: str('seal_tape spawner id'),
@@ -412,7 +438,7 @@ export const SLIM_TOOLS: AgentToolDef[] = [
     kind: 'action',
     roles: P,
     description:
-      'Run actions in order, one result line each; ONE call per decision incl. end. Intents (planner picks cells): spend | maze (rebuild) | build_near tower|purpose|pair (purpose air = anti-air; tower calculator/piggy = aura/economy spot) | upgrade_best | save | reclaim target. Low-level: place tower,x,y (auto-moved if blocked) | upgrade/evolve/sell uid | branch uid,branch | target uid,mode | cast_skill skill (+x,y/uid/axis,index/spawner) | tower_ability uid | collect | choose_perk id (+uid,branch) | choose_crate option | demolish id | start_wave.',
+      'Run actions in order, one result line each; ONE call per decision incl. end. Intents (planner picks cells): spend | maze (rebuild) | build_near tower|purpose|pair (purpose air = anti-air; tower calculator/piggy = aura/economy spot) | upgrade_best | save | reclaim target. Low-level: place tower,x,y (auto-moved if blocked) | upgrade/sell uid | branch uid,branch | specialize uid,track | target uid,mode | cast_skill skill (+x,y/uid/axis,index/spawner) | collect | choose_perk id (+uid,branch) | choose_crate option | demolish id | start_wave.',
     input_schema: obj(
       {
         actions: { type: 'array', items: ACTION, description: 'ordered actions (max 16)' },
@@ -455,7 +481,8 @@ export const SLIM_TOOLS: AgentToolDef[] = [
     name: 'get_tower',
     kind: 'read',
     roles: ALL,
-    description: 'One placed tower: stats, upgrade/branch/evolve costs and effects, sell value, ability.',
+    description:
+      'One placed tower: stats, upgrade/branch costs and effects, specialization tracks (level, next cost), sell value, ability.',
     input_schema: obj({ uid: UID }, ['uid']),
   },
   {
@@ -511,7 +538,7 @@ export const ACT_TOOL_V1: AgentToolDef = {
   kind: 'action',
   roles: P,
   description:
-    'Run game actions in order (each validated; per-action results). Put ALL actions of this decision in one call and include end to finish the turn. Fields per do: place tower,x,y | upgrade/evolve/sell uid | branch uid,branch | target uid,mode | cast_skill skill (+x,y / uid / axis,index / spawner) | tower_ability uid (+x,y/angle/axis,index/target_uid) | collect [uid] | choose_perk id [uid,branch] | reroll_perks | choose_crate option | demolish id | start_wave | end_turn [note].',
+    'Run game actions in order (each validated; per-action results). Put ALL actions of this decision in one call and include end to finish the turn. Fields per do: place tower,x,y | upgrade/sell uid | branch uid,branch | specialize uid,track (0/1 traits, 2 mythic ability, auto-cast) | target uid,mode | cast_skill skill (+x,y / uid / axis,index / spawner) | collect [uid] | choose_perk id [uid,branch] | reroll_perks | choose_crate option | demolish id | start_wave | end_turn [note].',
   input_schema: obj(
     {
       actions: { type: 'array', items: ACTION_V1, description: 'ordered actions (max 16)' },
@@ -522,7 +549,7 @@ export const ACT_TOOL_V1: AgentToolDef = {
 };
 
 export const TOOL_BY_NAME: Record<string, AgentToolDef> = Object.fromEntries(
-  [...LEGACY_TOOLS, ...SLIM_TOOLS, ATTACK_PLAN_TOOL].map((t) => [t.name, t]),
+  [...LEGACY_TOOLS, ...HIDDEN_LEGACY_TOOLS, ...SLIM_TOOLS, ATTACK_PLAN_TOOL].map((t) => [t.name, t]),
 );
 
 /** 发给模型的工具（精简集）。assist = false：旧版 act（无意图），评测基线用 */
@@ -573,10 +600,17 @@ export function validateAgainst(schema: JsonSchema, v: unknown, path = 'input'):
   }
 }
 
+/** act 实际接受的输入：Schema 之外再认旧动作名 tower_ability（normalizeAction 之后；evolve 已改写成 specialize） */
+const ACT_ACCEPT: ObjectSchema = (() => {
+  const act = SLIM_TOOLS[0].input_schema;
+  const items: ObjectSchema = { ...ACTION, properties: { ...ACTION.properties, do: str('action', [...ACT_KINDS, 'tower_ability']) } };
+  return { ...act, properties: { ...act.properties, actions: { type: 'array', items } } };
+})();
+
 export function validateToolInput(name: string, input: unknown): string[] {
   const def = TOOL_BY_NAME[name];
   if (!def) return [`unknown tool ${name}`];
-  return validateAgainst(def.input_schema, input ?? {});
+  return validateAgainst(name === 'act' ? ACT_ACCEPT : def.input_schema, input ?? {});
 }
 
 // ───────────────────────── 工具 → 指令 ─────────────────────────
@@ -599,6 +633,13 @@ export function toCommand(w: IWorld | null, name: string, input: In): Command | 
       return { type: 'upgrade', uid: n(input.uid)!, branch: input.branch as Branch };
     case 'evolve_tower':
       return { type: 'evolve', uid: n(input.uid)! };
+    case 'specialize_tower': {
+      const tr = n(input.track);
+      // 不给 track = 旧「进化」（core 点等级最低的线）
+      if (tr === undefined) return { type: 'evolve', uid: n(input.uid)! };
+      if (tr !== 0 && tr !== 1 && tr !== 2) return { error: 'track must be 0 (trait I), 1 (trait II) or 2 (mythic ability)' };
+      return { type: 'specialize', uid: n(input.uid)!, track: tr };
+    }
     case 'sell_tower':
       return { type: 'sell', uid: n(input.uid)! };
     case 'set_target_mode':
@@ -623,23 +664,15 @@ export function toCommand(w: IWorld | null, name: string, input: In): Command | 
     }
     case 'cast_skill':
       return castCommand(w, input);
-    case 'tower_ability': {
-      const c: Extract<Command, { type: 'towerAbility' }> = { type: 'towerAbility', uid: n(input.uid)! };
-      const x = n(input.x);
-      const y = n(input.y);
-      if (x !== undefined && y !== undefined) {
-        c.x = x + 0.5;
-        c.y = y + 0.5;
-      }
-      if (n(input.angle) !== undefined) c.angle = n(input.angle);
-      if (s(input.axis)) c.axis = input.axis as 'row' | 'col';
-      if (n(input.index) !== undefined) c.index = n(input.index);
-      if (n(input.target_uid) !== undefined) c.targetUid = n(input.target_uid);
-      return c;
-    }
+    case 'tower_ability':
+      return { error: ABILITY_AUTO };
   }
   return { error: `${name} is not an action tool` };
 }
+
+/** 旧的手动放神话能力：已改为自动释放 */
+export const ABILITY_AUTO =
+  'tower_ability is gone: mythic abilities cast automatically. Use specialize uid,track:2 to unlock one (levels 2-3 shorten its cooldown).';
 
 function castCommand(w: IWorld | null, input: In): Command | { error: string } {
   const skill = input.skill as SkillId;
@@ -746,7 +779,8 @@ function describeOk(w: IWorld, name: string, cmd: Command, before: { gold: numbe
       return `OK #${cmd.uid} ${t?.id} now L${t?.level}${t?.branch ? ` branch ${t.branch}` : ''} (-${spent}g, gold ${gold})`;
     }
     case 'evolve':
-      return `OK #${cmd.uid} now ★${st.towers.get(cmd.uid)?.stars} (-${spent}g, gold ${gold})`;
+    case 'specialize':
+      return `OK #${cmd.uid} spec ${st.towers.get(cmd.uid)?.spec.join('/')} (-${spent}g, gold ${gold})`;
     case 'sell':
       return `OK sold #${cmd.uid} (+${-spent}g, gold ${gold}) path ${w
         .currentPaths()
@@ -945,14 +979,18 @@ function hint(w: IWorld, cmd: Command): string {
     if (b && !b.affordable) return ` (cost ${b.cost}, gold ${Math.floor(st.gold)})`;
     if (cmd.cx < 0 || cmd.cx >= st.grid.cols || cmd.cy < 0 || cmd.cy >= st.grid.rows) return ` (grid is ${st.grid.cols}×${st.grid.rows})`;
   }
-  if ((cmd.type === 'upgrade' || cmd.type === 'evolve') && st.towers.has(cmd.uid)) {
+  if ((cmd.type === 'upgrade' || cmd.type === 'evolve' || cmd.type === 'specialize') && st.towers.has(cmd.uid)) {
     const info = w.getTowerInfo(cmd.uid);
     if (info)
-      return ` (upgrade ${info.upgradeCost ?? 'max'}${info.needsBranch ? ' needs branch → choose_branch' : ''}, evolve ${info.evolveCost ?? '-'}, gold ${Math.floor(st.gold)})`;
+      return ` (upgrade ${info.upgradeCost ?? 'max'}${info.needsBranch ? ' needs branch → choose_branch' : ''}${info.spec ? `, specialize ${specCosts(info.spec)}` : ''}, gold ${Math.floor(st.gold)})`;
   }
   if (cmd.type === 'choosePerk' && st.perkChoices) return ` (offered: ${st.perkChoices.map((c) => c.id).join(', ')})`;
   return '';
 }
+
+/** 专精三条线的下一级价格「0:40 1:55 2:max」 */
+const specCosts = (spec: NonNullable<ReturnType<IWorld['getTowerInfo']>>['spec'] & object): string =>
+  spec.map((l) => `${l.track}:${l.cost ?? 'max'}`).join(' ');
 
 /** 地图（给 MCP / 调试） */
 export const mapText = (w: IWorld): string => asciiMap(w).join('\n');
@@ -962,10 +1000,10 @@ export const mapText = (w: IWorld): string => asciiMap(w).join('\n');
 /** 一条 act 动作 → 旧工具名 + 输入（只取该动作用到的字段） */
 export function actToLegacy(a: Record<string, unknown>): { name: string; input: Record<string, unknown> } | { error: string } {
   const kind = String(a.do);
-  const name = ACT_TO_LEGACY[kind];
+  const name = ACT_TO_LEGACY[kind] ?? ACT_LEGACY_KINDS[kind];
   if (!name) return { error: `unknown do "${kind}"` };
   const input: Record<string, unknown> = {};
-  for (const f of ACT_FIELDS[kind] ?? []) if (a[f] !== undefined && a[f] !== null) input[f] = a[f];
+  for (const f of ACT_FIELDS[kind] ?? ACT_FIELDS_LEGACY[kind] ?? []) if (a[f] !== undefined && a[f] !== null) input[f] = a[f];
   if (kind === 'demolish' && input.id === undefined && typeof a.spawner === 'string') input.id = a.spawner;
   return { name, input };
 }
@@ -1069,6 +1107,11 @@ function executeAct(ctx: ToolContext, input: In): ToolResult {
       ended = true;
       if (typeof a.note === 'string' && a.note.trim()) endNote = a.note.trim();
       lines.push(`${n} OK end`);
+      return;
+    }
+    if (a.do === 'tower_ability') {
+      // 神话能力已自动释放：不算失败（不为它再发一次请求）
+      lines.push(`${n} NOOP ${ABILITY_AUTO}`);
       return;
     }
     if ((INTENT_KINDS as readonly string[]).includes(String(a.do)) || (INTENT_ALIASES as readonly string[]).includes(String(a.do))) {

@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { ABYSS_BASE, ABYSS_PER_LEVEL, PRESETS } from '../src/config/difficulty';
 import { ENEMIES } from '../src/config/enemies';
 import { DROP, RANDOM_EVENTS } from '../src/config/events';
-import { EVO } from '../src/config/evolution';
+import { EVO, SPEC } from '../src/config/evolution';
 import { MAPS as MAP_DEFS } from '../src/config/maps';
 import { TOWERS } from '../src/config/towers';
 import { createWorld, type DifficultyId, type MapId, type ModeId, type RunOptions } from '../src/core';
@@ -205,6 +205,7 @@ const PATCH_ROOTS: Record<string, unknown> = {
   events: RANDOM_EVENTS,
   drop: DROP,
   evo: EVO,
+  spec: SPEC,
 };
 const patch = arg('patch');
 if (patch && patch !== 'true') {

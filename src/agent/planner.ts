@@ -96,6 +96,25 @@ function levelGain(id: TowerId, next: number): number {
   return g;
 }
 
+/** 升级候选：track = null 普通升级；0 / 1 / 2 = 点这条专精线 */
+interface UpCand {
+  t: TowerState;
+  cost: number;
+  eff: number;
+  track: 0 | 1 | 2 | null;
+}
+
+/**
+ * 专精一级的收益（占传奇塔输出的比例，粗估）：每级通用属性 ≈ +5%；特性第 1 级给完整效果、2 / 3 级各再 +50%；
+ * 神话能力第 1 级解锁（自动释放，Boss 波前更值），2 / 3 级缩短冷却（×0.8 / ×0.65 ≈ 多放 25% / 23%）。
+ * 神话能力线贵 25%，所以先点能力、再点特性第 1 级，之后均匀补。
+ */
+export function specGain(track: 0 | 1 | 2, next: number, boss: boolean): number {
+  const generic = 0.05;
+  if (track === 2) return generic + (next === 1 ? (boss ? 0.24 : 0.17) : next === 2 ? 0.06 : 0.05);
+  return generic + (next === 1 ? 0.07 : 0.035);
+}
+
 /** 路线采样（带出生点 id 与进度 f） */
 export interface RSample extends Sample {
   sp: string;
@@ -612,30 +631,46 @@ export class Planner {
     return { ok: done > 0, text: `build_near ${id} ${tgt}: ${lines.join('; ')} → path ${this.pathLens().join('/')}`, spent, done };
   }
 
-  /** 升级价值（每金币收益）；与机器人 bestUpgrade 同口径。metric=coverage 不除以价格 */
-  private upgradeCandidates(metric: 'dps' | 'coverage'): { t: TowerState; cost: number; eff: number; evolve: boolean }[] {
+  /** 升级价值（每金币收益）；与机器人 bestUpgrade 同口径。metric=coverage 不除以价格。Lv10 的塔改为挑最值的一条专精（track） */
+  private upgradeCandidates(metric: 'dps' | 'coverage'): UpCand[] {
     this.refresh();
-    const out: { t: TowerState; cost: number; eff: number; evolve: boolean }[] = [];
+    const out: UpCand[] = [];
+    const boss = this.w.state.nextWave.tags.includes('boss');
     for (const t of this.towers()) {
       if (t.id === 'wall') continue;
       const info = this.w.getTowerInfo(t.uid);
       if (!info) continue;
-      const evolve = t.level >= 10;
-      const cost = evolve ? info.evolveCost : info.upgradeCost;
-      if (cost === null) continue;
-      let val: number;
-      if (t.id === 'piggy') val = t.level < 9 && !evolve ? 10 : 0.02;
-      else if (t.id === 'calculator') val = 0.01 * this.slotValue('calculator', { x: t.cx, y: t.cy }, { ground: [], air: [], airW: 1 }) * 3;
+      const legend = t.level >= 10;
+      // 覆盖 × 威力（Lv10 的威力按传奇算）；计算器 / 存钱罐另算
+      let base: number;
+      if (t.id === 'piggy') base = 0.02;
+      else if (t.id === 'calculator')
+        base = 0.01 * this.slotValue('calculator', { x: t.cx, y: t.cy }, { ground: [], air: [], airW: 1 }) * 3;
       else {
         const r = this.range(t.id);
         let cov = TOWERS[t.id].hitsGround ? sampleCov(t.cx, t.cy, r.r, r.inner, this.gS) : 0;
         if (TOWERS[t.id].hitsAir) cov += sampleCov(t.cx, t.cy, r.r, 0, this.aS);
-        const power = evolve ? POWER[t.id] * 1.186 ** 9 * 1.5 : POWER[t.id] * 1.186 ** (t.level - 1);
-        val = cov * power * (evolve ? (t.stars === 2 ? 0.35 : 0.16) : levelGain(t.id, t.level + 1));
+        base = cov * (legend ? POWER[t.id] * 1.186 ** 9 * 1.5 : POWER[t.id] * 1.186 ** (t.level - 1));
       }
       // 中心策略的核心塔优先升级
-      if (this.doc?.core.includes(t.id)) val *= 1.25;
-      out.push({ t, cost, eff: metric === 'coverage' ? val : val / cost, evolve });
+      const core = this.doc?.core.includes(t.id) ? 1.25 : 1;
+      if (!legend) {
+        if (info.upgradeCost === null) continue;
+        const val =
+          (t.id === 'piggy' ? (t.level < 9 ? 10 : 0.02) : t.id === 'calculator' ? base : base * levelGain(t.id, t.level + 1)) * core;
+        out.push({ t, cost: info.upgradeCost, eff: metric === 'coverage' ? val : val / info.upgradeCost, track: null });
+        continue;
+      }
+      // 专精：每条线一级的收益（占塔输出的比例）÷ 价格，取最值的一条
+      let best: UpCand | null = null;
+      for (const ln of info.spec ?? []) {
+        if (ln.cost === null) continue;
+        const support = t.id === 'piggy' || t.id === 'calculator';
+        const val = (support ? base : base * specGain(ln.track, ln.level + 1, boss)) * core;
+        const eff = metric === 'coverage' ? val : val / ln.cost;
+        if (!best || eff > best.eff) best = { t, cost: ln.cost, eff, track: ln.track };
+      }
+      if (best) out.push(best);
     }
     return out.sort((a, b) => b.eff - a.eff || a.t.uid - b.t.uid);
   }
@@ -661,7 +696,7 @@ export class Planner {
         lines.push(top ? `stop: best #${top.t.uid} ${top.t.id} needs ${top.cost}g (gold ${this.gold()})` : 'stop: nothing to upgrade');
         break;
       }
-      const r = this.upgradeOne(c.t, c.evolve);
+      const r = this.upgradeOne(c.t, c.track);
       if (!r.ok) {
         lines.push(`#${c.t.uid} ${r.reason}`);
         break;
@@ -689,20 +724,21 @@ export class Planner {
     return eff >= upEff * bias ? { id, eff } : null;
   }
 
-  private upgradeOne(t: TowerState, evolve: boolean): { ok: boolean; reason?: string; line: string; spent: number } {
+  private upgradeOne(t: TowerState, track: 0 | 1 | 2 | null): { ok: boolean; reason?: string; line: string; spent: number } {
     const g0 = this.w.state.gold;
-    const cmd: Command = evolve
-      ? { type: 'evolve', uid: t.uid }
-      : t.level === 9
-        ? { type: 'upgrade', uid: t.uid, branch: this.doc?.branches[t.id] ?? DEFAULT_BRANCH[t.id] ?? 'A' }
-        : { type: 'upgrade', uid: t.uid };
+    const cmd: Command =
+      track !== null
+        ? { type: 'specialize', uid: t.uid, track }
+        : t.level === 9
+          ? { type: 'upgrade', uid: t.uid, branch: this.doc?.branches[t.id] ?? DEFAULT_BRANCH[t.id] ?? 'A' }
+          : { type: 'upgrade', uid: t.uid };
     const r = this.exec(cmd);
     if (!r.ok) return { ok: false, reason: r.reason ?? 'invalid', line: '', spent: 0 };
     const nt = this.w.state.towers.get(t.uid);
     const spent = Math.round(g0 - this.w.state.gold);
     return {
       ok: true,
-      line: `#${t.uid} ${t.id} →${evolve ? `★${nt?.stars ?? '?'}` : `L${nt?.level ?? '?'}${nt?.branch ? nt.branch : ''}`} -${spent}g`,
+      line: `#${t.uid} ${t.id} →${track !== null ? `s${nt?.spec.join('/') ?? '?'}` : `L${nt?.level ?? '?'}${nt?.branch ? nt.branch : ''}`} -${spent}g`,
       spent,
     };
   }
@@ -839,10 +875,10 @@ export class Planner {
               continue;
             }
           }
-          saving = `saving for #${up.t.uid} ${up.evolve ? 'evolve' : 'upgrade'} ${up.cost}g`;
+          saving = `saving for #${up.t.uid} ${up.track !== null ? `specialize ${up.track}` : 'upgrade'} ${up.cost}g`;
           break;
         }
-        const r = this.upgradeOne(up.t, up.evolve);
+        const r = this.upgradeOne(up.t, up.track);
         if (r.ok) {
           spent += r.spent;
           done++;

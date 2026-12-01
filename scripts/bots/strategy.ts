@@ -2,8 +2,9 @@
  * 可配置的策略机器人。newbie / medium / expert 只是不同的参数组合（见同目录各文件）。
  *
  * 每个决策点（建造阶段每次开波前，以及波次进行中每 decisionTicks 步）依次：
- *   选增益 → 维护迷宫 → 买塔 / 升级 → 放技能 → （高手）安全时提前开波
+ *   选增益 → 维护迷宫 → 买塔 / 升级 / 专精 → 放技能 → （高手）安全时提前开波（神话能力由 core 自动释放）
  */
+import { specGain } from '../../src/agent/planner';
 import { COMBOS, TOWERS } from '../../src/config/towers';
 import {
   type Branch,
@@ -17,6 +18,14 @@ import {
 } from '../../src/core';
 import { rawUpgradeCost } from '../../src/core/scaling';
 import { airSamples, coverage, groundSamples, type MazePlan, planMaze, type Sample, spawnerKey, targetCells } from './maze';
+
+/** 升级候选：track = null 普通升级，0 / 1 / 2 = 点这条专精线 */
+interface UpPick {
+  t: TowerState;
+  cost: number;
+  eff: number;
+  track: 0 | 1 | 2 | null;
+}
 
 export interface BotParams {
   name: string;
@@ -62,8 +71,6 @@ export interface BotParams {
   xpProbe: boolean;
   /** 空降点：金币是拆除费用的多少倍以上才拆（0 = 不拆） */
   demolishAt?: number;
-  /** 神话能力：'none' 不用；'ready' 冷却好且场上有怪就用 */
-  abilities?: 'none' | 'ready';
   /**
    * 防空补位（文档 09：侧边入口 / 空降点会带来新的飞行路线）：某条开放的飞行路线的对空覆盖
    * 低于最强路线的这个比例时，优先在那条路线上补对空塔，可超出 maxTowers 至多 airExtra 座。0 / 缺省 = 不补
@@ -182,7 +189,6 @@ export class StrategyBot {
     this.maybeDemolish();
     if (phase === 'wave') {
       this.useSkills();
-      this.useAbilities();
       if (this.p.earlyStart) this.maybeEarlyStart();
     } else if (this.p.skillUse !== 'rare') {
       // 开波前就能用的：奖学金、灵感
@@ -215,63 +221,6 @@ export class StrategyBot {
       if (sp.kind !== 'drop' || !sp.active) continue;
       const cost = sp.demolishCost ?? 0;
       if (cost > 0 && s.gold >= cost * k) this.w.command({ type: 'demolishSpawner', id: sp.id });
-    }
-  }
-
-  /** 神话能力：冷却好且场上有怪就放 */
-  private useAbilities(): void {
-    if ((this.p.abilities ?? 'none') === 'none') return;
-    const s = this.w.state;
-    const en = s.enemies.filter((e) => !e.hidden);
-    if (en.length < 3 && s.bossUids.length === 0) return;
-    for (const t of this.towers()) {
-      if (t.stars < 3) continue;
-      const info = this.w.getTowerInfo(t.uid);
-      const ab = info?.ability;
-      if (!ab || !ab.ready) continue;
-      // 全场瞬发 / 限时的能力：等敌人多一点再放（Boss 在场就直接放）
-      if (ab.target === 'none' && s.bossUids.length === 0) {
-        const air = en.filter((e) => e.flying).length;
-        if (ab.id.startsWith('swatter_') ? air < 3 : en.length < 6) continue;
-      }
-      const strong = en.reduce((a, b) => (b.hp > a.hp ? b : a), en[0]);
-      const dense = this.densest(1.5, false) ?? { x: strong.x, y: strong.y, v: 0, n: 0 };
-      switch (ab.target) {
-        case 'none':
-          this.w.command({ type: 'towerAbility', uid: t.uid });
-          break;
-        case 'circle':
-        case 'rect3':
-          this.w.command({ type: 'towerAbility', uid: t.uid, x: dense.x, y: dense.y });
-          break;
-        case 'direction':
-          this.w.command({ type: 'towerAbility', uid: t.uid, angle: Math.atan2(dense.y - (t.cy + 0.5), dense.x - (t.cx + 0.5)) });
-          break;
-        case 'axis':
-          this.w.command({ type: 'towerAbility', uid: t.uid, axis: 'row', index: Math.floor(dense.y) });
-          break;
-        case 'enemy': {
-          const elite = en.find((e) => e.elite && !e.boss && e.affixes.length > 0);
-          // 深钻打掉血最多的；精准测量标在敌群里生命最多的
-          const hurt = en.reduce((a, b) => (b.maxHp - b.hp > a.maxHp - a.hp ? b : a), en[0]);
-          const inDense = en
-            .filter((e) => (e.x - dense.x) ** 2 + (e.y - dense.y) ** 2 <= 2.25)
-            .reduce((a, b) => (b.hp > a.hp ? b : a), strong);
-          const tgt = ab.id === 'eraser_b' ? elite : ab.id === 'compass_b' ? hurt : ab.id === 'ruler_b' ? inDense : strong;
-          if (tgt) this.w.command({ type: 'towerAbility', uid: t.uid, targetUid: tgt.uid });
-          break;
-        }
-        case 'tower': {
-          const cand = this.towers()
-            .filter(
-              (o) =>
-                o.id !== 'wall' && o.uid !== t.uid && o.level < 9 && (o.cx - t.cx) ** 2 + (o.cy - t.cy) ** 2 <= (info!.auraRange ?? 2) ** 2,
-            )
-            .sort((a, b) => b.level - a.level)[0];
-          if (cand) this.w.command({ type: 'towerAbility', uid: t.uid, targetUid: cand.uid });
-          break;
-        }
-      }
     }
   }
 
@@ -517,7 +466,7 @@ export class StrategyBot {
       }
       if (up) {
         if (budget < up.cost) return;
-        if (this.doUpgrade(up.t, up.cost)) continue;
+        if (this.doUpgrade(up.t, up.cost, up.track)) continue;
         return;
       }
       if (this.p.wallUpgrades && this.upgradeWalls(budget)) continue;
@@ -671,10 +620,11 @@ export class StrategyBot {
     return false;
   }
 
-  private bestUpgrade(): { t: TowerState; cost: number; eff: number } | null {
+  private bestUpgrade(): UpPick | null {
     const s = this.w.state;
     this.refreshSamples();
-    let best: { t: TowerState; cost: number; eff: number } | null = null;
+    let best: UpPick | null = null;
+    const boss = s.nextWave.tags.includes('boss');
     if (this.p.upgrade === 'rare') {
       // 新手：钱很多才升，随便挑一座最低级的
       if (s.gold < 250) return null;
@@ -684,24 +634,27 @@ export class StrategyBot {
       const t = list[0];
       if (!t) return null;
       const info = this.w.getTowerInfo(t.uid)!;
-      return info.upgradeCost !== null ? { t, cost: info.upgradeCost, eff: 0 } : null;
+      return info.upgradeCost !== null ? { t, cost: info.upgradeCost, eff: 0, track: null } : null;
     }
     for (const t of this.towers()) {
       if (t.id === 'wall' || t.uid === this.probeUid) continue;
       const info = this.w.getTowerInfo(t.uid)!;
       if (t.level >= 10) {
-        // 传奇进化：每星 +12% 伤害等；★3 另有主动能力
-        if (info.evolveCost === null || this.p.upgrade !== 'value') continue;
-        let eff: number;
-        if (t.id === 'piggy' || t.id === 'calculator') eff = (0.002 * 10) / info.evolveCost;
-        else {
+        // 传奇专精：三条线各挑一级，按每金币收益取最值的一条（神话能力由 core 自动释放）
+        if (!info.spec || this.p.upgrade !== 'value') continue;
+        let base = 0.002 * 10;
+        const support = t.id === 'piggy' || t.id === 'calculator';
+        if (!support) {
           const r = this.ranges(t.id);
           let cov = TOWERS[t.id].hitsGround ? coverage(t.cx, t.cy, r.r, r.inner, this.gSamples) : 0;
           if (TOWERS[t.id].hitsAir) cov += this.airWeight() * coverage(t.cx, t.cy, r.r, 0, this.aSamples);
-          const power = POWER[t.id] * Math.pow(1.186, 9) * 1.5;
-          eff = (cov * power * (t.stars === 2 ? 0.35 : 0.16)) / info.evolveCost;
+          base = cov * POWER[t.id] * Math.pow(1.186, 9) * 1.5;
         }
-        if (!best || eff > best.eff) best = { t, cost: info.evolveCost, eff };
+        for (const ln of info.spec) {
+          if (ln.cost === null) continue;
+          const eff = (support ? base : base * specGain(ln.track, ln.level + 1, boss)) / ln.cost;
+          if (!best || eff > best.eff) best = { t, cost: ln.cost, eff, track: ln.track };
+        }
         continue;
       }
       if (info.upgradeCost === null) continue;
@@ -717,15 +670,17 @@ export class StrategyBot {
         const power = POWER[t.id] * Math.pow(1.186, t.level - 1);
         eff = (cov * power * levelGain(t.id, t.level + 1)) / info.upgradeCost;
       }
-      if (!best || eff > best.eff) best = { t, cost: info.upgradeCost, eff };
+      if (!best || eff > best.eff) best = { t, cost: info.upgradeCost, eff, track: null };
     }
     return best;
   }
 
-  private doUpgrade(t: TowerState, cost: number): boolean {
+  private doUpgrade(t: TowerState, cost: number, track: 0 | 1 | 2 | null = null): boolean {
     if (this.w.state.gold < cost) return false;
     if (t.level >= 10) {
-      const ok = this.w.command({ type: 'evolve', uid: t.uid }).ok;
+      const ok = (
+        track !== null ? this.w.command({ type: 'specialize', uid: t.uid, track }) : this.w.command({ type: 'evolve', uid: t.uid })
+      ).ok;
       if (ok) this.otherSpent += cost;
       return ok;
     }

@@ -49,7 +49,6 @@ export type CompactObs = Record<string, unknown> & { T?: string[] };
 function towerLine(w: IWorld, t: TowerState): string {
   const parts = [`#${t.uid} ${t.id} ${t.cx},${t.cy} L${t.level}`];
   if (t.branch) parts.push(t.branch);
-  if (t.stars) parts.push(`★${t.stars}`);
   // 经验进度按 25% 分档（x25 / x50 / x75），同理减少增量抖动
   if (t.xpNext > 0 && t.level >= 4) {
     const q = Math.floor((t.xp / t.xpNext) * 4) * 25;
@@ -61,8 +60,11 @@ function towerLine(w: IWorld, t: TowerState): string {
   if (info) {
     // 价格向上取整（ceilP；经验折扣让价格每秒都在变，取整后增量里少很多"变化"；显示价 ≥ 实价，钱够就一定买得起）
     if (info.upgradeCost !== null) parts.push(info.needsBranch ? `br${ceilP(info.upgradeCost)}` : `up${ceilP(info.upgradeCost)}`);
-    if (info.evolveCost !== null) parts.push(`ev${ceilP(info.evolveCost)}`);
-    if (info.ability) parts.push(`ab${info.ability.ready ? 'R' : Math.ceil(info.ability.cd)}`);
+    // 传奇专精：三条线等级 s特性一/特性二/神话能力 + 各自下一级价格（- = 已满）；神话能力自动释放，不再报冷却
+    if (info.spec) {
+      parts.push(`s${info.spec.map((l) => l.level).join('/')}`);
+      if (info.spec.some((l) => l.cost !== null)) parts.push(`$${info.spec.map((l) => (l.cost === null ? '-' : ceilP(l.cost))).join('/')}`);
+    }
   }
   return parts.join(' ');
 }
