@@ -194,14 +194,14 @@ interface LevelRow {
 interface TowerData {
   id: string;
   levels: LevelRow[]; // Lv1..9（墙 Lv1..3）
-  legend: Record<'A' | 'B', LevelRow[]>; // Lv10, ★1, ★2, ★3
-  evoCost: Record<'A' | 'B', (number | null)[]>;
-  evoXp: Record<'A' | 'B', number[]>;
+  legend: Record<'A' | 'B', LevelRow[]>; // Lv10，之后每点一级专精一行（轮流点：特性一 → 特性二 → 神话能力，各 3 级）
+  /** legend[k]（k ≥ 1）对应的专精：线、等级、价格（无经验折扣） */
+  specs: Record<'A' | 'B', { track: 0 | 1 | 2; level: number; cost: number | null }[]>;
 }
 
 function collectTower(id: string): TowerData {
   const meta = C.TOWER_META[id];
-  const data: TowerData = { id, levels: [], legend: { A: [], B: [] }, evoCost: { A: [], B: [] }, evoXp: { A: [], B: [] } };
+  const data: TowerData = { id, levels: [], legend: { A: [], B: [] }, specs: { A: [], B: [] } };
   const maxLv = id === 'wall' ? 3 : 10;
   for (const br of ['A', 'B'] as const) {
     const w = scratchWorld(`docs-tower-${id}-${br}`);
@@ -222,22 +222,26 @@ function collectTower(id: string): TowerData {
       }
     }
     if (id === 'wall') break;
-    // 进化 ★1..★3
-    for (let s = 1; s <= 3; s++) {
+    // 传奇专精：轮流点三条线（特性一 → 特性二 → 神话能力），各 3 级；价格随已点总级数上涨，表里是这条顺序下的价格
+    for (let k = 0; k < 9; k++) {
+      const track = (k % 3) as 0 | 1 | 2;
+      const level = Math.floor(k / 3) + 1;
       const before = w.getTowerInfo(uid);
-      data.evoCost[br].push(before.evolveCost);
-      data.evoXp[br].push(before.evoXpNext);
-      if (before.evolveCost === null) break;
-      const r = w.command({ type: 'evolve', uid });
+      const line = before.spec?.[track];
+      if (!line || line.cost === null) break;
+      const r = w.command({ type: 'specialize', uid, track });
       if (!r.ok) {
-        warn(`${id} ${br} 进化 ★${s} 失败：${r.reason}`);
+        warn(`${id} ${br} 专精 ${track} 第 ${level} 级失败：${r.reason}`);
         break;
       }
-      data.legend[br].push(read(`★${s}`));
+      data.specs[br].push({ track, level, cost: line.cost });
+      data.legend[br].push(read(`${SPEC_TRACK[track]} ${level}`));
     }
   }
   return data;
 }
+
+const SPEC_TRACK = ['特性一', '特性二', '神话能力'] as const;
 
 function towerIcon(id: string, row: LevelRow | null, br: 'A' | 'B' | null, w = 40): string {
   if (id === 'wall') return img(`art/towers/wall_l${row?.level ?? 1}.svg`, id, w);
@@ -260,7 +264,7 @@ function genTowers(): { md: string; summary: TowerData[] } {
   md += section('通用规则', () => {
     const rows: string[][] = [];
     if (GROWTH) rows.push(['每级成长', `伤害 ×${GROWTH.damage}，攻击间隔 ×${GROWTH.interval}，射程 +${GROWTH.range} 格`]);
-    if (C.rawUpgradeCost) rows.push(['升级费用（无折扣）', `造价 × 0.6 × L^1.25（Lv9→10 再 ×1.5），四舍五入；经验可抵扣最多 50%`]);
+    if (C.rawUpgradeCost) rows.push(['升级费用（无折扣）', `造价 × 0.6 × L^1.35（Lv9→10 再 ×1.65），四舍五入；经验可抵扣最多 50%`]);
     if (C.refundRate)
       rows.push([
         '出售返还率',
@@ -274,13 +278,20 @@ function genTowers(): { md: string; summary: TowerData[] } {
         '升级经验',
         `Lv1→2 ${C.xpForLevel(1)}，Lv5→6 ${C.xpForLevel(5)}，Lv8→9 ${C.xpForLevel(8)}；经验只能升到 Lv9，Lv9→10 必须花金币并选择传奇分支`,
       ]);
-    const evo = need<Any>(C, 'EVO', 'core');
-    if (evo)
-      rows.push([
-        '传奇进化',
-        `★1/★2/★3 进化经验 ${evo.xp.join(' / ')}；金币进化费用 = 传奇升级费用 × ${evo.costMul.join(' / ')}（经验最多抵扣 50%，★3 只能用金币）；每颗星伤害 ×${evo.dmg}、射程 +${evo.range}、间隔 ×${evo.interval}，辅助/经济塔 +${pct(evo.support, 0)}`,
-      ]);
-    if (C.TIER_NAMES) rows.push(['品阶', `${C.TIER_NAMES.join(' / ')}（Lv1–3 / 4–6 / 7–9 / 10 / ★3）`]);
+    const spec = need<Any>(C, 'SPEC', 'core');
+    if (spec)
+      rows.push(
+        ['传奇专精', `Lv10 后三条线（特性一 / 特性二 / 神话能力）各 ${spec.max} 级，任意顺序花金币点；神话能力自动释放，不需要操作`],
+        [
+          '专精价格',
+          `传奇升级费用 × ${spec.mul.join(' / ')}（第 1 / 2 / 3 级）× 神话能力线 ${spec.abilityMul} ×（1 + ${spec.escal} × 已点总级数）；Lv10 后的经验攒到 ${spec.xpBase} + ${spec.xpStep} × 已点总级数时下一次便宜 ${pct(spec.maxDiscount, 0)}`,
+        ],
+        [
+          '专精效果',
+          `每级：伤害 ×${spec.dmg}、攻击间隔 ×${spec.interval}、射程 +${spec.range}，辅助/经济塔 +${pct(spec.support, 1)}；特性效果按等级 ×${spec.traitScale.slice(1).join(' / ')}；神话能力第 1 级解锁，冷却 ×${spec.cdMul.slice(1).join(' / ')}`,
+        ],
+      );
+    if (C.TIER_NAMES) rows.push(['品阶', `${C.TIER_NAMES.join(' / ')}（Lv1–3 / 4–6 / 7–9 / 10 / 神话能力解锁后为神话形态）`]);
     if (T.PIGGY_MAX) rows.push(['存钱罐上限', `${T.PIGGY_MAX} 个`]);
     return table(['项目', '数值'], rows);
   });
@@ -344,15 +355,24 @@ function genTowers(): { md: string; summary: TowerData[] } {
             esc(lv9.branches[b].desc),
           ]),
         );
-        // 进化
+        // 传奇专精
         const evoRows: string[][] = [];
+        const SP = C.SPEC;
         for (const b of ['A', 'B'] as const) {
           const leg = d.legend[b];
           if (leg.length <= 1) continue;
           for (let k = 1; k < leg.length; k++) {
             const r = leg[k];
-            const star = k;
-            const tline = star <= 2 ? (r.info.evoTraits?.[star - 1] ?? null) : null;
+            const sp = d.specs[b][k - 1];
+            const line = r.info.spec?.[sp.track];
+            const effect =
+              sp.track === 2
+                ? sp.level === 1
+                  ? `解锁神话能力（自动释放）`
+                  : `神话能力冷却 ×${SP?.cdMul?.[sp.level] ?? '?'}`
+                : sp.level === 1
+                  ? `**${esc(line?.name ?? '')}**：${esc(line?.desc ?? '')}`
+                  : `${esc(line?.name ?? '')} 效果 ×${SP?.traitScale?.[sp.level] ?? '?'}`;
             const sm = statMap(r.info);
             const key = sm['秒伤']
               ? `秒伤 ${sm['秒伤']}`
@@ -364,13 +384,12 @@ function genTowers(): { md: string; summary: TowerData[] } {
                     ? `每波产出 ${sm['每波产出']}`
                     : '';
             evoRows.push([
-              `${b} ★${star}`,
+              `${b} ${SPEC_TRACK[sp.track]} ${sp.level}`,
               towerIcon(id, r, b, 28),
               esc(r.info.tierName),
-              String(d.evoCost[b][star - 1] ?? '—'),
-              star <= 2 ? String(d.evoXp[b][star - 1] ?? '—') : '只能用金币',
+              String(sp.cost ?? '—'),
               String(r.invested),
-              tline ? `**${esc(tline.name)}**：${esc(tline.desc)}` : star === 3 ? `解锁神话主动能力` : '',
+              effect,
               esc(key),
               esc(sm['射程'] ?? sm['范围'] ?? sm['光环范围'] ?? ''),
             ]);
@@ -378,8 +397,8 @@ function genTowers(): { md: string; summary: TowerData[] } {
         }
         if (evoRows.length) {
           s +=
-            '### 传奇进化（★1–★3）\n\n"金币费用"为无经验抵扣时的价格；"进化经验"为不花金币、靠经验升到该星所需的进化经验（★3 只能花金币）。\n\n';
-          s += table(['星级', '', '形态', '金币费用', '进化经验', '累计投入', '新特性', '关键数值', '射程/范围'], evoRows);
+            '### 传奇专精\n\n三条线各 3 级、任意顺序点；下表按「特性一 → 特性二 → 神话能力」轮流点，"金币费用"为无经验折扣时这一级的价格（价格随已点总级数上涨，换个顺序会不同）。神话能力自动释放。\n\n';
+          s += table(['专精', '', '形态', '金币费用', '累计投入', '效果', '关键数值', '射程/范围'], evoRows);
         }
         const abRows: string[][] = [];
         for (const b of ['A', 'B'] as const) {
@@ -392,14 +411,14 @@ function genTowers(): { md: string; summary: TowerData[] } {
             `${b}`,
             esc(am?.form ?? ''),
             esc(ab.name),
-            am?.chargeWaves ? `充能：每 ${am.chargeWaves} 波 1 次` : `${num(ab.cdMax)} 秒`,
+            am?.chargeWaves ? `充能：每 ${am.chargeWaves} 波 1 次` : `${num(am?.cd ?? ab.cdMax)} → ${num(ab.cdMax)} 秒`,
             esc(targetLabel(ab.target)) + (ab.radius !== undefined ? `（半径 ${num(ab.radius)}）` : ''),
             am?.duration ? `${am.duration} 秒` : '瞬时',
             esc(ab.desc),
           ]);
         }
         if (abRows.length) {
-          s += '### ★3 神话主动能力\n\n';
+          s += '### 神话能力（专精第三条线，自动释放）\n\n冷却为专精第 1 级 → 第 3 级。\n\n';
           s += table(['', '分支', '神话形态', '能力', '冷却', '目标', '持续', '效果'], abRows);
         }
       }
@@ -1511,7 +1530,7 @@ async function main(): Promise<void> {
     {
       file: '防御塔数据.md',
       title: '防御塔数据',
-      desc: '每座塔 Lv1–10 数值、升级费用、出售返还、经验、特性、传奇分支、★1–★3 进化与神话能力；性价比汇总',
+      desc: '每座塔 Lv1–10 数值、升级费用、出售返还、经验、特性、传奇分支、传奇专精与神话能力；性价比汇总',
       gen: () => genTowers().md,
     },
     {

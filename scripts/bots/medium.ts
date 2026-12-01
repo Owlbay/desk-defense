@@ -77,7 +77,6 @@ export function medium(ctx: { mode: ModeId; map: MapId }): BotParams {
     placeNoise: 0.1,
     opening: ['pencil', 'pencil', 'pencil'],
     demolishAt: 2.5,
-    abilities: 'ready',
     airGuard: 0.6,
     airExtra: 6,
     swatters: (w) => 1 + Math.floor(w / 12),

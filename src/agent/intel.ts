@@ -129,7 +129,7 @@ export class BattleIntel {
   private shootersNow(): Shooter[] {
     const s = this.w.state;
     let lv = 0;
-    for (const t of s.towers.values()) lv += t.level * 7 + t.stars;
+    for (const t of s.towers.values()) lv += t.level * 31 + t.spec[0] + t.spec[1] * 4 + t.spec[2] * 16;
     const key = `${s.grid.version}|${s.towers.size}|${lv}|${s.perks.length}`;
     if (key !== this.shKey) {
       this.shKey = key;

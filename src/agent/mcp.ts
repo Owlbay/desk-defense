@@ -16,7 +16,18 @@ import { threatEstimate } from './battle';
 import { renderObservation } from './observation';
 import { runHeader, systemBlocks } from './prompts';
 import { AgentScheduler } from './scheduler';
-import { executeTool, type JsonSchema, LEGACY_TOOLS, normalizeAction, type ObjectSchema, SLIM_TOOLS, validateAgainst } from './tools';
+import {
+  type AgentToolDef,
+  executeTool,
+  HIDDEN_LEGACY_TOOLS,
+  type JsonSchema,
+  LEGACY_TOOLS,
+  normalizeAction,
+  type ObjectSchema,
+  SLIM_TOOLS,
+  validateAgainst,
+  validateToolInput,
+} from './tools';
 import type { AgentReplay, DecisionPoint } from './types';
 
 export interface McpToolSpec {
@@ -112,10 +123,7 @@ const META_TOOLS: McpToolSpec[] = [
  * 游戏动作 / 读取工具（加 session_id）：批量 act + preview（路线预览）+ 旧的细粒度工具（兼容）。
  * end_turn 由 advance 代替（act 的 end 只更新备忘），suggest 不开放；MCP 的 observe 是会话工具（上面）。
  */
-const GAME_TOOLS: McpToolSpec[] = [
-  ...SLIM_TOOLS.filter((t) => t.name === 'act' || t.name === 'preview'),
-  ...LEGACY_TOOLS.filter((t) => t.roles.includes('player') && t.name !== 'end_turn'),
-].map((t) => ({
+const withSid = (t: AgentToolDef): McpToolSpec => ({
   name: t.name,
   description: t.description,
   inputSchema: {
@@ -123,7 +131,19 @@ const GAME_TOOLS: McpToolSpec[] = [
     properties: { session_id: SID, ...t.input_schema.properties },
     required: ['session_id', ...t.input_schema.required],
   },
-}));
+});
+const GAME_TOOLS: McpToolSpec[] = [
+  ...SLIM_TOOLS.filter((t) => t.name === 'act' || t.name === 'preview'),
+  ...LEGACY_TOOLS.filter((t) => t.roles.includes('player') && t.name !== 'end_turn'),
+].map(withSid);
+/** 不再列出、但旧客户端调用照认的工具（evolve_tower → 专精；tower_ability → 回说明） */
+const HIDDEN_TOOLS: McpToolSpec[] = HIDDEN_LEGACY_TOOLS.map(withSid);
+
+const withoutSid = (a: Record<string, unknown>): Record<string, unknown> => {
+  const { session_id: _sid, ...rest } = a;
+  void _sid;
+  return rest;
+};
 
 const text = (t: string, isError = false): McpCallResult => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError } : {}) });
 
@@ -151,7 +171,7 @@ export class McpGameServer {
   }
 
   callTool(name: string, args: Record<string, unknown> = {}): McpCallResult {
-    const spec = this.listTools().find((t) => t.name === name);
+    const spec = this.listTools().find((t) => t.name === name) ?? HIDDEN_TOOLS.find((t) => t.name === name);
     if (!spec) return text(`unknown tool ${name}`, true);
     // act 的旧意图名（anti_air / combo / support / economy / rebuild_maze）先改写成合并后的写法再校验
     if (name === 'act' && Array.isArray(args.actions))
@@ -159,7 +179,11 @@ export class McpGameServer {
         ...args,
         actions: (args.actions as Record<string, unknown>[]).map((a) => (a && typeof a === 'object' ? normalizeAction(a) : a)),
       };
-    const errs = validateAgainst(spec.inputSchema, args);
+    // act：按执行器实际接受的输入校验（旧动作名 tower_ability 回说明而不是报 Schema 错）
+    const errs =
+      name === 'act'
+        ? [...(typeof args.session_id === 'string' ? [] : ['input.session_id is required']), ...validateToolInput('act', withoutSid(args))]
+        : validateAgainst(spec.inputSchema, args);
     if (errs.length) return text(`invalid input: ${errs.join('; ')}`, true);
     if (name === 'new_game') return this.newGame(args);
     if (name === 'list_sessions') {

@@ -29,13 +29,13 @@ function towersSection(): string {
     const stats = t.attacks ? ` ${t.damage}/${t.interval}s/${t.range}` : '';
     const evo = EVOLUTION[t.id];
     const br = t.id === 'wall' ? '' : ` | A ${t.A.name}: ${t.A.desc} | B ${t.B.name}: ${t.B.desc}`;
-    const ab = evo ? ` | ★3 A=${evo.A.ability.id} B=${evo.B.ability.id}` : '';
+    const ab = evo ? ` | mythic A=${evo.A.ability.id} B=${evo.B.ability.id}` : '';
     lines.push(
       `- ${t.id} ${t.name} ${t.cost}g | ${t.role}: ${t.desc} | ${hits}${stats} | L4 ${t.t2.name}: ${t.t2.desc}; L7 ${t.t3.name}: ${t.t3.desc}${br}${ab}`,
     );
   }
   lines.push(
-    `Tiers: ${Object.values(TIER_NAMES).join('/')}. Levels 1..10 (wall 1..3). Towers gain XP from attacking and level up for free; gold upgrades are discounted by XP. Lv9→10 requires choosing branch A or B. Lv10 towers can evolve ★1..★3 with gold/XP; ★3 gives an active ability.`,
+    `Tiers: ${Object.values(TIER_NAMES).join('/')}. Levels 1..10 (wall 1..3). Towers gain XP from attacking and level up for free; gold upgrades are discounted by XP. Lv9→10 requires choosing branch A or B. Lv10: specialize (gold, XP after Lv10 = discount) 3 tracks × 3 levels in any order: 0 trait I, 1 trait II, 2 mythic ability (casts automatically; levels 2-3 shorten its cooldown). Prices rise per level and per point bought.`,
   );
   return lines.join('\n');
 }
@@ -64,7 +64,7 @@ function perksSection(): string {
 }
 
 function abilitiesSection(): string {
-  const lines = ['## Mythic abilities (★3; id form name cd target: desc)'];
+  const lines = ['## Mythic abilities (specialize track 2; cast automatically; id form name cd target: desc)'];
   for (const a of Object.values(ABILITIES))
     lines.push(
       `- ${a.id} ${a.form}·${a.name} cd${a.cd}s${a.chargeWaves ? ` (charge every ${a.chargeWaves} waves)` : ''} ${a.target}: ${a.desc}`,
@@ -109,7 +109,11 @@ export function catalogEntry(id: string): string | null {
       `L7 ${t.t3.name}: ${t.t3.desc}`,
     ];
     if (t.id !== 'wall') lines.push(`A ${t.A.name}: ${t.A.desc}`, `B ${t.B.name}: ${t.B.desc}`);
-    if (evo) lines.push(`★3 A=${evo.A.ability.id} B=${evo.B.ability.id}`);
+    if (evo)
+      for (const b of ['A', 'B'] as const)
+        lines.push(
+          `spec ${b}: 0 ${evo[b].s1.name}: ${evo[b].s1.desc} | 1 ${evo[b].s2.name}: ${evo[b].s2.desc} | 2 ${evo[b].ability.id} (auto)`,
+        );
     return lines.join('\n');
   }
   const e = (ENEMIES as Record<string, (typeof ENEMIES)[keyof typeof ENEMIES]>)[id];
@@ -189,7 +193,7 @@ export function cheatSheet(): string {
     `Purposes (enemy → purpose; {do:"build_near",purpose} picks): ${PURPOSES.map(purposeText).join(' ')}`,
     `Combos (orthogonally adjacent, auto; {do:"build_near",pair}): ${COMBOS.map((c) => `${c.a}+${c.b} ${c.desc}`).join(' | ')}`,
     'Wall next to attack towers: upgrade Lv2 (+15g) range+5%, Lv3 (+30g) +5% dmg. A tower on a wall cell keeps the maze.',
-    'Branches: pencil A 2× speed | stapler B shreds armor | glue A roots/B burns | lamp A 5× ramp, melts bosses/B stealth+amp | ruler B executes | pen B +20% dmg taken | swatter B nets flyers. ★3 ability on bosses.',
+    'Branches: pencil A 2× speed | stapler B shreds armor | glue A roots/B burns | lamp A 5× ramp, melts bosses/B stealth+amp | ruler B executes | pen B +20% dmg taken | swatter B nets flyers. Lv10: specialize uid,track (2 = mythic ability, auto-cast).',
     LAMP_NOTE,
     EVENT_NOTE,
   ].join('\n');
@@ -202,7 +206,7 @@ const RULES_V1 = `You play 书桌防线 / Desk Defense (deterministic maze tower
 - Leaks cost lives (bosses more); 0 lives = loss. Gold: kills, wave bonus, interest on unspent gold, piggy banks, calling waves early.
 - Phases: build, wave, perk (paused: pick 1 of 3), won/lost. Auto-wave starts later waves by itself; otherwise start_wave.
 - Random events (warned), air-drop boxes that become spawns (demolish / seal_tape), coins/crates.
-- Towers gain XP; gold upgrades are discounted by XP. Lv9→10 needs a branch. Lv10 → evolve ★1..★3; ★3 = tower_ability. Selling refunds part (full within 5 s).
+- Towers gain XP; gold upgrades are discounted by XP. Lv9→10 needs a branch. Lv10 → specialize uid,track (0/1 traits, 2 mythic ability, auto-cast). Selling refunds part (full within 5 s).
 
 # Strategy
 - Long mazes win: cheap walls make the ground path long; stack damage where the route passes repeatedly. Use preview before walls.
@@ -218,7 +222,7 @@ const RULES_V1 = `You play 书桌防线 / Desk Defense (deterministic maze tower
 - If nothing is worth doing: act {actions:[], end:{}}.
 
 # STATE keys (after the first decision you get Δ = only changed keys; T+ changed/new towers, T- removed uids, _unset removed keys)
-t time s | ph phase | w wave/total | g gold | hp lives | sc score | aw auto-wave | T towers "#uid id x,y Llevel [A|B] [★n] [x xp%] [t=target] [up cost|br cost=needs branch] [ev evolve cost] (costs rounded up to 5) [ab R|cd]" | W walls "uid@x,y" | E enemy groups "code×n hp% far/mid/near [A air] [B boss] [e elite] [h hidden]" | Ef enemy nearest exit | EB bosses | EG coin targets | nx next wave "wN [tags] early+Ng" | AR attack routes "spawner: next-wave enemies | waypoints (last = exit) Llen | gap uncovered stretches" and "air:spawner: flyers | from>to Llen aa% covering towers" | Rs longest straight segments "spawner a>b Llen b=buildable cells beside" | Rp best tower spots "x,y:route cells within r2.5" | sk skills id:R|cd | ev events | sp drop boxes | pu pickups | perk offer | crate options | own perks | b build prices ("base" = cheat-sheet prices; else differences, locked, max) | rc since last decision | pe queued errors.
+t time s | ph phase | w wave/total | g gold | hp lives | sc score | aw auto-wave | T towers "#uid id x,y Llevel [A|B] [sN/N/N spec levels] [x xp%] [t=target] [up cost|br cost=needs branch] [$a/b/c next spec costs, - = max] (costs rounded up to 5)" | W walls "uid@x,y" | E enemy groups "code×n hp% far/mid/near [A air] [B boss] [e elite] [h hidden]" | Ef enemy nearest exit | EB bosses | EG coin targets | nx next wave "wN [tags] early+Ng" | AR attack routes "spawner: next-wave enemies | waypoints (last = exit) Llen | gap uncovered stretches" and "air:spawner: flyers | from>to Llen aa% covering towers" | Rs longest straight segments "spawner a>b Llen b=buildable cells beside" | Rp best tower spots "x,y:route cells within r2.5" | sk skills id:R|cd | ev events | sp drop boxes | pu pickups | perk offer | crate options | own perks | b build prices ("base" = cheat-sheet prices; else differences, locked, max) | rc since last decision | pe queued errors.
 - MAP (sent when terrain changes): rows y, cols x (0..9,a,b). . empty | # obstacle | S spawn | X exit | d drop warning | D drop spawn | route letters a,b,c… (+ overlap, ~ future drop route) | towers: ${Object.entries(
   TOWER_CHAR,
 )
@@ -239,28 +243,28 @@ const RULES = `You play 书桌防线 / Desk Defense (deterministic maze TD) via 
 - Board 12×14 (x 0..11, y 0..13). Ground enemies walk the shortest path to the exit; every tower (walls too) blocks, so towers ARE the maze; path-blocking placements are rejected. Flyers fly straight to the exit; only A towers hit them.
 - Leak = lives (boss more); 0 = loss. Gold: kills, wave bonus 10+2w, 5% interest on unspent (cap 20; nightmare/魔境 15), piggies, early calls (nx early+Ng).
 - Phases build / wave / perk (paused, 1 of 3 every 10 waves) / won / lost. Auto-wave starts later waves. Events are warned; air-drop boxes become spawns (demolish / seal_tape).
-- Firing towers earn XP: free levels to Lv9 + up to 50% off gold upgrades. Lv9→10 = gold + branch A|B; Lv10 → evolve ★1..★3 (★3 = tower_ability). Sell refund 70% (Lv1)…25% (Lv10), 100% within 5 s.
-- Endless wave n: enemy HP ×(1+.18n)·1.04^n (w20 ×9, w40 ×37, w60 ×118, w80 ×340), count +8%/wave, armor +1 per 12 waves, elites from w30; kill gold only ×(1+.04n) ⇒ late waves are won by levels, ★, calculators and compounding gold, not more Lv1 towers.
+- Firing towers earn XP: free levels to Lv9 + up to 50% off gold upgrades. Lv9→10 = gold + branch A|B; Lv10 → specialize uid,track (0/1 traits, 2 auto-cast mythic ability; 3 levels; prices rise). Sell refund 70% (Lv1)…25% (Lv10), 100% within 5 s.
+- Endless wave n: enemy HP ×(1+.18n)·1.04^n (w20 ×9, w40 ×37, w60 ×118, w80 ×340), count +8%/wave, armor +1 per 12 waves, elites from w30; kill gold only ×(1+.04n) ⇒ late waves are won by levels, specs, calculators, compound gold, not more Lv1 towers.
 - Boss every 10th wave (2 from w50); air raid on multiples of 7; rush (fast ×2) on 5s; pincer (all spawns) w12/28/36/44/52. hard/nightmare/魔境: less gold, faster growth, more spawns/drops, elites from w20/15/12 ⇒ maze + anti-air sooner, piggies only if TH ≥3 everywhere.
 
 # Playbook (intents pick the cells)
 - Default turn = the NEXT list: w0 {do:"spend",reserve:0}, {do:"maze"} until MZ ≥2.5×, build_near purpose:"air" before air waves. spend buys the rotation (pencils + eraser/lamp/glue, later calculator/compass/piggy), walls and upgrades, whichever is worth more per gold; intents refuse when another buy is better. Don't hand-place walls.
 - w1-10: pencils (cheapest dps; Lv7 shoots twice); eraser before paperclips (pc, w5+); glue+stapler at a U-turn before rushes; an A tower on each flight line by w6.
-- w10-30: upgrades start to win (Lv4 crit, Lv7 ≈2× dps). 3 piggies by ≈w20 if safe (build_near tower:"piggy": +8g/wave, ~12-wave payback, not after w40). 2-3 calculators amid ≥3 strong towers (build_near tower:"calculator"). Before w30/40 bosses: 3-4 lamps 2 apart by the boss lane.
+- w10-30: upgrades start to win (Lv4 crit, Lv7 2× dps). 3 piggies by ≈w20 if safe (build_near tower:"piggy": +8g/wave, ~12-wave payback, not after w40). 2-3 calculators amid ≥3 strong towers (build_near tower:"calculator"). Before w30/40 bosses: 3-4 lamps 2 apart by the boss lane.
 - Armor: +1 per 12 waves (pc ar 6, bosses ar 7+ at w40) and each hit loses that much, so pencil-only boards die at the w40 boss. Follow CTR (build_near purpose armor/boss/aoe): by w35 ≥6 lamps (ignore armor), rulers (20/hit, pierce), 2 erasers A.
-- w30-60: elites ⇒ evolve the top-damage Lv10 first; new A towers only if TH air is 吃紧/危险.
-- w60+ or full board (build_near: "covers only"): gold to upgrade_best/evolve; never sell firing towers; never save while TH 危险.
+- w30-60: elites ⇒ specialize the top-damage Lv10 first; new A towers only if TH air is 吃紧/危险.
+- w60+ or full board (build_near: "covers only"): upgrade_best (also buys specs); never sell firing towers; never save while TH 危险.
 - Perks: legend (+uid of best Lv7+ pencil/lamp, branch A) > promotion > sale > compound > timemgmt > notes > sharpener > scholaraura (≥2 calculators) > safe. Crates: gold before w30, then xp; lives if hp ≤5.
 - DOC = core strategy; buys/branches/maze follow it. Optional: set it once via end.doctrine {preset,why} (5-wave cooldown). Presets: balanced | pencil (long maze) | aoe (U-turn splash) | lamp (armor, bosses) | economy (normal only) | antiair; or core:[≤3 towers], maze long|standard|lean, focus uturn.
 - Beyond NEXT: KH LATE ⇒ add damage earlier; routes changed → maze rebuild:true; skills on bosses / Ef d≤3.
 
 # Each decision
-STATE is below (observe only if unclear). ONE act call with ALL actions + end:{plan,maze,priorities,note} (= your memory ≤300 tokens, shown as MEMO; omitted fields keep old values).
+STATE is below (observe only if unclear). ONE act call with ALL actions + end:{plan,maze,priorities,note} (= memory ≤300 tokens, shown as MEMO; omitted fields kept).
 NEXT = suggested actions, most urgent first (TH danger, LK/GAP holes, CTR gaps, short maze, spend), reasons after ←. Default: copy NEXT into actions (player orders first); deviate only for a concrete reason (MEMO plan, boss lane, an "also:" item), stated in end.note. Other lines are evidence.
 Example: NEXT [{"do":"build_near","purpose":"boss"},{"do":"spend","reserve":0}] ← … → act {actions:[…same…],end:{plan:"maze+spend"}}
 
 # Glossary (STATE Δ = changed keys + ph w g hp sk: T+ new/changed towers, T- removed uids, _unset gone keys)
-t time | ph phase | w wave (next: nx) | g gold | hp lives | sc score | aw auto-wave | T "#uid id x,y Llv [A|B] [★n] [x25|50|75 xp% to next] [t=target] [up|br|ev cost: upgrade / Lv9→10 needs branch / evolve] [abR|cd]" | W walls "uid@x,y" | E "code×n hp% far/mid/near [A air] [B boss] [eN elite] [hN hidden]" | Ef nearest exit (dN cells left) | EB bosses | EG coin targets | nx "wN [tags] early+Ng" | AR attack routes, one per route: "sp: next-wave groups code×n(eN) or - | turn cells a>b>… (last = exit) Llen | gap uncovered stretches a>b(cells)", "air:sp: flyers | from>exit Llen aa% covered #uids", "sp lands Ns:" = drop route soon, "*:" = any spawner | Rs straights "sp a>b Llen bN free cells beside" | Rp spots "x,y:route cells in r2.5" | sk skill:R|cd | ev events | sp drops | pu pickups | perk/crate offers | own perks | b prices (base = sheet) | rc since last "kN kills +Ng wN clear +bonus iInterest #uid→Llv" | pe queued errors.
+t time | ph phase | w wave (next: nx) | g gold | hp lives | sc score | aw auto-wave | T "#uid id x,y Llv [A|B] [s1/0/2 specs] [x25|50|75 xp%] [t=target] [up|br cost; br = Lv9→10 + branch] [$a/b/c spec costs]" | W walls "uid@x,y" | E "code×n hp% far/mid/near [A air] [B boss] [eN elite] [hN hidden]" | Ef nearest exit (dN cells left) | EB bosses | EG coin targets | nx "wN [tags] early+Ng" | AR attack routes, one per route: "sp: next-wave groups code×n(eN) or - | turn cells a>b>… (last = exit) Llen | gap uncovered stretches a>b(cells)", "air:sp: flyers | from>exit Llen aa% covered #uids", "sp lands Ns:" = drop route soon, "*:" = any spawner | Rs straights "sp a>b Llen bN free cells beside" | Rp spots "x,y:route cells in r2.5" | sk skill:R|cd | ev events | sp drops | pu pickups | perk/crate offers | own perks | b prices (base = sheet) | rc since last "kN kills +Ng wN clear +bonus iInterest #uid→Llv" | pe queued errors.
 Lines: DOC strategy | NEXT suggested actions ← reasons ; also: optional | BR last wave (leaks, kills, dmg/tower, 0dmg, idle gold) | TH next wave per route/air line: ratio = your dmg ÷ incoming HP, 安全 ≥2, 吃紧 ≥1.2, 危险 <1.2 | CTR enemy→purpose, 缺 = no tower for it | LK leaks by AR route "| sp: code×n(hp% left, in% time in range, stretch gap0 uncovered|gap1 one tower, top#uid dmg%)", e. = elite, ^ = flyer | GAPn holes leaking ≥2× in n waves | KH kills f/m/l % by route third, hot 3×3 block %, LATE = >45% in the last third | RC reclaimable | CB combos / lone towers | MZ route vs plan | IDLE unspent gold (outside build) | EVT event tips.
 MAP (on terrain change): rows y, cols x 0..9,a,b; . empty # obstacle S spawn X exit d/D drop warn/spawn; routes a,b… (+ overlap, ~ future drop); ${TOWER_LEGEND}; RLE "3." = "...".`;
 

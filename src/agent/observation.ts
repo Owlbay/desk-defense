@@ -98,17 +98,18 @@ function r1(n: number): number {
 function towerLine(w: IWorld, t: TowerState, full: boolean): string {
   const parts = [`#${t.uid} ${t.id}@${t.cx},${t.cy} L${t.level}`];
   if (t.branch) parts.push(`br${t.branch}`);
-  if (t.stars) parts.push(`★${t.stars}`);
+  if (t.level >= 10 && t.spec.some((v) => v > 0)) parts.push(`spec=${t.spec.join('/')}`);
   if (t.xpNext > 0) parts.push(`xp${Math.round((t.xp / t.xpNext) * 100)}%`);
   if (TOWERS[t.id].attacks && t.targetMode !== 'first') parts.push(`tgt=${t.targetMode}`);
   if (t.disabledUntil > w.state.time) parts.push('DISABLED');
-  if (full || t.level >= 9 || t.stars > 0) {
+  if (full || t.level >= 9) {
     const info = w.getTowerInfo(t.uid);
     if (info) {
       if (info.upgradeCost !== null) parts.push(`up=${info.upgradeCost}${info.needsBranch ? '(needs branch)' : ''}`);
-      if (info.evolveCost !== null) parts.push(`evo=${info.evolveCost}`);
-      if (info.ability)
-        parts.push(`ability=${info.ability.id}:${info.ability.ready ? 'READY' : `cd${r1(info.ability.cd)}`}/${info.ability.target}`);
+      // 传奇专精三条线的下一级价格（0/1 特性、2 神话能力；max = 已满）
+      if (info.spec?.some((l) => l.cost !== null)) parts.push(`specCost=${info.spec.map((l) => l.cost ?? 'max').join('/')}`);
+      // 神话能力自动释放：只报冷却（参考）
+      if (info.ability) parts.push(`ability=${info.ability.id}:${info.ability.ready ? 'ready' : `cd${r1(info.ability.cd)}`}(auto)`);
       if (full) parts.push(`sell=${info.sellValue}`, `kills=${t.kills}`);
     }
   }

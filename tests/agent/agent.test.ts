@@ -115,10 +115,10 @@ describe('tools', () => {
     upgrade_tower: [{ uid: 1 }, 'upgrade'],
     choose_branch: [{ uid: 1, branch: 'B' }, 'upgrade'],
     evolve_tower: [{ uid: 1 }, 'evolve'],
+    specialize_tower: [{ uid: 1, track: 2 }, 'specialize'],
     sell_tower: [{ uid: 1 }, 'sell'],
     set_target_mode: [{ uid: 1, mode: 'strong' }, 'setTarget'],
     cast_skill: [{ skill: 'eraser_strike', x: 4, y: 6 }, 'cast'],
-    tower_ability: [{ uid: 1, x: 2, y: 2 }, 'towerAbility'],
     choose_perk: [{ id: 'legend', uid: 3, branch: 'A' }, 'choosePerk'],
     reroll_perks: [{}, 'rerollPerks'],
     collect_pickup: [{ uid: 7 }, 'collect'],
@@ -132,7 +132,11 @@ describe('tools', () => {
     const actions = AGENT_TOOLS.filter((t) => t.kind === 'action')
       .map((t) => t.name)
       .sort();
-    expect(actions).toEqual(Object.keys(valid).sort());
+    // tower_ability 只剩兼容：神话能力自动释放，转换时给出说明
+    expect(actions).toEqual([...Object.keys(valid), 'tower_ability'].sort());
+    expect(toCommand(w, 'tower_ability', { uid: 1 })).toEqual({ error: expect.stringMatching(/automatically/) });
+    expect(toCommand(w, 'specialize_tower', { uid: 3 })).toEqual({ type: 'evolve', uid: 3 });
+    expect(toCommand(w, 'specialize_tower', { uid: 3, track: 5 })).toHaveProperty('error');
     for (const [name, [input, type]] of Object.entries(valid)) {
       expect(validateToolInput(name, input), name).toEqual([]);
       const c = toCommand(w, name, input);
