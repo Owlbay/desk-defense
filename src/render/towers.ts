@@ -829,10 +829,9 @@ export class TowerLayer {
         // 神话光环改由 TowerView.aura 的 Image 绘制（不再每帧细分圆弧）
         // 主动能力就绪：分支色脉动光圈 + 两颗绕行的光点
         if (abilityReady(t)) {
-          const aim = ui.state.abilityAiming === t.uid;
           const pulse = 0.5 + 0.5 * Math.sin(this.ctx.vtime * 4 + t.uid);
           const col = branchColor(t.branch);
-          g.lineStyle(aim ? 3.5 : 2.5, col, (aim ? 0.75 : 0.45) + 0.3 * pulse);
+          g.lineStyle(2.5, col, 0.45 + 0.3 * pulse);
           g.strokeCircle(x, y, CELL * 0.5 + pulse * 2);
           const ra = this.ctx.vtime * 2.4 + t.uid;
           for (let k = 0; k < 2; k++) {

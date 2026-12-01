@@ -111,9 +111,9 @@ export default {
   'guide.play.controls.pause.a': '一時停止',
   'guide.play.controls.pause.d': 'P',
   'guide.play.controls.pause.t': '右上の一時停止ボタンをタップ',
-  'guide.play.controls.ability.a': '神話タワーのアビリティ',
-  'guide.play.controls.ability.d': 'タワーを選択して A',
-  'guide.play.controls.ability.t': 'スキルバー右側のタワーアビリティボタンをタップ',
+  'guide.play.controls.spec.a': '専門',
+  'guide.play.controls.spec.d': 'タワーを選択して U（一番レベルの低い系統）、または情報パネルの専門ボタン',
+  'guide.play.controls.spec.t': '情報パネルの専門ボタンをタップ',
   'guide.play.controls.note':
     'ほかのアプリやタブに切り替えると、ゲームは自動で一時停止します。ショートカットの一覧は「よくある質問」をご覧ください。',
 
@@ -206,22 +206,23 @@ export default {
   'guide.play.evolve.lv.2': 'Lv4–6',
   'guide.play.evolve.lv.3': 'Lv7–9',
   'guide.play.evolve.lv.4': 'Lv10',
-  'guide.play.evolve.lv.5': '伝説 ★3',
+  'guide.play.evolve.lv.5': '神話アビリティ Lv1 以上',
   'guide.play.evolve.gain.1': '基本能力',
   'guide.play.evolve.gain.2': '上質の特性',
   'guide.play.evolve.gain.3': '金箔の特性',
   'guide.play.evolve.gain.4': 'A / B の分岐能力から 1 つ選択。選んだあとは変更不可',
-  'guide.play.evolve.gain.5': 'アクティブアビリティと新しい見た目',
+  'guide.play.evolve.gain.5': '自動発動する神話アビリティと新しい見た目',
   'guide.play.evolve.1': '1 レベルごとに、ダメージ ×1.15、攻撃間隔 ×0.97、射程 +0.06 マス。Lv10 のダメージは Lv1 の約 3.5 倍です。',
   'guide.play.evolve.2':
     '経験値で上がるのは Lv9 までです。**Lv10 にはゴールドの支払いと分岐の選択が必要**で、費用は設置コストの約 14 倍。経験値バーが満タンなら半額です。',
   'guide.play.evolve.3':
-    '伝説のあとはさらに星を 3 つまで上げられます。★1 と ★2 でそれぞれ分岐の特性が 1 つ解放され、経験値だけでも到達できます（進化経験値 500 / 1000）。',
+    '伝説のあとには 3 系統の**専門**があります：特性 1、特性 2、神話アビリティ。それぞれ 3 レベルで、好きな順にゴールドで取得します。特性の効果はレベルに応じて強化されます（×1 / ×1.5 / ×2）。',
   'guide.play.evolve.4':
-    '**★3 神話**にはゴールドが必要で（伝説の費用 × 1.3、進化経験値で最大半分まで軽減）、アクティブアビリティを 1 つ獲得します。',
-  'guide.play.evolve.5': '星 1 つごとに、ダメージ ×1.12、射程 +0.1、攻撃間隔 ×0.97。電卓と貯金箱はオーラまたは産出 +10% になります。',
+    '**神話アビリティ**をレベル 1 にするとタワーが神話になり、アビリティが解放されて戦闘中に**自動発動**します。操作は不要で、レベル 2・3 でクールダウンが短くなります。',
+  'guide.play.evolve.5':
+    '専門 1 レベルごとに、ダメージ ×1.04、攻撃間隔 ×0.99、射程 +0.034。電卓と貯金箱はオーラまたは産出 +3.4% になります。取得するほど専門の価格は上がります。',
   'guide.play.evolve.6':
-    '神話アビリティのクールダウンは戦闘中だけ進みます。アビリティボタンはタワーの情報パネルにあり、スキルバーの右側にも表示されます。',
+    'Lv10 以降の経験値は次の専門の割引になります（最大 −60%）。神話アビリティのクールダウンは戦闘中だけ進み、情報パネルの専門欄に表示されます。',
 
   // ───────────── タワー ─────────────
   'guide.tower.intro':
@@ -242,8 +243,8 @@ export default {
   'guide.tower.trait.combo': '隣接コンボ',
   'guide.tower.branches': '伝説の分岐（Lv10 でどちらか 1 つ）',
   'guide.tower.branch': '分岐 {b}',
-  'guide.tower.mythic': '★3 神話 · {form}',
-  'guide.tower.ability': 'アクティブアビリティ',
+  'guide.tower.mythic': '神話 · {form}',
+  'guide.tower.ability': '神話アビリティ（自動発動）',
   'guide.tower.ability.cd': 'クールダウン {n} 秒',
   'guide.tower.ability.charge': 'チャージ制：{n} ウェーブごとに 1 回分回復',
   'guide.tower.legendCost': '伝説への強化費用（割引前）：{n} ゴールド',
@@ -323,7 +324,7 @@ export default {
   'guide.enemy.boss_alarm.behavior':
     '12 秒ごとに、すべての敵を 3 秒間 50% 加速させます。スタン無効。通すとライフが 8 減ります。エンドレスにのみ登場します。',
   'guide.enemy.boss_alarm.counter':
-    '迷路は十分な長さにしましょう。スローとデスクライトで集中攻撃し、凍結や緊急ロックなどの神話アビリティは近づいてきてから使います。',
+    '迷路は十分な長さにしましょう。スローとデスクライトで集中攻撃し、凍結や緊急ロックなどの神話アビリティはピンチのときに自動発動します。',
 
   'guide.enemy.rules.armor':
     '**アーマー**：受けるダメージは毎回アーマーの分だけ減り、最低でも 1 は通ります。デスクライトの光線、すべての継続ダメージ、スキル「大きな消しゴム」はアーマーを無視します。',
@@ -421,10 +422,10 @@ export default {
   'guide.arch.rush.how': '火力が足りたら早めに次のウェーブを呼んで報酬を稼ぎます。オートウェーブでは後半ほど報酬が増えます。',
   'guide.arch.rush.weak':
     'ウェーブが重なると負担が一気に増え、1 回通しただけで稼いだ報酬が帳消しになります。ボスウェーブの前は欲張らないように。',
-  'guide.arch.mythic.name': '神話アビリティビルド · 自力でピンチを救う',
-  'guide.arch.mythic.core': '要となるタワー 1～2 基を、できるだけ早く ★3 まで進化させる。',
+  'guide.arch.mythic.name': '神話アビリティビルド · 自動でピンチを救う',
+  'guide.arch.mythic.core': '要となるタワー 1～2 基で、できるだけ早く神話アビリティを取得する。',
   'guide.arch.mythic.how':
-    '神話のアクティブアビリティでピンチを切り抜けます：全体拘束、マップ全体のステルス看破、飛行する敵を地上に引きずり下ろす、短時間だけ敵を通してもライフが減らない、など。',
+    '神話アビリティはピンチのときに自動発動します：全体拘束、マップ全体のステルス看破、飛行する敵を地上に引きずり下ろす、短時間だけ敵を通してもライフが減らない、など。',
   'guide.arch.mythic.weak': '序盤の投資が非常に大きく、中盤は火力不足になります。',
   'guide.arch.line.name': '定規・コンパス直線ビルド · 遠距離貫通',
   'guide.arch.line.core': '定規、コンパス（隣接でコンボ発動）、金属定規のノックバック。',
@@ -506,9 +507,8 @@ export default {
   'guide.faq.shortcuts.space': '次のウェーブを開始 / 早めに呼ぶ',
   'guide.faq.shortcuts.speed': '速度 1× / 2× / 3× を切り替え',
   'guide.faq.shortcuts.pause': '一時停止 / 再開',
-  'guide.faq.shortcuts.upgrade': '選択中のタワーを強化',
+  'guide.faq.shortcuts.upgrade': '選択中のタワーを強化（伝説以降：一番レベルの低い専門を取得）',
   'guide.faq.shortcuts.sell': '選択中のタワーを売却',
-  'guide.faq.shortcuts.ability': '選択中の神話タワーのアクティブアビリティを発動',
   'guide.faq.shortcuts.esc': '現在の操作をキャンセル',
   'guide.faq.shortcuts.key.space': 'Space',
   'guide.faq.shortcuts.key.rightClick': '右クリック',
@@ -547,7 +547,7 @@ export default {
     '12 × 14 の盤面にタワーを自由に配置。タワーは道をふさぎます。5 ゴールドの本の壁で道を遠回りさせ、敵を射程の中でぐるぐる歩かせましょう。',
   'guide.about.feature.towers.title': '12 種類のタワー、5 つの形態',
   'guide.about.feature.towers.desc':
-    'どのタワーも下書き、上質、金箔、伝説へと成長し、さらに神話へ進化します。伝説には A / B の 2 つの分岐、神話にはアクティブアビリティがあり、段階ごとに見た目も変わります。',
+    'どのタワーも下書き、上質、金箔、伝説へと成長し、専門を取得して神話になります。伝説には A / B の 2 つの分岐があり、神話アビリティは自動発動、段階ごとに見た目も変わります。',
   'guide.about.feature.field.title': '動く戦場',
   'guide.about.feature.field.desc':
     '入口は増え、箱は空から降り、デスクライトは停電し、コーヒーはこぼれます。23 種類のランダムイベントで、毎回ちがう展開に。',

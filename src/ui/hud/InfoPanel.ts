@@ -1,27 +1,43 @@
 import type { BuildOption, SpawnerState, TargetMode, TowerId, TowerInfo, WorldState } from '../../core/types';
 import { ui } from '../../game/UiStore';
 import { getLocale, t } from '../../i18n';
-import { abilityIcon, enemyIcon, svgUrl, towerIcon } from '../assets';
+import { enemyIcon, svgUrl, towerIcon } from '../assets';
 import { audio } from '../audio';
 import { ENEMY_META, SKILL_META, spawnerName } from '../coreMeta';
 import { fmtNum, h, img, setText, toggle } from '../dom';
 import { G } from '../icons';
-import { ABILITY_TARGET_TEXT, castTowerAbility } from './abilities';
 import { BUILD_KEYS, fmtSec, type GameCtx, TARGET_NAME } from './context';
 import { reduced, replay, sparkle } from './motion';
+import { abilityStatus, nextSpecTrack, specView, specXpText } from './spec';
 import { executeSwap, planSwap } from './swap';
 
-interface AbilityRefs {
-  card: HTMLElement;
-  sweep: HTMLElement;
-  secs: HTMLElement;
-  btn: HTMLButtonElement;
-  btnText: HTMLElement;
-  charges: HTMLElement | null;
+/** 一个专精按钮 */
+interface SpecBtn {
+  el: HTMLButtonElement;
+  pips: HTMLElement[];
+  price: HTMLElement;
+  level: number;
+  /** 下方说明列表里对应的一行（等级标签 + 是否点亮） */
+  item: HTMLElement;
+  itemLv: HTMLElement;
+}
+
+/** 神话能力的只读冷却条（自动释放） */
+interface SpecCd {
+  wrap: HTMLElement;
+  fill: HTMLElement;
   cdMax: number;
   charged: boolean;
-  lastPct: number;
+  lastFill: number;
   wasReady: boolean | null;
+}
+
+/** 传奇专精区（Lv10 选了分支之后） */
+interface SpecRefs {
+  pts: HTMLElement;
+  disc: HTMLElement;
+  btns: SpecBtn[];
+  cd: SpecCd | null;
 }
 
 interface SwapChip {
@@ -42,12 +58,11 @@ interface TowerRefs {
   key: string;
   uid: number;
   level: number;
-  starCount: number;
+  tier: number;
   lastFill: string;
   xpBar: HTMLElement;
   xpFill: HTMLElement;
   xpText: HTMLElement;
-  stars: HTMLElement[];
   stats: HTMLElement[];
   modeBtns: Map<TargetMode, HTMLElement>;
   upBtn: HTMLButtonElement;
@@ -58,7 +73,7 @@ interface TowerRefs {
   sellLabel: HTMLElement;
   sellSub: HTMLElement;
   record: HTMLElement;
-  ability: AbilityRefs | null;
+  spec: SpecRefs | null;
   quick: QuickRefs;
 }
 
@@ -72,8 +87,8 @@ interface SpawnerRefs {
 
 const TIER_CLS = ['', 't1', 't2', 't3', 't4', 't5'];
 
-/** 传奇（Lv10 已选分支）之后才有进化 */
-const isLegend = (i: TowerInfo): boolean => i.id !== 'wall' && i.level >= i.maxLevel && i.branch !== null;
+/** 传奇（Lv10 已选分支）之后才有专精 */
+const isLegend = (i: TowerInfo): boolean => i.id !== 'wall' && i.level >= i.maxLevel && i.branch !== null && !!i.spec?.length;
 
 export class InfoPanel {
   readonly el: HTMLElement;
@@ -89,7 +104,7 @@ export class InfoPanel {
   onBuild: (id: TowerId) => void = (id) => ui.set({ build: id, selected: null, aiming: null, relocateFrom: null, pending: null });
   /** 当前显示内容的「身份」：变了才播放切换动画（同一座塔升级重建不算） */
   private ident = '';
-  /** 最近一次花钱升级 / 进化成功的时间（用来区分经验升级） */
+  /** 最近一次花钱升级 / 专精成功的时间（用来区分经验升级） */
   private paidAt = 0;
   private locale = getLocale();
   private markScroll: () => void = () => undefined;
@@ -116,7 +131,7 @@ export class InfoPanel {
   update(info: TowerInfo | null, buildOpt: BuildOption | null): void {
     this.render(info, buildOpt);
     requestAnimationFrame(() => this.markScroll());
-    // 给样式用：hint（空）/ build / tower / spawner / aim / abil / perk
+    // 给样式用：hint（空）/ build / tower / spawner / aim / perk
     const kind = this.mode.split(':')[0] || 'hint';
     if (this.el.dataset.kind !== kind) this.el.dataset.kind = kind;
   }
@@ -152,22 +167,6 @@ export class InfoPanel {
     this.refs = null;
     if (ui.state.perkTargeting)
       return this.setSimple('perk', h('div.info-hint', null, h('span.gi', { html: G.target }), t('ui.info.perkTarget')));
-    if (ui.state.abilityAiming !== null) {
-      const ti = this.ctx.world.getTowerInfo(ui.state.abilityAiming);
-      const ab = ti?.ability;
-      const what = ab
-        ? t('ui.info.abilWhat', { name: ab.name, target: ABILITY_TARGET_TEXT[ab.target] ?? t('ui.info.pickTarget') })
-        : t('ui.info.pickTarget');
-      return this.setSimple(
-        `abil:${ui.state.abilityAiming}`,
-        h(
-          'div.info-hint',
-          null,
-          h('span.gi', { html: G.sparkle }),
-          t('ui.info.abilHint', { what, cancel: ui.state.touch ? t('ui.info.cancelAbilTouch') : t('ui.info.cancelMouse') }),
-        ),
-      );
-    }
     if (buildOpt) {
       const key = `build:${buildOpt.id}:${buildOpt.cost}:${buildOpt.affordable}`;
       const ident = `build:${buildOpt.id}`;
@@ -241,20 +240,20 @@ export class InfoPanel {
     setTimeout(() => old.remove(), 200);
   }
 
-  /** 每帧调用：只更新能力冷却扇形（一个 CSS 变量），其余内容仍按低频刷新 */
+  /** 每帧调用：只更新神话能力的冷却条（一个 transform），其余内容仍按低频刷新 */
   tickFast(st: WorldState): void {
     const r = this.refs;
-    const a = r?.ability;
-    if (!r || !a || a.charged || a.cdMax <= 0) return;
+    const c = r?.spec?.cd;
+    if (!r || !c || c.charged || c.cdMax <= 0 || c.wrap.hidden) return;
     const t = st.towers.get(r.uid);
     if (!t) return;
-    this.setSweep(a, Math.max(0, Math.min(1, Math.max(0, t.abilityCd ?? 0) / a.cdMax)));
+    this.setCdFill(c, 1 - Math.max(0, Math.min(1, Math.max(0, t.abilityCd ?? 0) / c.cdMax)));
   }
 
-  private setSweep(a: AbilityRefs, pct: number): void {
-    if (Math.abs(pct - a.lastPct) <= 0.002 && !(pct === 0 && a.lastPct !== 0)) return;
-    a.lastPct = pct;
-    a.sweep.style.setProperty('--cd', `${(pct * 360).toFixed(1)}deg`);
+  private setCdFill(c: SpecCd, p: number): void {
+    if (Math.abs(p - c.lastFill) <= 0.002 && !(p === 1 && c.lastFill !== 1)) return;
+    c.lastFill = p;
+    c.fill.style.transform = `scaleX(${p.toFixed(3)})`;
   }
 
   // ───────────── 出生点 ─────────────
@@ -378,29 +377,20 @@ export class InfoPanel {
       i.stats.map((s) => s.label).join('|'),
       i.traits.map((t) => `${t.name}${t.unlocked ? 1 : 0}`).join('|'),
       i.xpCapped,
-      i.stars ?? 0,
-      i.evolveCost === null,
-      (i.evoTraits ?? []).map((t) => `${t.name}${t.unlocked ? 1 : 0}`).join('|'),
-      i.ability ? `${i.ability.id}:${i.ability.target}:${i.ability.maxCharges ?? ''}` : '',
+      (i.spec ?? []).map((l) => `${l.track}:${l.name}:${l.max}`).join('|'),
+      i.ability ? `${i.ability.id}:${i.ability.maxCharges ?? ''}` : '',
     ].join(';');
   }
 
   private buildTower(i: TowerInfo, key: string): void {
     const prev = this.mode === 'tower' && this.refs && this.refs.uid === i.uid ? this.refs : null;
-    const starCount = i.stars ?? 0;
     const lvUp = !!prev && i.level > prev.level;
-    const starUp = !!prev && starCount > prev.starCount;
+    // 神话能力点到 1 级 = 变身神话（tier 5）
+    const mythicUp = !!prev && i.tier >= 5 && prev.tier < 5;
     this.mode = 'tower';
     const legend = isLegend(i);
     const pips = h('span.pips.level-pips');
     for (let k = 1; k <= i.maxLevel; k++) pips.appendChild(h(`span.pip${k <= i.level ? '.on' : ''}${k === 10 ? '.legend' : ''}`));
-    const stars: HTMLElement[] = [];
-    let starRow: HTMLElement | null = null;
-    if (legend) {
-      for (let k = 1; k <= 3; k++)
-        stars.push(h(`span.evo-star${k === 3 ? '.mythic' : ''}`, { title: k === 3 ? t('ui.info.mythicStar') : `★${k}` }));
-      starRow = h('span.evo-stars', { attrs: { 'aria-label': t('ui.info.evoStars', { n: i.stars ?? 0 }) } }, ...stars);
-    }
     const xpFill = h('span.xp-fill');
     const xpBar = h(`span.xp-bar${legend ? '.evo' : ''}`, null, xpFill);
     const xpText = h('span.xp-text');
@@ -439,10 +429,12 @@ export class InfoPanel {
     const upBtn = h<HTMLButtonElement>(
       'button.btn.act.upgrade',
       { title: t('ui.quick.upgradeTitle'), onclick: () => this.upgrade() },
-      h('span.gi', { html: legend ? G.star : G.up }),
+      h('span.gi', { html: G.up }),
       h('span.act-text', null, upLabel, upPrice),
       upDisc,
     );
+    // 传奇之后升级按钮让位给下面的专精区（U 键仍可用：点等级最低的一条）
+    upBtn.hidden = legend;
     const sellLabel = h('span.act-label');
     const sellSub = h('span.act-sub');
     const sellBtn = h<HTMLButtonElement>(
@@ -454,16 +446,16 @@ export class InfoPanel {
     const record = h('span.muted.small');
     const quick = this.buildQuick(i);
 
-    const traitList = (list: TowerInfo['traits'], evo: boolean) =>
+    const traitList = (list: TowerInfo['traits']) =>
       list.length > 0
         ? h(
-            `ul.traits${evo ? '.evo-traits' : ''}`,
+            'ul.traits',
             null,
-            list.map((t, k) =>
+            list.map((t) =>
               h(
                 `li.trait${t.unlocked ? '.on' : ''}`,
                 { title: t.desc },
-                h('span.trait-lv', null, evo ? `★${t.unlockLevel > 10 ? t.unlockLevel - 10 : k + 1}` : `Lv${t.unlockLevel}`),
+                h('span.trait-lv', null, `Lv${t.unlockLevel}`),
                 h('span', null, h('b', null, t.name), ' ', h('span.muted', null, t.desc)),
                 t.unlocked ? null : h('span.gi', { html: G.lock }),
               ),
@@ -471,62 +463,70 @@ export class InfoPanel {
           )
         : null;
 
-    // 主动能力（★3 神话）
-    let ability: AbilityRefs | null = null;
-    let abilityCard: HTMLElement | null = null;
-    if (i.ability) {
-      const ab = i.ability;
-      const sweep = h('span.cd-sweep');
-      const secs = h('span.cd-secs');
-      const charges = ab.maxCharges !== undefined ? h('span.charges') : null;
-      const btnText = h('span');
-      const btn = h<HTMLButtonElement>(
-        'button.btn.small.ability-cast',
-        { onclick: () => this.castAbility() },
-        btnText,
-        h('kbd.key-hint.inline', null, 'A'),
-      );
-      abilityCard = h(
-        'div.ability-card',
-        null,
-        h(
-          'button.ability-ico',
-          { attrs: { 'aria-label': ab.name }, onclick: () => this.castAbility() },
-          img(abilityIcon(i.id, i.branch), 'ico'),
-          sweep,
-          secs,
-          charges,
-        ),
-        h(
-          'div.ability-main',
-          null,
+    // 传奇专精：三个按钮一排（名字 + 等级圆点 + 下一级价格），说明放在下面的列表里（手机没有悬停提示）
+    let spec: SpecRefs | null = null;
+    let specBox: HTMLElement | null = null;
+    let specHead: HTMLElement | null = null;
+    let specList: HTMLElement | null = null;
+    if (legend && i.spec) {
+      const btns: SpecBtn[] = [];
+      let cd: SpecCd | null = null;
+      const grid = h('div.spec-grid');
+      const list = h('ul.traits.evo-traits.spec-list');
+      specList = list;
+      for (const line of i.spec) {
+        const pipEls: HTMLElement[] = [];
+        for (let k = 0; k < line.max; k++) pipEls.push(h('span.pip'));
+        const price = h('span.spec-price');
+        let cdEl: HTMLElement | null = null;
+        if (line.kind === 'ability') {
+          const fill = h('span.spec-cd-fill');
+          cdEl = h('span.spec-cd', { attrs: { 'aria-hidden': 'true' } }, fill);
+          cd = {
+            wrap: cdEl,
+            fill,
+            cdMax: i.ability?.cdMax ?? 0,
+            charged: i.ability?.maxCharges !== undefined,
+            lastFill: -1,
+            wasReady: null,
+          };
+        }
+        const el = h<HTMLButtonElement>(
+          `button.spec-btn.k-${line.kind}`,
+          { attrs: { 'data-track': String(line.track) }, onclick: () => this.specialize(line.track) },
           h(
-            'div.ability-name',
+            'span.spec-name',
             null,
-            h('b', null, ab.name),
-            h('span.tag', null, ABILITY_TARGET_TEXT[ab.target] ?? ''),
-            h(
-              'span.muted.small',
-              null,
-              ab.maxCharges !== undefined ? t('ui.info.charged') : t('ui.info.cdMax', { n: Math.round(ab.cdMax) }),
-            ),
+            line.kind === 'ability' ? h('span.spec-auto', null, t('ui.spec.auto')) : null,
+            h('span.spec-name-t', null, line.name),
           ),
-          h('p.ability-desc', null, ab.desc),
-        ),
-        btn,
-      );
-      ability = {
-        card: abilityCard,
-        sweep,
-        secs,
-        btn,
-        btnText,
-        charges,
-        cdMax: ab.cdMax,
-        charged: ab.maxCharges !== undefined,
-        lastPct: -1,
-        wasReady: null,
-      };
+          h('span.spec-meta', null, h('span.pips.spec-pips', { attrs: { 'aria-hidden': 'true' } }, ...pipEls), price),
+          cdEl,
+        );
+        const itemLv = h('span.trait-lv');
+        const item = h(
+          'li.trait',
+          null,
+          itemLv,
+          h(
+            'span',
+            null,
+            h('b', null, line.name),
+            line.kind === 'ability' ? h('span.tag.spec-auto', null, t('ui.spec.auto')) : null,
+            ' ',
+            h('span.muted', null, line.desc),
+          ),
+        );
+        list.appendChild(item);
+        grid.appendChild(el);
+        btns.push({ el, pips: pipEls, price, level: line.level, item, itemLv });
+      }
+      const pts = h('span.spec-pts');
+      const disc = h('span.spec-disc');
+      // 标题 / 已点级数 / 经验折扣放在操作行里（升级按钮的位置），省出一行让三个按钮在桌面不用滚动就能看到
+      specHead = h('div.spec-head', { title: t('ui.spec.keyHint') }, h('b', null, t('ui.spec.title')), h('span.spec-sub', null, pts, disc));
+      specBox = h('div.spec-box', { attrs: { role: 'group', 'aria-label': t('ui.spec.title') } }, grid);
+      spec = { pts, disc, btns, cd };
     }
 
     const lvEl = h('span.lv', null, `Lv${i.level}`);
@@ -542,7 +542,7 @@ export class InfoPanel {
           'div.info-title',
           null,
           h('h3', null, i.name, h('span.tier-badge', null, i.tierName)),
-          h('div.lv-row', null, lvEl, starRow ?? pips),
+          h('div.lv-row', null, lvEl, pips),
           h('div.xp', null, xpBar, xpText),
         ),
         h(
@@ -557,22 +557,22 @@ export class InfoPanel {
           h('span.gi', { html: G.close }),
         ),
       ),
-      h('div.actions', null, upBtn, sellBtn),
+      h('div.actions', null, upBtn, specHead, sellBtn),
+      specBox,
       quick.row,
-      abilityCard,
       modeRow,
       h(
         'dl.stats-grid',
         null,
         i.stats.map((s, k) => h('div', null, h('dt', null, s.label), h('dd', null, statEls[k]))),
       ),
-      legend ? traitList(i.evoTraits ?? [], true) : null,
-      traitList(i.traits, false),
+      specList,
+      traitList(i.traits),
       h('div.record', null, record),
     );
     this.swap(node, `tower:${i.uid}`);
     // ── 成长演出（同一座塔重建时才有）──
-    if ((lvUp || starUp) && !reduced()) {
+    if ((lvUp || mythicUp) && !reduced()) {
       const paid = performance.now() - this.paidAt < 800;
       this.paidAt = 0;
       if (lvUp) {
@@ -584,26 +584,20 @@ export class InfoPanel {
           sparkle(xpBar.parentElement ?? xpBar, { x: 40, n: 8, spread: 30 });
         }
       }
-      if (starUp) {
-        const mythic = starCount >= 3;
-        stars.forEach((s, k) => {
-          if (mythic || k === starCount - 1) {
-            s.classList.add('pop');
-            s.style.setProperty('--i', String(mythic ? k : 0));
-          }
-        });
-        node.classList.add(mythic ? 'mythic-moment' : 'evo-moment');
+      if (mythicUp) {
+        node.classList.add('mythic-moment');
         node.appendChild(h('span.info-shimmer', { attrs: { 'aria-hidden': 'true' } }));
         const ico = node.querySelector<HTMLElement>('.info-ico');
-        if (ico) sparkle(ico, { n: mythic ? 12 : 8, spread: mythic ? 44 : 32, cls: 'gold' });
+        if (ico) sparkle(ico, { n: 12, spread: 44, cls: 'gold' });
+        const abBtn = spec?.btns[2]?.el;
+        if (abBtn) sparkle(abBtn, { n: 8, spread: 30, cls: 'gold' });
         setTimeout(() => {
-          node.classList.remove('mythic-moment', 'evo-moment');
+          node.classList.remove('mythic-moment');
           node.querySelector('.info-shimmer')?.remove();
         }, 1700);
-      }
-      if (paid) {
+      } else if (paid) {
         upBtn.classList.add('success');
-        sparkle(upBtn, { x: 22, n: 8, spread: 30, cls: starUp ? 'gold' : '' });
+        sparkle(upBtn, { x: 22, n: 8, spread: 30 });
         setTimeout(() => upBtn.classList.remove('success'), 500);
       }
     }
@@ -611,12 +605,11 @@ export class InfoPanel {
       key,
       uid: i.uid,
       level: i.level,
-      starCount,
+      tier: i.tier,
       lastFill: '',
       xpBar,
       xpFill,
       xpText,
-      stars,
       stats: statEls,
       modeBtns,
       upBtn,
@@ -627,7 +620,7 @@ export class InfoPanel {
       sellLabel,
       sellSub,
       record,
-      ability,
+      spec,
       quick,
     };
   }
@@ -704,24 +697,13 @@ export class InfoPanel {
   private applyTower(i: TowerInfo): void {
     const r = this.refs;
     if (!r) return;
-    const legend = isLegend(i);
-    const stars = i.stars ?? 0;
-    r.stars.forEach((s, k) => toggle(s, 'on', k < stars));
-    // 经验 / 进化经验
-    if (legend) {
-      if (stars >= 3 || (i.evoXpNext ?? 0) <= 0) {
-        this.setFill(r, 1, true);
-        setText(r.xpText, stars >= 3 ? t('ui.info.mythicMax') : t('ui.info.evo'));
-      } else {
-        const pct = Math.min(100, (i.evoXp / i.evoXpNext) * 100);
-        this.setFill(r, pct / 100, false);
-        setText(
-          r.xpText,
-          stars === 2 && i.evoXp >= i.evoXpNext
-            ? t('ui.info.evoFullGold')
-            : t('ui.info.evoXp', { a: fmtNum(Math.floor(i.evoXp)), b: fmtNum(Math.ceil(i.evoXpNext)) }),
-        );
-      }
+    // 经验：Lv10 之后的经验 = 下一次专精的折扣
+    const sp = r.spec;
+    if (sp && i.spec) {
+      const allMax = i.spec.every((l) => l.cost === null || l.level >= l.max);
+      if (allMax || (i.evoXpNext ?? 0) <= 0) this.setFill(r, 1, true);
+      else this.setFill(r, Math.min(1, i.evoXp / i.evoXpNext), i.evoXp >= i.evoXpNext);
+      setText(r.xpText, specXpText(i, allMax));
     } else if (i.level >= i.maxLevel) {
       this.setFill(r, 1, true);
       setText(r.xpText, t('ui.info.maxLevel'));
@@ -735,17 +717,9 @@ export class InfoPanel {
     }
     i.stats.forEach((s, k) => r.stats[k] && setText(r.stats[k], s.value));
     for (const [m, b] of r.modeBtns) toggle(b, 'on', i.targetMode === m);
-    // 升级 / 进化
-    const evolving = i.upgradeCost === null && i.evolveCost !== null && i.evolveCost !== undefined;
-    if (evolving) {
-      r.upBtn.disabled = false;
-      setText(r.upLabel, stars >= 2 ? t('ui.info.mythicEvolve') : t('ui.info.evolveStar', { n: stars + 1 }));
-      setText(r.upPrice, t('ui.info.gold', { n: fmtNum(i.evolveCost!) }));
-      const d = i.evolveDiscount ?? 0;
-      setText(r.upDisc, d > 0.005 ? t('ui.info.xpDisc', { n: Math.round(d * 100) }) : '');
-      toggle(r.upDisc, 'show', d > 0.005);
-    } else if (i.upgradeCost === null) {
-      setText(r.upLabel, legend && stars >= 3 ? t('ui.info.isMythic') : t('ui.info.maxed'));
+    // 升级（传奇之后隐藏，见专精区）
+    if (i.upgradeCost === null) {
+      setText(r.upLabel, t('ui.info.maxed'));
       setText(r.upPrice, '');
       setText(r.upDisc, '');
       toggle(r.upDisc, 'show', false);
@@ -757,32 +731,9 @@ export class InfoPanel {
       setText(r.upDisc, i.upgradeDiscount > 0.005 ? t('ui.info.xpDisc', { n: Math.round(i.upgradeDiscount * 100) }) : '');
       toggle(r.upDisc, 'show', i.upgradeDiscount > 0.005);
     }
-    toggle(r.upBtn, 'poor', evolving ? !i.canAffordEvolve : i.upgradeCost !== null && !i.canAffordUpgrade);
+    toggle(r.upBtn, 'poor', i.upgradeCost !== null && !i.canAffordUpgrade);
     toggle(r.upBtn, 'branch', i.needsBranch);
-    toggle(r.upBtn, 'evolve', evolving);
-    toggle(r.upBtn, 'mythic-up', evolving && stars >= 2);
-    // 主动能力
-    const a = r.ability;
-    const ab = i.ability;
-    if (a && ab) {
-      const charged = ab.maxCharges !== undefined;
-      const hasCharge = charged && (ab.charges ?? 0) > 0;
-      let pct = 0;
-      if (!ab.ready && ab.cdMax > 0 && ab.cd > 0 && !hasCharge) pct = Math.max(0, Math.min(1, ab.cd / ab.cdMax));
-      this.setSweep(a, pct);
-      setText(a.secs, !ab.ready && ab.cd > 0 && !hasCharge ? fmtSec(ab.cd) : '');
-      if (a.charges) setText(a.charges, `${ab.charges ?? 0}/${ab.maxCharges ?? 0}`);
-      const aiming = ui.state.abilityAiming === i.uid;
-      setText(
-        a.btnText,
-        aiming ? t('common.cancel') : ab.ready ? t('ui.info.cast') : charged && !hasCharge ? t('ui.info.noCharge') : t('ui.info.cooling'),
-      );
-      a.btn.disabled = !ab.ready && !aiming;
-      toggle(a.card, 'ready', ab.ready);
-      if (ab.ready && a.wasReady === false) replay(a.card, 'ding', 600);
-      a.wasReady = ab.ready;
-      toggle(a.card, 'aiming', aiming);
-    }
+    if (sp && i.spec) this.applySpec(sp, i);
     // 出售 / 撤销
     const armed = this.sellArmed > performance.now();
     if (i.canUndo) {
@@ -803,6 +754,62 @@ export class InfoPanel {
     setText(r.record, t('ui.info.record', { kills: fmtNum(i.kills), dmg: fmtNum(i.damage) }));
   }
 
+  /** 专精区：等级圆点、价格、可点状态、神话能力冷却（只读） */
+  private applySpec(sp: SpecRefs, i: TowerInfo): void {
+    const lines = i.spec ?? [];
+    const points = i.specPoints ?? lines.reduce((a, l) => a + l.level, 0);
+    const max = lines.reduce((a, l) => a + l.max, 0);
+    setText(sp.pts, t('ui.spec.points', { n: points, max }));
+    const d = i.evolveDiscount ?? 0;
+    const showDisc = d > 0.005 && lines.some((l) => l.cost !== null);
+    setText(sp.disc, showDisc ? t('ui.info.xpDisc', { n: Math.round(d * 100) }) : '');
+    toggle(sp.disc, 'show', showDisc);
+    const inspect = ui.state.inspectOnly;
+    // 神话能力：自动释放，这里只显示冷却
+    const abLine = lines.find((l) => l.kind === 'ability');
+    const abSt = abilityStatus(i.ability, abLine?.level ?? 0);
+    lines.forEach((line, k) => {
+      const b = sp.btns[k];
+      if (!b) return;
+      const v = specView(line, d);
+      b.pips.forEach((p, n) => toggle(p, 'on', n < v.level));
+      setText(b.price, v.price);
+      toggle(b.el, 'maxed', v.state === 'max');
+      toggle(b.el, 'poor', v.state === 'poor');
+      toggle(b.el, 'on', v.level > 0);
+      b.el.disabled = v.state !== 'ok' || inspect;
+      const title = line.kind === 'ability' && abSt ? `${v.title}\n${abSt.text}` : v.title;
+      if (b.el.title !== title) {
+        b.el.title = title;
+        b.el.setAttribute('aria-label', title.replace(/\n/g, ' · '));
+      }
+      setText(b.itemLv, `${v.label} ${v.level}/${v.max}`);
+      toggle(b.item, 'on', v.level > 0);
+      // 点了一级：新亮的圆点弹一下
+      if (v.level > b.level && !reduced()) {
+        const pip = b.pips[v.level - 1];
+        if (pip) replay(pip, 'pop', 600);
+        if (performance.now() - this.paidAt < 800) sparkle(b.el, { n: 6, spread: 24, cls: 'gold' });
+      }
+      b.level = v.level;
+    });
+    const c = sp.cd;
+    if (c) {
+      c.wrap.hidden = !abSt;
+      if (abSt) {
+        c.cdMax = i.ability?.cdMax ?? c.cdMax;
+        this.setCdFill(c, abSt.fill);
+        toggle(c.wrap, 'ready', abSt.ready);
+        const abBtn = sp.btns[abLine?.track ?? 2]?.el;
+        if (abBtn) {
+          toggle(abBtn, 'ready', abSt.ready);
+          if (abSt.ready && c.wasReady === false) replay(abBtn, 'ding', 600);
+        }
+        c.wasReady = abSt.ready;
+      }
+    }
+  }
+
   /** 经验条：用 scaleX 表示进度（不改 width，不触发布局） */
   private setFill(r: TowerRefs, p: number, full: boolean): void {
     const v = `scaleX(${Math.max(0, Math.min(1, p)).toFixed(3)})`;
@@ -813,13 +820,13 @@ export class InfoPanel {
     toggle(r.xpBar, 'full', full);
   }
 
-  /** U：升级；Lv10 之后为进化（★3 = 神话，必须花金币） */
+  /** U：升级；Lv10 之后点专精（等级最低的一条，同级按特性一 → 特性二 → 神话能力） */
   upgrade(): void {
     const i = this.info;
     if (!i) return;
     if (i.upgradeCost === null) {
-      if (i.evolveCost !== null && i.evolveCost !== undefined && this.ctx.cmd({ type: 'evolve', uid: i.uid }).ok)
-        this.paidAt = performance.now();
+      const track = nextSpecTrack(i.spec);
+      if (track !== null) this.specialize(track);
       return;
     }
     if (i.needsBranch) {
@@ -828,6 +835,16 @@ export class InfoPanel {
       return;
     }
     if (this.ctx.cmd({ type: 'upgrade', uid: i.uid }).ok) this.paidAt = performance.now();
+  }
+
+  /** 点一级传奇专精（track 0 = 特性一、1 = 特性二、2 = 神话能力） */
+  specialize(track: 0 | 1 | 2): void {
+    const i = this.info;
+    if (!i || ui.state.inspectOnly) return;
+    if (this.ctx.cmd({ type: 'specialize', uid: i.uid, track }).ok) {
+      this.paidAt = performance.now();
+      audio.play('select');
+    }
   }
 
   /** B：再放一个同种塔（塔栏选中该塔，可连续放置） */
@@ -881,13 +898,6 @@ export class InfoPanel {
       ui.set({ selected: null });
       this.ctx.toast(t('ui.quick.swapLost', { name, reason: r.fail?.reason ?? '' }), 'warn');
     }
-  }
-
-  /** A：释放选中神话塔的能力 */
-  castAbility(): void {
-    const i = this.info;
-    if (!i?.ability) return;
-    castTowerAbility(this.ctx, i.uid, i);
   }
 
   /** 一点即卖（按钮上已写明退款）；只有传奇 / 神话这种大投入的塔要再点一次确认。immediate：键盘 S / Delete 直接出售 */

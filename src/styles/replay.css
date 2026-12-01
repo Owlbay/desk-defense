@@ -226,7 +226,7 @@
 /* 操作按钮仍可点（会提示「回放只能观看」），但看起来是只读的 */
 .game.is-spectate .start-btn,
 .game.is-spectate .infopanel .actions .btn,
-.game.is-spectate .infopanel .ability-cast,
+.game.is-spectate .infopanel .spec-btn,
 .game.is-spectate .perk-dialog .reroll {
   opacity: 0.55;
 }

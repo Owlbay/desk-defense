@@ -51,6 +51,9 @@ export interface Op {
   branch?: string;
   stars?: number;
   mythic?: boolean;
+  /** 传奇专精：哪条线（0 特性一 / 1 特性二 / 2 神话能力）与点到的等级 */
+  track?: number;
+  level?: number;
   skill?: string;
   ability?: string;
   perk?: string;
@@ -175,6 +178,7 @@ function eventOf(c: Command, e: GameEvent): boolean {
     case 'upgrade':
       return e.type === 'levelUp' && e.uid === c.uid && !e.byXp;
     case 'evolve':
+    case 'specialize':
       return e.type === 'evolve' && e.uid === c.uid;
     case 'towerAbility':
       return e.type === 'towerAbility' && e.uid === c.uid;
@@ -256,6 +260,19 @@ export function opOfCommand(c: CapturedCmd, w?: OpsWorld): Op {
         cells: preCell,
         stars: own?.type === 'evolve' ? own.stars : c.post.stars,
         mythic: own?.type === 'evolve' ? own.mythic : undefined,
+        track: own?.type === 'evolve' ? own.track : undefined,
+        level: own?.type === 'evolve' ? own.level : undefined,
+      };
+    case 'specialize':
+      return {
+        ...base,
+        k: 'evolve',
+        tower: pre.tower?.id,
+        uid: cmd.uid,
+        cells: preCell,
+        track: cmd.track,
+        level: own?.type === 'evolve' ? own.level : undefined,
+        mythic: own?.type === 'evolve' ? own.mythic : undefined,
       };
     case 'setTarget':
       return { ...base, k: 'target', tower: pre.tower?.id, uid: cmd.uid, cells: preCell, from: pre.tower?.targetMode, to: cmd.mode };
@@ -323,17 +340,19 @@ export function opOfEvent(e: GameEvent, w?: OpsWorld): Op | null {
       if (e.byXp) return null;
       return { k: 'upgrade', ok: true, src: 'event', uid: e.uid, tower: tw(e.uid)?.id, cells: at(e.uid), from: e.level - 1, to: e.level };
     case 'evolve':
-      return { k: 'evolve', ok: true, src: 'event', uid: e.uid, tower: tw(e.uid)?.id, cells: at(e.uid), stars: e.stars, mythic: e.mythic };
-    case 'towerAbility':
       return {
-        k: 'ability',
+        k: 'evolve',
         ok: true,
         src: 'event',
         uid: e.uid,
         tower: tw(e.uid)?.id,
-        ability: e.ability,
-        cells: cellOf(e.x, e.y) ?? at(e.uid),
+        cells: at(e.uid),
+        stars: e.stars,
+        mythic: e.mythic,
+        track: e.track,
+        level: e.level,
       };
+    // 神话能力现在自动释放（towerAbility 事件不是谁的决策），不算作操作
     case 'skill':
       return {
         k: 'cast',
@@ -371,6 +390,7 @@ const LOW: Record<string, Command['type']> = {
   upgrade: 'upgrade',
   branch: 'upgrade',
   evolve: 'evolve',
+  specialize: 'specialize',
   sell: 'sell',
   target: 'setTarget',
   cast_skill: 'cast',
@@ -388,6 +408,7 @@ const LOW_KIND: Record<string, OpKind> = {
   upgrade: 'upgrade',
   branch: 'branch',
   evolve: 'evolve',
+  specialize: 'evolve',
   sell: 'sell',
   target: 'target',
   cast_skill: 'cast',
@@ -405,6 +426,7 @@ const LEGACY_KIND: Record<string, OpKind> = {
   upgrade_tower: 'upgrade',
   choose_branch: 'branch',
   evolve_tower: 'evolve',
+  specialize_tower: 'evolve',
   sell_tower: 'sell',
   set_target_mode: 'target',
   cast_skill: 'cast',
@@ -434,6 +456,8 @@ function exact(a: Record<string, unknown>, c: Command): boolean {
     case 'setTarget':
     case 'towerAbility':
       return c.uid === num(a.uid);
+    case 'specialize':
+      return c.uid === num(a.uid) && (num(a.track) === undefined || c.track === num(a.track));
     case 'collect':
       return num(a.uid) === undefined || c.uid === num(a.uid);
     case 'cast':
@@ -495,6 +519,7 @@ function invalidOp(kind: OpKind, a: Record<string, unknown>, reason: string): Op
     spawner: kind === 'demolish' ? (str(a.id) ?? str(a.spawner)) : undefined,
     branch: str(a.branch),
     to: kind === 'target' ? str(a.mode) : undefined,
+    track: kind === 'evolve' ? num(a.track) : undefined,
     cells: x !== undefined && y !== undefined ? [{ x, y }] : undefined,
   };
 }

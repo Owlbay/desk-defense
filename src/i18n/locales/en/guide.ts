@@ -113,9 +113,9 @@ export default {
   'guide.play.controls.pause.a': 'Pause',
   'guide.play.controls.pause.d': 'P',
   'guide.play.controls.pause.t': 'Tap the pause button in the top right',
-  'guide.play.controls.ability.a': 'Mythic tower ability',
-  'guide.play.controls.ability.d': 'Select the tower, then press A',
-  'guide.play.controls.ability.t': 'Tap the tower ability button to the right of the skill bar',
+  'guide.play.controls.spec.a': 'Legend specialization',
+  'guide.play.controls.spec.d': 'Select the tower and press U (lowest track), or click a specialization button in the info panel',
+  'guide.play.controls.spec.t': 'Tap a specialization button in the info panel',
   'guide.play.controls.note':
     'The game pauses automatically when you switch to another app or tab. See the FAQ for the full list of shortcuts.',
 
@@ -209,23 +209,23 @@ export default {
   'guide.play.evolve.lv.2': 'Lv4–6',
   'guide.play.evolve.lv.3': 'Lv7–9',
   'guide.play.evolve.lv.4': 'Lv10',
-  'guide.play.evolve.lv.5': 'Legendary ★3',
+  'guide.play.evolve.lv.5': 'Mythic ability Lv1+',
   'guide.play.evolve.gain.1': 'Base abilities',
   'guide.play.evolve.gain.2': 'Fine trait',
   'guide.play.evolve.gain.3': 'Gilded trait',
   'guide.play.evolve.gain.4': "Path A or B ability. Pick one; it can't be changed later",
-  'guide.play.evolve.gain.5': 'An active ability and a brand-new look',
+  'guide.play.evolve.gain.5': 'An auto-cast mythic ability and a brand-new look',
   'guide.play.evolve.1': 'Each level: damage ×1.15, attack interval ×0.97, range +0.06 tiles. Lv10 damage is about 3.5 times Lv1.',
   'guide.play.evolve.2':
     'XP can take a tower up to Lv9. **Lv10 has to be bought with gold and requires picking a legend path.** It costs about 14 times the build cost, or half that with a full XP bar.',
   'guide.play.evolve.3':
-    'After Legendary, a tower can gain 3 more stars. ★1 and ★2 each unlock a path trait and can be reached on XP alone (500 / 1000 evolution XP).',
+    'After Legendary there are three **specializations**: Trait I, Trait II and the mythic ability, 3 levels each, bought with gold in any order. Trait effects scale with level (×1 / ×1.5 / ×2).',
   'guide.play.evolve.4':
-    '**★3 Mythic** has to be bought with gold (Legendary cost × 1.3; evolution XP can cover up to half) and grants an active ability.',
+    'At **mythic ability** level 1 the tower turns Mythic and the ability unlocks; it then **auto-casts** in battle with no input needed. Levels 2–3 shorten its cooldown.',
   'guide.play.evolve.5':
-    'Each star: damage ×1.12, range +0.1, attack interval ×0.97. For the Calculator and Piggy Bank it is +10% aura or income instead.',
+    'Each specialization level: damage ×1.04, attack interval ×0.99, range +0.034. For the Calculator and Piggy Bank it is +3.4% aura or income instead. Prices rise with every level bought.',
   'guide.play.evolve.6':
-    "Mythic ability cooldowns only tick during combat. The ability button is in the tower's info panel and also appears to the right of the skill bar.",
+    "XP earned after Lv10 discounts the next specialization (up to −60%). Mythic ability cooldowns only tick during battle; progress is shown in the info panel's specialization section.",
 
   // ───────────── Towers ─────────────
   'guide.tower.intro':
@@ -246,8 +246,8 @@ export default {
   'guide.tower.trait.combo': 'Adjacency combo',
   'guide.tower.branches': 'Legend paths (pick one at Lv10)',
   'guide.tower.branch': 'Path {b}',
-  'guide.tower.mythic': '★3 Mythic · {form}',
-  'guide.tower.ability': 'Active ability',
+  'guide.tower.mythic': 'Mythic · {form}',
+  'guide.tower.ability': 'Mythic ability (auto-cast)',
   'guide.tower.ability.cd': 'Cooldown {n}s',
   'guide.tower.ability.charge': 'Charges: 1 restored every {n} wave|Charges: 1 restored every {n} waves',
   'guide.tower.legendCost': 'Legendary upgrade cost (before discount): {n} gold',
@@ -327,7 +327,7 @@ export default {
   'guide.enemy.boss_alarm.behavior':
     'Every 12 seconds it speeds up all enemies by 50% for 3 seconds. Immune to stun. Costs 8 lives if it gets through. Appears only in Endless.',
   'guide.enemy.boss_alarm.counter':
-    'Your maze needs to be long enough. Combine slows with focused Desk Lamp fire, and save Mythic abilities like Deep Freeze and Emergency Lockdown until it gets close.',
+    'Your maze needs to be long enough. Combine slows with focused Desk Lamp fire; Mythic abilities like Deep Freeze and Emergency Lockdown auto-cast when things get dangerous.',
 
   'guide.enemy.rules.armor':
     '**Armor**: subtracted from every hit, down to a minimum of 1 damage. Desk Lamp beams, all damage over time and the Big Eraser skill ignore armor.',
@@ -428,10 +428,10 @@ export default {
     'Once you have enough firepower, call the next wave early for the reward. With auto-start waves, the reward grows the later you are in the run.',
   'guide.arch.rush.weak':
     "Pressure spikes when waves overlap, and a single leak hands the reward right back. Don't get greedy before a boss wave.",
-  'guide.arch.mythic.name': 'Mythic ability build · Active saves',
-  'guide.arch.mythic.core': 'Evolve 1–2 key towers to ★3 as early as you can.',
+  'guide.arch.mythic.name': 'Mythic ability build · Automatic saves',
+  'guide.arch.mythic.core': 'Unlock the mythic ability on 1–2 key towers as early as you can.',
   'guide.arch.mythic.how':
-    'Handle emergencies with Mythic active abilities: root every enemy, reveal stealth across the map, pull flying enemies to the ground, or briefly let leaks through without losing lives.',
+    'Mythic abilities auto-cast in emergencies: root every enemy, reveal stealth across the map, pull flying enemies to the ground, or briefly let leaks through without losing lives.',
   'guide.arch.mythic.weak': 'A huge early investment, and weak firepower in the mid game.',
   'guide.arch.line.name': 'Ruler & Compass build · Long-range piercing',
   'guide.arch.line.core': 'Ruler and Compass (adjacent for the combo), with Steel Ruler knockback.',
@@ -516,9 +516,8 @@ export default {
   'guide.faq.shortcuts.space': 'Start the next wave / call it early',
   'guide.faq.shortcuts.speed': 'Switch speed 1× / 2× / 3×',
   'guide.faq.shortcuts.pause': 'Pause / resume',
-  'guide.faq.shortcuts.upgrade': 'Upgrade the selected tower',
+  'guide.faq.shortcuts.upgrade': 'Upgrade the selected tower (after Legendary: buy the lowest specialization)',
   'guide.faq.shortcuts.sell': 'Sell the selected tower',
-  'guide.faq.shortcuts.ability': "Use the selected Mythic tower's active ability",
   'guide.faq.shortcuts.esc': 'Cancel the current action',
   'guide.faq.shortcuts.key.space': 'Space',
   'guide.faq.shortcuts.key.rightClick': 'Right-click',
@@ -557,7 +556,7 @@ export default {
     'Place towers freely on a 12 × 14 board, and they block the way. Use 5-gold Book Walls to stretch the path and keep enemies circling inside your line of fire.',
   'guide.about.feature.towers.title': '12 towers, 5 forms',
   'guide.about.feature.towers.desc':
-    'Every tower grows from Draft through Fine and Gilded to Legendary, then evolves into Mythic. Legendary offers two paths, A and B, Mythic adds an active ability, and each stage has its own look.',
+    'Every tower grows from Draft through Fine and Gilded to Legendary, then specializes into Mythic. Legendary offers two paths, A and B, the mythic ability casts itself, and each stage has its own look.',
   'guide.about.feature.field.title': 'Dynamic Battlefield',
   'guide.about.feature.field.desc':
     'Entrances open, boxes drop from above, the lamp trips out and the coffee spills. 23 random events make every run different.',

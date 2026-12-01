@@ -131,10 +131,9 @@ function abilityKey(): void {
   if (uid === null) return;
   const info = world.getTowerInfo(uid);
   if (!info?.ability) return console.warn('不是神话塔');
-  if (info.ability.target === 'none') {
-    const r = session.command({ type: 'towerAbility', uid });
-    if (!r.ok) console.warn(r.reason);
-  } else ui.set({ abilityAiming: ui.state.abilityAiming === uid ? null : uid, aiming: null, build: null, pending: null });
+  // 神话能力已改为自动释放；这里只为调试直接触发无目标的能力
+  const r = session.command({ type: 'towerAbility', uid });
+  if (!r.ok) console.warn(r.reason);
 }
 btn('飞行敌人 ×6', () => dev?.spawnFlyers(6));
 btn('传奇 L', () => ui.state.selected !== null && dev?.makeLegend(ui.state.selected, Math.random() < 0.5 ? 'A' : 'B'));

@@ -477,16 +477,7 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       case 'autoWave':
         wavePanel.onCountdown(ev.secondsLeft);
         break;
-      // ── 文档 11：传奇进化 ──
-      case 'evolve': {
-        const ti = world.getTowerInfo(ev.uid);
-        const name = ti?.name ?? t('ui.game.tower');
-        overlay.toast(
-          ev.mythic ? t('ui.game.becameMythic', { name, tier: ti?.tierName ?? '' }) : t('ui.game.evolvedStars', { name, n: ev.stars }),
-          'good',
-        );
-        break;
-      }
+      // 文档 11：传奇专精的提示由核心的 toast 事件给出（specUp / evolveMythic）
       case 'sell':
         if (ui.state.selected === ev.uid) ui.set({ selected: null });
         break;
@@ -707,9 +698,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
           break;
         }
         wavePanel.start();
-        break;
-      case 'a':
-        if (ui.state.selected !== null) info.castAbility();
         break;
       case 'f':
         wavePanel.cycleSpeed();
