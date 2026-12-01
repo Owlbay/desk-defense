@@ -4539,6 +4539,21 @@ textarea.input.code {
 }
 
 /* —— 信息面板：传奇专精（三条线一排；神话能力自动释放，只显示冷却） —— */
+/* 竖屏（手机）信息栏只有一百多像素高：不显示「传奇专精 · 已点 n/9」小卡（头部已有专精折扣），
+   让出售按钮回到头部右侧、三个专精按钮紧跟在头部下面，不用滚动就能点到 */
+/* ≤400px 时信息面板是单列：专精按钮排到头部之后、出售之前（传奇塔最常用的是点专精） */
+.game[data-layout='portrait'] .actions .spec-head {
+  display: none;
+}
+
+.game[data-layout='portrait'] .tower-info > .info-head {
+  order: -2;
+}
+
+.game[data-layout='portrait'] .tower-info > .spec-box {
+  order: -1;
+}
+
 .spec-box {
   min-width: 0;
 }

@@ -31,7 +31,7 @@ Besides playing it yourself, you can plug in a large language model: let the AI 
 ## What's in the game
 
 - **3 modes**: Campaign (3 chapters), Endless (Easy, Normal, Hard, Nightmare, Abyss I–X), Custom; plus a Daily Challenge.
-- **12 towers, 16 enemies and bosses, 9 elite affixes**: towers level from Lv1 to Lv10, pick legend branch A or B at Lv10, then evolve up to ★3 to unlock an active ability.
+- **12 towers, 16 enemies and bosses, 9 elite affixes**: towers level from Lv1 to Lv10, pick legend branch A or B at Lv10, then buy three specializations in any order (two traits plus a mythic ability that casts itself).
 - **10 active skills, 20 in-run perks, permanent talents**, and combos between adjacent towers.
 - **Dynamic battlefield**: multiple spawn points, air drops, random events and random clutter layouts, so no two runs share the same map.
 - **Global leaderboards**: Endless, Daily and Campaign, plus an AI board and an AI vs AI board. The core logic is fully deterministic and every score carries its full command log, so runs can be replayed and verified.

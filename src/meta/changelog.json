@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.3.9",
+    "date": "2026-11-30",
+    "notes": {
+      "zh-CN": [
+        "传奇之后改为三条专精线：特性一、特性二、神话能力各 3 级，任意顺序花金币点；特性等级越高效果越强（×1 / ×1.5 / ×2）",
+        "神话能力全部自动释放，不需要手动操作；有价值才放（敌人扎堆、Boss、精英、快到出口等），2、3 级缩短冷却",
+        "后期更贵：Lv5 以后的升级费用提高（Lv9 约 +24%），专精全部点满约为传奇升级费用的 5.9 倍；传奇后的经验改为专精折扣（最多 −60%）",
+        "信息栏新增专精按钮（手机上排在最前），去掉手动释放能力的按钮和瞄准；AI 参战和内置机器人也改用专精"
+      ],
+      "zh-TW": [
+        "傳奇之後改為三條專精線：特性一、特性二、神話能力各 3 級，任意順序花金幣點；特性等級越高效果越強（×1 / ×1.5 / ×2）",
+        "神話能力全部自動施放，不需要手動操作；有價值才放（敵人扎堆、Boss、菁英、快到出口等），2、3 級縮短冷卻",
+        "後期更貴：Lv5 以後的升級費用提高（Lv9 約 +24%），專精全部點滿約為傳奇升級費用的 5.9 倍；傳奇後的經驗改為專精折扣（最多 −60%）",
+        "資訊欄新增專精按鈕（手機上排在最前），去掉手動施放能力的按鈕和瞄準；AI 參戰和內建機器人也改用專精"
+      ],
+      "en": [
+        "After Legendary, towers now have three specializations (Trait I, Trait II, mythic ability), 3 levels each, bought in any order; higher trait levels make the trait stronger (×1 / ×1.5 / ×2)",
+        "Mythic abilities auto-cast, with no manual control: they fire when it pays off (crowds, bosses, elites, enemies near the exit), and levels 2–3 shorten the cooldown",
+        "Later upgrades cost more (Lv9 about +24%), and maxing all specializations costs about 5.9× the legendary upgrade; XP after Lv10 now discounts the next specialization (up to −60%)",
+        "The info panel has specialization buttons (first on phones) and no more manual ability buttons or aiming; AI play and the built-in bots use specializations too"
+      ],
+      "ja": [
+        "伝説の後は 3 本の専門（特性 1・特性 2・神話アビリティ）を各 3 レベル、好きな順にゴールドで強化できるようになりました。特性はレベルが上がるほど強くなります（×1 / ×1.5 / ×2）",
+        "神話アビリティはすべて自動発動になり、手動操作は不要です。敵が密集したとき、ボス・エリート、出口に近い敵などで発動し、レベル 2・3 でクールダウンが短くなります",
+        "後半のコストを引き上げました（Lv9 で約 +24%）。専門をすべて最大にすると伝説アップグレードの約 5.9 倍です。Lv10 以降の経験値は次の専門の割引になります（最大 −60%）",
+        "情報欄に専門ボタンを追加（スマホでは先頭に表示）し、アビリティの手動ボタンと照準を廃止しました。AI 対戦と内蔵ボットも専門を使います"
+      ]
+    }
+  },
+  {
     "version": "0.3.8",
     "date": "2026-11-27",
     "notes": {
