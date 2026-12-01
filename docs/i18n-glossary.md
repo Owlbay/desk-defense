@@ -64,9 +64,13 @@
 | 精良（Lv4–6） | 精良 | Fine | 上質 |
 | 镀金（Lv7–9） | 鍍金 | Gilded | 金箔 |
 | 传奇（Lv10） | 傳奇 | Legendary（前缀 "Legend:"） | 伝説 |
-| 神话（★3） | 神話 | Mythic | 神話 |
+| 神话（神话能力 ≥1 级） | 神話 | Mythic | 神話 |
 | 传奇分支 A / B | 傳奇分支 A / B | Legend path A / B | 伝説分岐 A / B |
-| 进化 / ★1 ★2 ★3 | 進化 | evolve / evolution | 進化 |
+| 专精（传奇后的三条线） | 專精 | specialization / specialize | 専門 |
+| 特性一 / 特性二 | 特性一 / 特性二 | Trait I / Trait II | 特性 1 / 特性 2 |
+| 神话能力 | 神話能力 | mythic ability | 神話アビリティ |
+| 自动释放 | 自動施放 | auto-cast | 自動発動 |
+| 进化（旧说法，= 点下一条专精） | 進化 | evolve / evolution | 進化 |
 
 ## 模式与难度
 
