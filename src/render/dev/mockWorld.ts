@@ -1205,6 +1205,7 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
           branch: null,
           xp: 0,
           xpNext: 30,
+          spec: [0, 0, 0],
           stars: 0,
           evoXp: 0,
           evoXpNext: 0,

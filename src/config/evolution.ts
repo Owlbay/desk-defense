@@ -2,7 +2,33 @@ import type { TowerId } from '../core/types';
 import { localize, nameDesc, part, type TextParams } from './text';
 import { BRANCH, pct, SWATTER, type TraitText } from './towers';
 
-/** 传奇进化（文档 11） */
+/**
+ * 传奇专精（文档 11）：Lv10 选分支后三条线 —— 特性一 / 特性二 / 神话能力，各 3 级，任意顺序花金币点。
+ * 神话能力自动释放（不需要玩家操作）。
+ */
+export const SPEC = {
+  /** 每条线最高级 */
+  max: 3,
+  /** 价格 = 传奇升级费用 × mul[下一级 - 1] ×（神话能力线 abilityMul）×（1 + escal × 已点总级数）×（1 - 经验折扣） */
+  mul: [0.45, 0.65, 0.95],
+  abilityMul: 1.25,
+  escal: 0.06,
+  /** 经验折扣：Lv10 后的经验攒到 xpBase + xpStep × 已点总级数 时，下一次专精便宜 maxDiscount；买完扣掉这么多经验 */
+  xpBase: 300,
+  xpStep: 100,
+  maxDiscount: 0.6,
+  /** 特性按等级放大：特性带来的「增量」× traitScale[级]（开关型特性 2、3 级只加通用属性） */
+  traitScale: [0, 1, 1.5, 2],
+  /** 神话能力冷却 × cdMul[级] */
+  cdMul: [1, 1, 0.8, 0.65],
+  /** 每点一级专精的通用属性：伤害 ×dmg、攻击间隔 ×interval、射程 +range；辅助 / 经济塔光环或产出 +support。9 级合计 ≈ 原 ★3 */
+  dmg: 1.04,
+  interval: 0.99,
+  range: 0.034,
+  support: 0.034,
+};
+
+/** 旧版传奇进化（★1～★3）的数值：只剩神话能力的说明还在引用，新规则见 SPEC */
 export const EVO = {
   /** ★1 / ★2 / ★3 所需进化经验 */
   xp: [500, 1000, 1750],

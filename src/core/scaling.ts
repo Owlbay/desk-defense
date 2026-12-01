@@ -56,10 +56,10 @@ export function xpForLevel(level: number): number {
   return Math.round(30 * Math.pow(level, 1.7) - 0.3);
 }
 
-/** 金币升级费用（无经验折扣、无增益折扣）：基础造价 × 0.6 × L^1.25（9→10 再 ×1.5） */
+/** 金币升级费用（无经验折扣、无增益折扣）：基础造价 × 0.6 × L^1.35（9→10 再 ×1.65）。后期比旧版（L^1.25、×1.5）贵：Lv9 约 +24% */
 export function rawUpgradeCost(baseCost: number, level: number): number {
-  let c = baseCost * 0.6 * Math.pow(level, 1.25);
-  if (level === 9) c *= 1.5;
+  let c = baseCost * 0.6 * Math.pow(level, 1.35);
+  if (level === 9) c *= 1.65;
   return c;
 }
 

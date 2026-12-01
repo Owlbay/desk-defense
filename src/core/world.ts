@@ -3,7 +3,7 @@ import { CAMPAIGN_WAVES } from '../config/campaign';
 import { CAPS } from '../config/difficulty';
 import { AFFIXES, ELITE, ENEMIES, GOLDEN } from '../config/enemies';
 import { CRATE_OPTIONS, DROP, EVENT_DIRECTOR, eventSeverity, MONSTER_EVENTS, RANDOM_EVENTS } from '../config/events';
-import { ABILITIES, ABILITY_FX, EVO, evoBranch } from '../config/evolution';
+import { ABILITIES, ABILITY_FX, evoBranch, SPEC } from '../config/evolution';
 import { spawnerName } from '../config/maps';
 import { type MapDef, MAPS, spawnerOpenWave } from '../config/maps';
 import { EPIC_LATE_WAVE, EPIC_WEIGHT_LATE, PERK_REROLL_COST, type PerkId, PERKS, RARITY_WEIGHT } from '../config/perks';
@@ -60,6 +60,7 @@ import {
   type SkillId,
   type SkillState,
   type SpawnerState,
+  type SpecLine,
   type TargetMode,
   type Tier,
   TOWER_IDS,
@@ -410,6 +411,7 @@ export class World implements IWorld {
     if (s.phase === 'wave') {
       this.tickSkills(DT);
       this.tickAbilities(DT);
+      this.autoCastAbilities();
     }
     this.tickEvents();
     this.processSpawns();
@@ -468,6 +470,8 @@ export class World implements IWorld {
         return this.cmdDemolish(cmd.id);
       case 'evolve':
         return this.cmdEvolve(cmd.uid);
+      case 'specialize':
+        return this.cmdSpecialize(cmd.uid, cmd.track);
       case 'towerAbility':
         return this.cmdTowerAbility(cmd);
       case 'overrideWave':
@@ -517,6 +521,7 @@ export class World implements IWorld {
       t.branch = branch ?? 'A';
       t.xp = 0;
       t.halfLegend = false;
+      t.spec = [0, 0, 0];
       t.stars = 0;
       t.evoXp = 0;
     }
@@ -684,7 +689,7 @@ export class World implements IWorld {
         if (!t) return fail('pickTower');
         if (t.id === 'wall') return fail('wallNoXp');
         if (t.level >= 10) {
-          if (t.stars >= 3 || (t.stars === 2 && t.evoXp >= t.evoXpNext)) return fail('xpFull');
+          if (t.evoXpNext <= 0 || t.evoXp >= t.evoXpNext) return fail('xpFull');
           t.evoXp += 0.5 * eff * xpForLevel(9);
           this.processEvoXp(t);
         } else {
@@ -959,6 +964,7 @@ export class World implements IWorld {
       branch: null,
       xp: 0,
       xpNext: id === 'wall' ? 0 : xpForLevel(1),
+      spec: [0, 0, 0],
       stars: 0,
       evoXp: 0,
       evoXpNext: 0,
@@ -1027,7 +1033,8 @@ export class World implements IWorld {
     t.tier = tierOf(t.level, t.id === 'wall', t.stars);
     if (t.id === 'wall') t.xpNext = 0;
     else t.xpNext = t.level >= 10 ? 0 : xpForLevel(t.level);
-    t.evoXpNext = this.canEvolveKind(t) && t.stars < 3 ? EVO.xp[t.stars] : 0;
+    const pts = this.specPts(t);
+    t.evoXpNext = this.canEvolveKind(t) && pts < 3 * SPEC.max ? SPEC.xpBase + SPEC.xpStep * pts : 0;
     this.statsDirty = true;
   }
 
@@ -1037,74 +1044,127 @@ export class World implements IWorld {
   }
 
   /** 进化星级判定：分支 + 至少 n 星 */
+  /** 特性 / 能力是否生效：n = 1 特性一、2 特性二、3 神话能力（对应专精线 0 / 1 / 2 至少 1 级） */
   private evo(t: Tower, branch: Branch, n: number): boolean {
-    return t.level >= 10 && t.branch === branch && t.stars >= n;
+    return t.level >= 10 && t.branch === branch && t.spec[n - 1] >= 1;
   }
 
-  /** 进化经验升星（经验只能升到 ★2，★3 必须花金币） */
+  /** 特性放大系数：没点 0，1 / 2 / 3 级 = SPEC.traitScale（1 / 1.5 / 2）；用在特性带来的「增量」上 */
+  private tf(t: Tower, branch: Branch, n: number): number {
+    if (t.level < 10 || t.branch !== branch) return 0;
+    return SPEC.traitScale[t.spec[n - 1]] ?? 0;
+  }
+
+  /** 已点的专精总级数（0..9）：通用属性按它成长 */
+  private specPts(t: Tower): number {
+    return t.spec[0] + t.spec[1] + t.spec[2];
+  }
+
+  /** 星级由专精推出：神话能力 ≥1 级 = 3（神话形态），否则 = 已点的特性条数（外观 / 旧界面用） */
+  private syncStars(t: Tower): void {
+    t.stars = (t.spec[2] >= 1 ? 3 : (t.spec[0] > 0 ? 1 : 0) + (t.spec[1] > 0 ? 1 : 0)) as Tower['stars'];
+  }
+
+  /** Lv10 之后的经验：只用来给下一次专精打折，攒满就停 */
   private processEvoXp(t: Tower): void {
-    if (!this.canEvolveKind(t)) return;
-    while (t.stars < 2 && t.evoXpNext > 0 && t.evoXp >= t.evoXpNext) {
-      t.evoXp -= t.evoXpNext;
-      this.starUp(t, true);
+    if (!this.canEvolveKind(t) || t.evoXpNext <= 0) {
+      t.evoXp = 0;
+      return;
     }
-    if (t.stars === 2 && t.evoXp > t.evoXpNext) t.evoXp = t.evoXpNext;
-    if (t.stars >= 3) t.evoXp = 0;
+    if (t.evoXp > t.evoXpNext) t.evoXp = t.evoXpNext;
   }
 
-  private starUp(t: Tower, _byXp: boolean): void {
-    const s = this.state;
-    t.stars = Math.min(3, t.stars + 1) as Tower['stars'];
-    this.afterLevelChange(t);
-    const br = evoBranch(t.id, t.branch);
-    if (t.stars === 3) {
-      t.abilityCd = 0;
-      if (br?.ability.chargeWaves) {
-        t.abilityCharges = 1;
-        t.piggyCharge = 0;
-      }
-    }
-    if (t.id === 'piggy' && this.evo(t, 'B', 2) && !t.safeLives) {
-      t.safeLives = true;
-      s.lives += 3;
-      s.maxLives += 3;
-    }
-    this.emit({ type: 'evolve', uid: t.uid, stars: t.stars, mythic: t.stars === 3 });
-    if (br) {
-      if (t.stars === 3) this.toast('core.toast.evolveMythic', 'good', { tower: t.def.name, form: br.ability.form });
-      else
-        this.toast('core.toast.evolveStar', 'good', { tower: t.def.name, stars: t.stars, trait: t.stars === 1 ? br.s1.name : br.s2.name });
-    }
-  }
-
-  /** 金币进化费用（文档 11 §1.1）；null = 不能进化 */
-  evolveCost(t: Tower): number | null {
-    if (!this.canEvolveKind(t) || t.stars >= 3) return null;
-    let c = rawUpgradeCost(t.def.cost, 9) * EVO.costMul[t.stars] * (1 - this.evoDiscount(t));
+  /** 专精价格（文档 11 §1.1）；null = 这条线不能再点 */
+  specCost(t: Tower, track: 0 | 1 | 2): number | null {
+    if (!this.canEvolveKind(t) || t.spec[track] >= SPEC.max) return null;
+    const lv = t.spec[track];
+    let c =
+      rawUpgradeCost(t.def.cost, 9) *
+      SPEC.mul[lv] *
+      (track === 2 ? SPEC.abilityMul : 1) *
+      (1 + SPEC.escal * this.specPts(t)) *
+      (1 - this.evoDiscount(t));
     if (this.hasPerk('sale')) c *= 0.9;
     return Math.max(1, Math.round(c));
   }
 
-  private evoDiscount(t: Tower): number {
-    if (!this.canEvolveKind(t) || t.stars >= 3 || t.evoXpNext <= 0) return 0;
-    return 0.5 * Math.min(1, t.evoXp / t.evoXpNext);
+  /** 旧的「进化」= 点等级最低的那条线（同级按特性一 → 特性二 → 神话能力）；都满了返回 null */
+  nextSpecTrack(t: Tower): 0 | 1 | 2 | null {
+    if (!this.canEvolveKind(t)) return null;
+    let best: 0 | 1 | 2 | null = null;
+    for (const k of [0, 1, 2] as const) if (t.spec[k] < SPEC.max && (best === null || t.spec[k] < t.spec[best])) best = k;
+    return best;
   }
 
+  /** 金币进化费用（兼容旧接口）：下一条要点的专精的价格 */
+  evolveCost(t: Tower): number | null {
+    const k = this.nextSpecTrack(t);
+    return k === null ? null : this.specCost(t, k);
+  }
+
+  private evoDiscount(t: Tower): number {
+    if (!this.canEvolveKind(t) || t.evoXpNext <= 0) return 0;
+    return SPEC.maxDiscount * Math.min(1, t.evoXp / t.evoXpNext);
+  }
+
+  /** 旧指令「进化」：等同于点下一条专精（旧存档 / 旧客户端照常能用） */
   private cmdEvolve(uid: number): CommandResult {
+    const t = this.state.towers.get(uid) as Tower | undefined;
+    if (!t) return fail('noTower');
+    if (t.id === 'wall') return fail('wallNoEvolve');
+    if (t.level < 10) return fail('needLegend');
+    const k = this.nextSpecTrack(t);
+    if (k === null) return fail('alreadyMythic');
+    return this.cmdSpecialize(uid, k);
+  }
+
+  private cmdSpecialize(uid: number, track: 0 | 1 | 2): CommandResult {
     const s = this.state;
     const t = s.towers.get(uid) as Tower | undefined;
     if (!t) return fail('noTower');
     if (s.phase === 'perk') return fail('perkPending');
     if (t.id === 'wall') return fail('wallNoEvolve');
     if (t.level < 10) return fail('needLegend');
-    if (t.stars >= 3) return fail('alreadyMythic');
-    const cost = this.evolveCost(t);
+    if (track !== 0 && track !== 1 && track !== 2) return fail('badTrack');
+    if (!this.canEvolveKind(t)) return fail('cantEvolve');
+    if (t.spec[track] >= SPEC.max) return fail('specMax');
+    const cost = this.specCost(t, track);
     if (cost === null) return fail('cantEvolve');
     if (s.gold < cost) return fail('noGold');
     this.spendGold(cost);
     t.invested += cost;
-    this.starUp(t, false);
+    // 用掉这次折扣对应的经验
+    t.evoXp = Math.max(0, t.evoXp - t.evoXpNext);
+    t.spec[track]++;
+    const level = t.spec[track];
+    this.syncStars(t);
+    this.afterLevelChange(t);
     this.processEvoXp(t);
+    const br = evoBranch(t.id, t.branch);
+    if (track === 2 && level === 1) {
+      t.abilityCd = 0;
+      if (br?.ability.chargeWaves) {
+        t.abilityCharges = 1;
+        t.piggyCharge = 0;
+      }
+    }
+    // 保险箱（存钱罐 B 特性二）：第 1 级 +3 生命，之后每级再 +2
+    if (t.id === 'piggy' && t.branch === 'B' && track === 1) {
+      const add = level === 1 ? 3 : 2;
+      t.safeLives = true;
+      s.lives += add;
+      s.maxLives += add;
+    }
+    this.emit({ type: 'evolve', uid: t.uid, stars: t.stars, mythic: track === 2 && level === 1, track, level });
+    if (br) {
+      if (track === 2 && level === 1) this.toast('core.toast.evolveMythic', 'good', { tower: t.def.name, form: br.ability.form });
+      else
+        this.toast('core.toast.specUp', 'good', {
+          tower: t.def.name,
+          name: track === 0 ? br.s1.name : track === 1 ? br.s2.name : br.ability.name,
+          level,
+        });
+    }
     return { ok: true };
   }
 
@@ -1125,7 +1185,7 @@ export class World implements IWorld {
     if (t.id === 'wall' || amount <= 0) return;
     const a = amount * t.xpGainMul * this.xpGlobalMul * (this.trainingUntil > this.state.time ? MONSTER_EVENTS.trainingXp : 1);
     if (t.level >= 10) {
-      if (t.stars < 3 && this.canEvolveKind(t)) {
+      if (t.evoXpNext > 0 && this.canEvolveKind(t)) {
         t.evoXp += a;
         if (t.evoXp >= t.evoXpNext) this.processEvoXp(t);
       }
@@ -1259,7 +1319,7 @@ export class World implements IWorld {
           t.calcCovers.push(c);
           if (this.evo(c, 'B', 2)) t.abacusDiscount = true;
           if (!d.attacks) continue;
-          const sup = 1 + EVO.support * c.stars;
+          const sup = 1 + SPEC.support * this.specPts(c);
           const bonus =
             (0.1 + 0.01 * (c.level - 1) + (c.level >= 7 ? 0.15 : 0) + (c.level >= 10 && c.branch === 'B' ? BRANCH.calculator.B.dmg : 0)) *
             sup;
@@ -1277,16 +1337,16 @@ export class World implements IWorld {
           if (c.level >= 10 && c.branch === 'A') {
             calcCrit = true;
             const CA = BRANCH.calculator.A;
-            calcCritMul = Math.max(calcCritMul, CA.critDmg + (this.evo(c, 'A', 1) ? CA.s1 : 0));
+            calcCritMul = Math.max(calcCritMul, CA.critDmg + CA.s1 * this.tf(c, 'A', 1));
             calcCritChance = Math.max(calcCritChance, CA.crit);
             if (c.stars >= 3) {
               t.calcCritUntil = Math.max(t.calcCritUntil, c.abilityUntil);
               if (c.abilityUntil > s.time)
-                calcCritMul = Math.max(calcCritMul, CA.critDmg + (this.evo(c, 'A', 1) ? CA.s1 : 0) + ABILITY_FX.calculator_a.critDmg);
+                calcCritMul = Math.max(calcCritMul, CA.critDmg + CA.s1 * this.tf(c, 'A', 1) + ABILITY_FX.calculator_a.critDmg);
             }
           }
           if (c.level >= 10 && c.branch === 'B')
-            calcAbacus = Math.max(calcAbacus, BRANCH.calculator.B.xp + (this.evo(c, 'B', 1) ? BRANCH.calculator.B.s1 : 0));
+            calcAbacus = Math.max(calcAbacus, BRANCH.calculator.B.xp + BRANCH.calculator.B.s1 * this.tf(c, 'B', 1));
         }
       }
       t.xpGainMul = (1 + calcAbacus) * (this.hasPerk('notes') ? 1.15 : 1);
@@ -1339,13 +1399,14 @@ export class World implements IWorld {
           if (B) baseIvl = 0.35;
           break;
       }
-      const lvlDmg = Math.pow(GROWTH.damage, L - 1) * Math.pow(EVO.dmg, t.stars);
+      const pts = this.specPts(t);
+      const lvlDmg = Math.pow(GROWTH.damage, L - 1) * Math.pow(SPEC.dmg, pts);
       let dmgMul = 1 + calcDmg + (wallLv >= 3 ? 0.05 : 0);
       if (t.id === 'pencil' && this.hasPerk('sharpener')) dmgMul += 0.2;
       t.dmg = baseDmg * lvlDmg * dmgMul;
       t.dmgFactor = lvlDmg * dmgMul;
-      t.interval = baseIvl * Math.pow(GROWTH.interval, L - 1) * Math.pow(EVO.interval, t.stars);
-      let range = baseRange + GROWTH.range * (L - 1) + EVO.range * t.stars;
+      t.interval = baseIvl * Math.pow(GROWTH.interval, L - 1) * Math.pow(SPEC.interval, pts);
+      let range = baseRange + GROWTH.range * (L - 1) + SPEC.range * pts;
       range += calcRange;
       if ((t.combo & C_RULER_COMPASS) !== 0) range += 0.3;
       if ((t.id === 'ruler' || t.id === 'compass') && this.hasPerk('drafting')) range += 0.5;
@@ -1355,7 +1416,7 @@ export class World implements IWorld {
       t.atkMul = 1 + calcSpd;
       t.critChance = (t.id === 'pencil' && L >= 4 ? 0.15 : 0) + (calcCrit ? calcCritChance : 0);
       t.critMul = 2 + calcCritMul;
-      if (t.id === 'pencil' && this.evo(t, 'A', 2)) t.pierce = BRANCH.pencil.A.pierce;
+      if (t.id === 'pencil' && this.evo(t, 'A', 2)) t.pierce = BRANCH.pencil.A.pierce + t.spec[1] - 1;
       if (t.id === 'glue') {
         let sp = L >= 7 ? 0.55 + 0.02 * (L - 7) : 0.4 + 0.02 * (L - 1);
         let dur = 1.5;
@@ -1366,7 +1427,7 @@ export class World implements IWorld {
         t.slowPct = Math.min(0.85, sp);
         t.slowDur = dur;
       }
-      if (t.id === 'stapler') t.stunChance = (L >= 4 ? 0.1 : 0) + (this.hasPerk('staples') ? 0.1 : 0) + (this.evo(t, 'A', 1) ? 0.1 : 0);
+      if (t.id === 'stapler') t.stunChance = (L >= 4 ? 0.1 : 0) + (this.hasPerk('staples') ? 0.1 : 0) + 0.1 * this.tf(t, 'A', 1);
       if (t.id === 'pen') t.inkMax = (L >= 7 ? 5 : 3) + (this.hasPerk('inkplenty') ? 2 : 0);
     }
     // 护眼灯 ★2：光照范围内的友方攻击塔射程 +0.3（不叠加）
@@ -1388,7 +1449,7 @@ export class World implements IWorld {
   }
 
   private calcAura(c: Tower, stack: boolean): number {
-    return (c.def.aura ?? 2) + (stack ? 1 : 0) + (this.evo(c, 'A', 2) ? BRANCH.calculator.A.aura : 0);
+    return (c.def.aura ?? 2) + (stack ? 1 : 0) + BRANCH.calculator.A.aura * this.tf(c, 'A', 2);
   }
 
   // ───────────────────────── 波次 ─────────────────────────
@@ -1848,9 +1909,9 @@ export class World implements IWorld {
   private piggyOutput(t: Tower): number {
     let g = 8 + 2 * (t.level - 1);
     if (t.level >= 10 && t.branch === 'A') g *= 2;
-    if (this.evo(t, 'A', 2)) g *= 1.5;
+    g *= 1 + 0.5 * this.tf(t, 'A', 2);
     if ((t.combo & C_CALC_PIGGY) !== 0) g *= 1.25;
-    g *= 1 + EVO.support * t.stars;
+    g *= 1 + SPEC.support * this.specPts(t);
     return Math.round(g);
   }
 
@@ -1874,7 +1935,7 @@ export class World implements IWorld {
       if (t.piggyMute > 0) t.piggyMute--;
       else piggyGold += this.piggyOutput(t);
       if (t.level >= 4) piggyT2++;
-      if (this.evo(t, 'A', 1)) piggyCap += 10;
+      piggyCap += 10 * this.tf(t, 'A', 1);
       if (t.stars >= 3 && t.branch === 'A' && (t.abilityCharges ?? 0) < 1) {
         t.piggyCharge++;
         const cw = ABILITIES.piggy_a.chargeWaves ?? 5;
@@ -2305,7 +2366,7 @@ export class World implements IWorld {
     for (const t of this.towerList) {
       if (t.id === 'piggy' && t.level >= 10 && t.branch === 'B') {
         safeBox = true;
-        if (this.evo(t, 'B', 1)) refund = 15;
+        refund = Math.max(refund, 10 + 5 * this.tf(t, 'B', 1));
       }
     }
     if (e.id === 'goldbag') {
@@ -2685,7 +2746,7 @@ export class World implements IWorld {
       const ow = this.towerOf(e.bleedOwner);
       if (ow && ow.id === 'compass' && this.evo(ow, 'B', 2)) {
         const half = Math.floor(e.bleedStacks / 2);
-        const cap = this.evo(ow, 'B', 1) ? 15 : 10;
+        const cap = 10 + 5 * this.tf(ow, 'B', 1);
         const n = this.queryAll(e.x, e.y, 1, this.qD, true);
         for (let j = 0; j < n; j++) {
           const o = this.qD[j];
@@ -3020,7 +3081,7 @@ export class World implements IWorld {
   private speedBoost(t: Tower, now: number): number {
     if (t.id !== 'pencil' || t.level < 10 || t.branch !== 'A') return 1;
     let m = 1;
-    if (t.stars >= 1) m += BRANCH.pencil.A.ramp * t.focusStacks;
+    m += BRANCH.pencil.A.ramp * t.focusStacks * this.tf(t, 'A', 1);
     if (t.stars >= 3 && t.abilityUntil > now) m *= ABILITY_FX.pencil_a.atk;
     return m;
   }
@@ -3082,8 +3143,8 @@ export class World implements IWorld {
     const B = t.level >= 10 && t.branch === 'B';
     const combo = (t.combo & C_GLUE_STAPLER) !== 0;
     t.atkCount++;
-    const heavy = this.evo(t, 'A', 2) && t.atkCount % 5 === 0;
-    const shredCap = this.evo(t, 'B', 1) ? 8 : 5;
+    const heavy = this.evo(t, 'A', 2) && t.atkCount % (6 - t.spec[1]) === 0;
+    const shredCap = Math.round(5 + 3 * this.tf(t, 'B', 1));
     const shieldFlag = this.evo(t, 'B', 2) ? F_SHIELD2 : 0;
     // 复制列表，避免伤害结算中嵌套查询覆盖
     const list = this.qC;
@@ -3138,7 +3199,7 @@ export class World implements IWorld {
       if (e.dead) continue;
       if (this.applySlow(e, slow, dur)) this.addDebuffer(e, t, 'glue');
       if (A && this.rng.next() < BRANCH.glue.A.root) {
-        if (this.applyRoot(e, BRANCH.glue.A.rootDur + (this.evo(t!, 'A', 1) ? BRANCH.glue.A.s1 : 0)) && this.evo(t!, 'A', 2))
+        if (this.applyRoot(e, BRANCH.glue.A.rootDur + BRANCH.glue.A.s1 * this.tf(t!, 'A', 1)) && this.evo(t!, 'A', 2))
           e.rootVulnUntil = e.rootUntil;
       }
     }
@@ -3152,7 +3213,7 @@ export class World implements IWorld {
         this.addZone('hotglue', 'circle', x, y, {
           r: zr,
           until: now + zd,
-          dps: GB.dps * t.dmgFactor * (this.evo(t, 'B', 1) ? GB.s1 : 1),
+          dps: GB.dps * t.dmgFactor * (1 + (GB.s1 - 1) * this.tf(t, 'B', 1)),
           towerUid: t.uid,
         });
       else this.addZone('glue', 'circle', x, y, { r: 0.8, until: now + 3, slow, towerUid: t.uid });
@@ -3172,7 +3233,7 @@ export class World implements IWorld {
 
   /** 递增倍率上限（不含联动加成） */
   private lampCap(t: Tower): number {
-    if (this.isLaser(t)) return BRANCH.lamp.A.cap * (this.evo(t, 'A', 1) ? BRANCH.lamp.A.s1 : 1);
+    if (this.isLaser(t)) return BRANCH.lamp.A.cap * (1 + (BRANCH.lamp.A.s1 - 1) * this.tf(t, 'A', 1));
     return LAMP.cap;
   }
 
@@ -3339,7 +3400,8 @@ export class World implements IWorld {
       let mark = 0;
       for (let i = a; i < b; i++) {
         const m = order[i];
-        if (m.level >= 10 && m.branch === 'B') mark = Math.max(mark, this.evo(m, 'B', 1) ? BRANCH.lamp.B.s1 : BRANCH.lamp.B.vuln);
+        if (m.level >= 10 && m.branch === 'B')
+          mark = Math.max(mark, BRANCH.lamp.B.vuln + (BRANCH.lamp.B.s1 - BRANCH.lamp.B.vuln) * this.tf(m, 'B', 1));
         const e = this.lampTarget(m);
         if (e && (!emE || e.remaining < emE.remaining)) {
           em = m;
@@ -3536,7 +3598,7 @@ export class World implements IWorld {
     }
     // 激光笔 ★2 折射：1.5 格内最近的另一个目标受到 refract 伤害
     let refract: Enemy | null = null;
-    if (this.evo(t, 'A', 2)) refract = this.nearestOther(tg, 1.5, extra);
+    if (this.evo(t, 'A', 2)) refract = this.nearestOther(tg, 1 + 0.5 * this.tf(t, 'A', 2), extra);
     const tx0 = tg.x;
     const ty0 = tg.y;
     if (mark > 0) this.lampMark(tg, mark);
@@ -3623,7 +3685,7 @@ export class World implements IWorld {
     const list = this.qC;
     list.length = 0;
     const full = A && t.stars >= 3 && t.abilityUntil > this.state.time;
-    const arc = A && !full ? ((this.evo(t, 'A', 1) ? 130 : 100) * Math.PI) / 180 : TAU;
+    const arc = A && !full ? (Math.min(360, 100 + 30 * this.tf(t, 'A', 1)) * Math.PI) / 180 : TAU;
     let center = 0;
     if (A && !full) {
       t.sweepPhase += t.interval * 1.6;
@@ -3652,9 +3714,9 @@ export class World implements IWorld {
       if (e.dead) continue;
       const crit = this.rollCrit(t);
       this.damage(e, t.dmg * (crit ? t.critMul : 1) * (full ? ABILITY_FX.compass_a.dmg : 1), t, F_AOE | (crit ? F_CRIT : 0));
-      if (A && !e.dead && this.evo(t, 'A', 2)) this.applySlow(e, 0.15, 1, true);
+      if (A && !e.dead && this.evo(t, 'A', 2)) this.applySlow(e, 0.15 * this.tf(t, 'A', 2), 1, true);
       if (B && !e.dead) {
-        e.bleedStacks = Math.min(this.evo(t, 'B', 1) ? 15 : 10, e.bleedStacks + 1);
+        e.bleedStacks = Math.min(Math.round(10 + 5 * this.tf(t, 'B', 1)), e.bleedStacks + 1);
         e.bleedDps = Math.max(e.bleedDps, 2 * t.dmgFactor);
         e.bleedUntil = this.state.time + 3;
         e.bleedOwner = t.uid;
@@ -3669,7 +3731,7 @@ export class World implements IWorld {
     if (!e) return false;
     this.aim(t, e);
     const p = this.spawnProj(t, 'eraser', e, t.def.projSpeed, t.dmg, this.rollCrit(t));
-    if (p && t.level >= 4) p.bounce = this.evo(t, 'B', 2) ? 3 : 1;
+    if (p && t.level >= 4) p.bounce = this.evo(t, 'B', 2) ? Math.round(1 + 2 * this.tf(t, 'B', 2)) : 1;
     this.emit({ type: 'fire', uid: t.uid, tower: t.id, x: t.cx + 0.5, y: t.cy + 0.5, tx: e.x, ty: e.y });
     return true;
   }
@@ -3679,7 +3741,7 @@ export class World implements IWorld {
     const level = t ? t.level : 1;
     const B = t && level >= 10 && t.branch === 'B';
     const A = t && level >= 10 && t.branch === 'A';
-    if (B && e.shield > 0 && this.rng.next() < (this.evo(t!, 'B', 1) ? 0.2 : 0.1)) e.shield = 0;
+    if (B && e.shield > 0 && this.rng.next() < 0.1 + 0.1 * this.tf(t!, 'B', 1)) e.shield = 0;
     this.damage(e, dmg * (crit && t ? t.critMul : 1), t, F_SHIELD3 | (crit ? F_CRIT : 0));
     if (!e.dead) {
       e.armor = Math.max(0, e.armor - (level >= 7 ? 2 : 1));
@@ -3694,7 +3756,7 @@ export class World implements IWorld {
         until: now + 5,
         vuln: 0.25,
         towerUid: t.uid,
-        slow: this.evo(t, 'A', 2) ? 0.2 : 0,
+        slow: 0.2 * this.tf(t, 'A', 2),
       });
     }
   }
@@ -3796,7 +3858,7 @@ export class World implements IWorld {
 
   /** 电蚊拍：从拍中点开始在飞行敌人之间弹跳（★2 也能弹到地面敌人） */
   private chainLightning(t: Tower, x: number, y: number, fromUid: number, dmg0: number): void {
-    const bounces = SWATTER.chain + (this.evo(t, 'A', 1) ? SWATTER.chainS1 : 0);
+    const bounces = SWATTER.chain + Math.round(SWATTER.chainS1 * this.tf(t, 'A', 1));
     const ground = this.evo(t, 'A', 2);
     const visited: number[] = [fromUid];
     const points: { x: number; y: number }[] = [{ x, y }];
@@ -3958,7 +4020,7 @@ export class World implements IWorld {
       this.addDebuffer(e, t, 'pen');
       if (t.level >= 10 && t.branch === 'B') {
         e.redUntil = this.state.time + 3;
-        e.redVuln = Math.max(e.redVuln, this.evo(t, 'B', 1) ? 0.3 : 0.2);
+        e.redVuln = Math.max(e.redVuln, 0.2 + 0.1 * this.tf(t, 'B', 1));
         if (this.evo(t, 'B', 2)) e.redGold = true;
       }
     }
@@ -3973,8 +4035,8 @@ export class World implements IWorld {
       const cy = e.y;
       const ux = Math.cos(p.angle);
       const uy = Math.sin(p.angle);
-      const half = t && this.evo(t, 'A', 1) ? 1.5 : 1;
-      const stacks = t && this.evo(t, 'A', 2) ? 3 : 2;
+      const half = t ? 1 + 0.5 * this.tf(t, 'A', 1) : 1;
+      const stacks = t ? 2 + Math.floor(this.tf(t, 'A', 2)) : 2;
       const n = this.queryAll(cx, cy, half + 0.2, this.qB, true);
       const list = this.qC;
       list.length = 0;
@@ -4186,7 +4248,7 @@ export class World implements IWorld {
           const now = this.state.time;
           const PB = BRANCH.pencil.B;
           const all = t.stars >= 3 && t.branch === 'B' && t.abilityUntil > now;
-          const mul = (this.evo(t, 'B', 1) ? PB.s1 : 1) * (all ? ABILITY_FX.pencil_b.mul : 1);
+          const mul = (1 + (PB.s1 - 1) * this.tf(t, 'B', 1)) * (all ? ABILITY_FX.pencil_b.mul : 1);
           const colors = all ? (['red', 'blue', 'yellow', 'green', 'purple'] as const) : [p.color ?? 'red'];
           for (const c of colors) {
             if (c === 'yellow') {
@@ -4269,7 +4331,7 @@ export class World implements IWorld {
         this.penHit(t, e, p);
         break;
       case 'net': {
-        const dur = SWATTER.netDur + (t && this.evo(t, 'B', 1) ? SWATTER.netS1 : 0);
+        const dur = SWATTER.netDur + (t ? SWATTER.netS1 * this.tf(t, 'B', 1) : 0);
         if (this.canNet(e, false)) this.netEnemy(e, dur, t);
         this.damage(e, p.dmg, t, 0);
         break;
@@ -4313,7 +4375,7 @@ export class World implements IWorld {
     const level = t ? t.level : 1;
     const A = t && level >= 10 && t.branch === 'A';
     const B = t && level >= 10 && t.branch === 'B';
-    const execLine = t && this.evo(t, 'B', 1) ? 0.15 : 0.1;
+    const execLine = t ? 0.1 + 0.05 * this.tf(t, 'B', 1) : 0.1;
     for (const e of list) {
       if (!this.targetable(e) || p.hits.includes(e.uid)) continue;
       p.hits.push(e.uid);
@@ -4330,7 +4392,7 @@ export class World implements IWorld {
         continue;
       }
       if (A && !e.flying) {
-        const left = this.knockback(e, this.evo(t!, 'A', 1) ? 0.8 : 0.5);
+        const left = this.knockback(e, 0.5 + 0.3 * this.tf(t!, 'A', 1));
         // 钢尺 ★2：撞到墙或塔额外受到 50% 伤害
         if (left > 0.05 && this.evo(t!, 'A', 2) && !e.dead) this.damage(e, dmg * 0.5, t, 0);
       }
@@ -4407,6 +4469,182 @@ export class World implements IWorld {
         this.statsDirty = true;
       }
     }
+  }
+
+  /**
+   * 神话能力自动释放（文档 11 §1.4）：不需要玩家操作。每座神话塔每 0.25 秒看一次，
+   * 冷却好了而且「这一刻放有价值」才放；目标按能力类型挑（最密的方向 / 格子 / 行列、Boss、精英、光环内的塔）。
+   * 确定性：只读世界状态，按塔的固定顺序处理。
+   */
+  private autoCastAbilities(): void {
+    const s = this.state;
+    if (!s.enemies.length) return;
+    for (const t of this.towerList) {
+      if (t.level < 10 || t.spec[2] < 1 || (s.tick + t.uid) % 15 !== 0) continue;
+      const br = evoBranch(t.id, t.branch);
+      if (!br) continue;
+      const a = br.ability;
+      if (a.chargeWaves ? (t.abilityCharges ?? 0) <= 0 : t.abilityCd > 0) continue;
+      const target = this.autoTarget(t, a);
+      if (target) this.cmdTowerAbility({ type: 'towerAbility', uid: t.uid, ...target });
+    }
+  }
+
+  /** 地面敌人离出口还有几格（飞行 / 不在路上返回 99） */
+  private exitDist(e: Enemy): number {
+    if (e.flying) return 99;
+    const g = this.state.grid;
+    const d = g.dist[Math.floor(e.y) * g.cols + Math.floor(e.x)];
+    return Number.isFinite(d) ? d : 99;
+  }
+
+  /** 自动释放的目标；null = 现在不值得放 */
+  private autoTarget(
+    t: Tower,
+    a: { id: string; fx: Record<string, number> },
+  ): Omit<Extract<Command, { type: 'towerAbility' }>, 'type' | 'uid'> | null {
+    const s = this.state;
+    const now = s.time;
+    const tx = t.cx + 0.5;
+    const ty = t.cy + 0.5;
+    const live = (s.enemies as Enemy[]).filter((e) => !e.dead && !e.hidden);
+    if (!live.length) return null;
+    const d2 = (e: Enemy, x: number, y: number) => (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y);
+    const within = (r: number, list: Enemy[] = live) => list.filter((e) => d2(e, tx, ty) <= r * r);
+    const ground = live.filter((e) => !e.flying);
+    const R = Math.max(t.range, 2.5);
+    const inR = within(R);
+    const hot = (list: Enemy[], n = 3) => list.length >= n || list.some((e) => e.boss || e.elite);
+    /** 以候选敌人为中心、半径 r 内敌人最多的位置 */
+    const densest = (cands: Enemy[], pool: Enemy[], r: number): { e: Enemy; n: number } | null => {
+      let best: { e: Enemy; n: number } | null = null;
+      for (const c of cands) {
+        let n = 0;
+        for (const o of pool) if (d2(o, c.x, c.y) <= r * r) n++;
+        if (!best || n > best.n) best = { e: c, n };
+      }
+      return best;
+    };
+    switch (a.id) {
+      case 'pencil_a':
+      case 'pencil_b':
+      case 'compass_a':
+      case 'lamp_a':
+        return hot(inR) ? {} : null;
+      case 'swatter_a': {
+        const air = inR.filter((e) => e.flying);
+        return air.length >= 2 || air.some((e) => e.boss) ? {} : null;
+      }
+      case 'calculator_a':
+        return hot(within(t.aura + 3), 4) ? {} : null;
+      case 'stapler_b':
+        return hot(within(a.fx.r)) ? {} : null;
+      case 'stapler_a': {
+        const cands = within(7.5, ground);
+        let best = { ang: 0, n: 0, boss: false };
+        for (const c of cands) {
+          const ang = Math.atan2(c.y - ty, c.x - tx);
+          let n = 0;
+          let boss = false;
+          for (const o of cands) {
+            let dd = Math.abs(Math.atan2(o.y - ty, o.x - tx) - ang);
+            if (dd > Math.PI) dd = 2 * Math.PI - dd;
+            if (dd <= 0.25) {
+              n++;
+              boss ||= o.boss;
+            }
+          }
+          if (n > best.n) best = { ang, n, boss };
+        }
+        return best.n >= 3 || best.boss ? { angle: best.ang } : null;
+      }
+      case 'glue_a':
+        return ground.length >= 8 || ground.some((e) => e.boss || this.exitDist(e) <= 4) ? {} : null;
+      case 'glue_b': {
+        const cands = within(R + 1.5, ground);
+        const b = densest(cands, ground, 1.5);
+        return b && (b.n >= 3 || b.e.boss) ? { x: b.e.x, y: b.e.y } : null;
+      }
+      case 'lamp_b':
+        return live.length >= 10 || live.some((e) => e.boss) ? {} : null;
+      case 'compass_b': {
+        let best: Enemy | null = null;
+        for (const e of within(R + 1)) if (!best || e.maxHp - e.hp > best.maxHp - best.hp) best = e;
+        if (!best) return null;
+        const lost = (best.maxHp - best.hp) / Math.max(1, best.maxHp);
+        return lost >= (best.boss ? 0.25 : 0.4) ? { targetUid: best.uid } : null;
+      }
+      case 'eraser_a':
+        return ground.length >= 8 || ground.some((e) => e.boss) ? {} : null;
+      case 'eraser_b': {
+        let best: Enemy | null = null;
+        for (const e of within(R + 2)) if (e.elite && !e.boss && e.affixes.length && (!best || e.maxHp > best.maxHp)) best = e;
+        return best ? { targetUid: best.uid } : null;
+      }
+      case 'ruler_a': {
+        const rows = new Map<number, { n: number; boss: boolean }>();
+        const cols = new Map<number, { n: number; boss: boolean }>();
+        for (const e of ground) {
+          for (const [m, k] of [
+            [rows, Math.floor(e.y)],
+            [cols, Math.floor(e.x)],
+          ] as const) {
+            const v = m.get(k) ?? { n: 0, boss: false };
+            v.n++;
+            v.boss ||= e.boss;
+            m.set(k, v);
+          }
+        }
+        let best: { axis: 'row' | 'col'; index: number; n: number; boss: boolean } | null = null;
+        for (const [axis, m] of [
+          ['row', rows],
+          ['col', cols],
+        ] as const)
+          for (const [index, v] of m) if (!best || v.n > best.n) best = { axis, index, ...v };
+        return best && (best.n >= 4 || best.boss) ? { axis: best.axis, index: best.index } : null;
+      }
+      case 'ruler_b': {
+        const boss = live.find((e) => e.boss && d2(e, tx, ty) <= (R + 2) * (R + 2));
+        if (boss) return { targetUid: boss.uid };
+        const b = densest(inR, live, a.fx.r || 2.5);
+        return b && b.n >= 4 ? { targetUid: b.e.uid } : null;
+      }
+      case 'pen_a': {
+        const b = densest(within(R + 1), live, 2);
+        return b && (b.n >= 3 || b.e.boss) ? { x: b.e.x, y: b.e.y } : null;
+      }
+      case 'pen_b': {
+        const marked = live.filter((e) => e.redUntil > now);
+        return marked.length >= 3 || marked.some((e) => e.boss) ? {} : null;
+      }
+      case 'calculator_b': {
+        let best: Tower | null = null;
+        let score = -1;
+        for (const o of this.towerList) {
+          if (o.id === 'wall') continue;
+          const dx = o.cx - t.cx;
+          const dy = o.cy - t.cy;
+          if (o !== t && dx * dx + dy * dy > t.aura * t.aura + 1e-6) continue;
+          // 优先给还能升级的高级塔（Lv5～8），其次给能攒专精经验的传奇塔
+          const sc =
+            o.level < 9 ? o.level * 10 : o.level >= 10 && this.canEvolveKind(o) && o.evoXpNext > 0 && o.evoXp < o.evoXpNext ? 50 : -1;
+          if (sc > score) {
+            score = sc;
+            best = o;
+          }
+        }
+        return best && score >= 0 ? { targetUid: best.uid } : null;
+      }
+      case 'piggy_a':
+        return {};
+      case 'piggy_b':
+        return ground.some((e) => this.exitDist(e) <= (e.boss ? 4 : 2)) ? {} : null;
+      case 'swatter_b': {
+        const air = live.filter((e) => e.flying);
+        return air.length >= 3 || air.some((e) => e.boss) ? {} : null;
+      }
+    }
+    return null;
   }
 
   /** 能力的敌人目标：targetUid，或离 (x,y) 最近的可选中敌人 */
@@ -4681,8 +4919,8 @@ export class World implements IWorld {
         const dy = o.cy - t.cy;
         if (o !== t && dx * dx + dy * dy > t.aura * t.aura + 1e-6) return fail('notInAura');
         if (o.level >= 10) {
-          if (!this.canEvolveKind(o) || o.stars >= 3) return fail('towerMaxStars');
-          if (o.stars === 2 && o.evoXp >= o.evoXpNext) return fail('evoXpFull');
+          if (!this.canEvolveKind(o) || o.evoXpNext <= 0) return fail('towerMaxStars');
+          if (o.evoXp >= o.evoXpNext) return fail('evoXpFull');
           o.evoXp += a.fx.evo * o.evoXpNext;
           this.processEvoXp(o);
         } else {
@@ -4727,7 +4965,7 @@ export class World implements IWorld {
       default:
         return fail('unknownAbility');
     }
-    if (!a.chargeWaves) t.abilityCd = a.cd;
+    if (!a.chargeWaves) t.abilityCd = a.cd * (SPEC.cdMul[t.spec[2]] ?? 1);
     if (!t.attacked) {
       t.attacked = true;
       t.undoUntil = 0;
@@ -5180,7 +5418,7 @@ export class World implements IWorld {
 
   private canGainHalf(t: Tower): boolean {
     if (t.id === 'wall') return false;
-    if (t.level >= 10) return this.canEvolveKind(t) && t.stars < 3 && !(t.stars === 2 && t.evoXp >= t.evoXpNext);
+    if (t.level >= 10) return this.canEvolveKind(t) && t.evoXpNext > 0 && t.evoXp < t.evoXpNext;
     return !(t.level === 9 && t.xp >= t.xpNext);
   }
 
@@ -5380,7 +5618,7 @@ export class World implements IWorld {
         for (const t of this.towerList) {
           if (t.id === 'wall') continue;
           if (t.level >= 10) {
-            if (t.stars < 3 && t.evoXpNext > 0) {
+            if (t.evoXpNext > 0) {
               t.evoXp += 0.2 * t.evoXpNext;
               this.processEvoXp(t);
             }
@@ -5800,7 +6038,8 @@ export class World implements IWorld {
       : t.level >= 10
         ? t.stars >= 3 && evb
           ? tr('core.info.tierMythic', { form: evb.ability.form })
-          : tr('core.info.tierLegend', { branch: t.branch === 'B' ? d.B.name : d.A.name }) + (t.stars > 0 ? ` ★${t.stars}` : '')
+          : tr('core.info.tierLegend', { branch: t.branch === 'B' ? d.B.name : d.A.name }) +
+            (this.specPts(t) > 0 ? ` ${t.spec[0]}/${t.spec[1]}/${t.spec[2]}` : '')
         : TIER_NAMES[t.tier - 1];
     const stats: TowerInfo['stats'] = [];
     const A = t.level >= 10 && t.branch === 'A';
@@ -5811,7 +6050,7 @@ export class World implements IWorld {
         break;
       }
       case 'calculator': {
-        const sup = 1 + EVO.support * t.stars;
+        const sup = 1 + SPEC.support * this.specPts(t);
         const bonus = Math.round((10 + (t.level - 1) + (t.level >= 7 ? 15 : 0)) * sup);
         stats.push({ label: tr('core.stat.auraRange'), value: tr('core.unit.cells', { n: fmt(t.aura) }) });
         stats.push({ label: tr('core.stat.dmgBonus'), value: `+${bonus}%` });
@@ -5827,7 +6066,7 @@ export class World implements IWorld {
             tr('core.stat.piggyOutput', { n: this.piggyOutput(t) }) +
             (t.piggyMute > 0 ? tr('core.stat.piggyMuted', { n: t.piggyMute }) : ''),
         });
-        if (t.level >= 4) stats.push({ label: tr('core.stat.interestCap'), value: this.evo(t, 'A', 1) ? '+15' : '+5' });
+        if (t.level >= 4) stats.push({ label: tr('core.stat.interestCap'), value: `+${5 + 10 * this.tf(t, 'A', 1)}` });
         break;
       }
       case 'lamp': {
@@ -5893,14 +6132,14 @@ export class World implements IWorld {
               value: tr('core.stat.airflowValue', { pct: Math.round(SWATTER.airSlow * 100), dur: fmt(SWATTER.airSlowDur) }),
             });
           if (A) {
-            const n = SWATTER.chain + (this.evo(t, 'A', 1) ? SWATTER.chainS1 : 0);
+            const n = SWATTER.chain + Math.round(SWATTER.chainS1 * this.tf(t, 'A', 1));
             stats.push({
               label: tr('core.stat.chain'),
               value: tr('core.stat.chainValue', { n, mul: SWATTER.chainMul }) + (this.evo(t, 'A', 2) ? tr('core.stat.chainGround') : ''),
             });
           } else if (t.level >= 10 && t.branch === 'B') {
             const every = this.evo(t, 'B', 2) ? SWATTER.netEveryS2 : SWATTER.netEvery;
-            const dur = SWATTER.netDur + (this.evo(t, 'B', 1) ? SWATTER.netS1 : 0);
+            const dur = SWATTER.netDur + SWATTER.netS1 * this.tf(t, 'B', 1);
             stats.push({ label: tr('core.stat.net'), value: tr('core.stat.netValue', { every, dur: fmt(dur) }) });
           }
         }
@@ -5933,9 +6172,27 @@ export class World implements IWorld {
     const evoCost = this.evolveCost(t);
     const evoTraits: TraitLine[] = [];
     if (evb) {
-      evoTraits.push({ name: `★1 ${evb.s1.name}`, desc: evb.s1.desc, unlockLevel: 11, unlocked: t.stars >= 1 });
-      evoTraits.push({ name: `★2 ${evb.s2.name}`, desc: evb.s2.desc, unlockLevel: 12, unlocked: t.stars >= 2 });
+      evoTraits.push({ name: `${evb.s1.name} ${t.spec[0]}/${SPEC.max}`, desc: evb.s1.desc, unlockLevel: 11, unlocked: t.spec[0] >= 1 });
+      evoTraits.push({ name: `${evb.s2.name} ${t.spec[1]}/${SPEC.max}`, desc: evb.s2.desc, unlockLevel: 12, unlocked: t.spec[1] >= 1 });
     }
+    // 传奇专精三条线（界面按钮 / AI 用）
+    const specLines: SpecLine[] | undefined =
+      evb && this.canEvolveKind(t)
+        ? ([0, 1, 2] as const).map((k) => {
+            const c = this.specCost(t, k);
+            const src = k === 0 ? evb.s1 : k === 1 ? evb.s2 : evb.ability;
+            return {
+              track: k,
+              kind: k === 2 ? 'ability' : 'trait',
+              name: src.name,
+              desc: src.desc,
+              level: t.spec[k],
+              max: SPEC.max,
+              cost: c,
+              canAfford: c !== null && this.state.gold >= c,
+            };
+          })
+        : undefined;
     const info: TowerInfo = {
       uid: t.uid,
       id: t.id,
@@ -5947,9 +6204,7 @@ export class World implements IWorld {
       branch: t.branch,
       xp: Math.floor(t.xp),
       xpNext: t.xpNext,
-      xpCapped:
-        !isWall &&
-        ((t.level === 9 && t.xp >= t.xpNext) || (t.level >= 10 && (!evb || t.stars >= 3 || (t.stars === 2 && t.evoXp >= t.evoXpNext)))),
+      xpCapped: !isWall && ((t.level === 9 && t.xp >= t.xpNext) || (t.level >= 10 && (!evb || t.evoXpNext <= 0 || t.evoXp >= t.evoXpNext))),
       stars: t.stars,
       evoXp: Math.floor(t.evoXp),
       evoXpNext: t.evoXpNext,
@@ -5957,6 +6212,7 @@ export class World implements IWorld {
       evolveDiscount: this.evoDiscount(t),
       canAffordEvolve: evoCost !== null && this.state.gold >= evoCost,
       evoTraits,
+      ...(specLines ? { spec: specLines, specPoints: this.specPts(t) } : {}),
       stats,
       traits,
       range: d.attacks ? t.range : 0,
@@ -5985,7 +6241,7 @@ export class World implements IWorld {
         name: a.name,
         desc: a.desc,
         cd: t.stars >= 3 ? Math.max(0, t.abilityCd) : a.cd,
-        cdMax: a.cd,
+        cdMax: a.cd * (SPEC.cdMul[t.spec[2]] ?? 1),
         ready,
         target: a.target,
       };

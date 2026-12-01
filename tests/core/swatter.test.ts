@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ABILITY_FX } from '../../src/config/evolution';
+import { ABILITY_FX, SPEC } from '../../src/config/evolution';
 import { SWATTER, TOWERS } from '../../src/config/towers';
 import {
   CellKind,
@@ -323,11 +323,11 @@ describe('small fixes (doc review)', () => {
     expect(dealt(['bulb']) / dealt([])).toBeCloseTo(1.25, 2);
   });
 
-  it('compass branch B stars add range like every other tower', () => {
+  it('compass branch B specializations add range like every other tower', () => {
     const { w, uid } = legend('compass', 'B');
     const r0 = w.getTowerInfo(uid)!.range;
-    for (let k = 0; k < 3; k++) expect(w.command({ type: 'evolve', uid }).ok).toBe(true);
-    expect(w.getTowerInfo(uid)!.range - r0).toBeCloseTo(3 * 0.1, 6);
+    for (const track of [0, 1, 2] as const) expect(w.command({ type: 'specialize', uid, track }).ok).toBe(true);
+    expect(w.getTowerInfo(uid)!.range - r0).toBeCloseTo(3 * SPEC.range, 6);
   });
 
   it('二次元口袋 only grants skills reachable at this point of the run', () => {

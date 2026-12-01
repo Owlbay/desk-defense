@@ -42,7 +42,7 @@ export default {
   'core.reason.skillCd': 'Skill on cooldown',
   'core.reason.pickupGone': 'It’s already gone',
   'core.reason.occupied': 'There’s already a tower here',
-  'core.reason.alreadyMythic': 'Already Mythic',
+  'core.reason.alreadyMythic': 'All specializations are maxed',
   'core.reason.lastWave': 'Already the last wave',
   'core.reason.alreadyHere': 'Already here',
   'core.reason.maxLevel': 'Max level',
@@ -63,6 +63,9 @@ export default {
   // ── In-game toasts ──
   'core.toast.dropSealed': 'Drop spawn sealed with Packing Tape',
   'core.toast.evolveMythic': '{tower} evolved into Mythic · {form}!',
+  'core.toast.specUp': '{tower}: {name} is now level {level}',
+  'core.reason.specMax': 'This specialization is maxed',
+  'core.reason.badTrack': 'No such specialization',
   'core.toast.evolveStar': '{tower} evolved ★{stars}: {trait}',
   'core.toast.spawnerOpen': 'New entrance opened: {name}',
   'core.toast.bossIncoming': 'Boss incoming: {name}!',

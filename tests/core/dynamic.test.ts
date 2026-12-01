@@ -6,10 +6,8 @@ import {
   ABILITY_META,
   CellKind,
   checkLayout,
-  type Command,
   createWorld,
   DT,
-  EVO,
   type GameEvent,
   generateLayout,
   type IWorld,
@@ -19,6 +17,7 @@ import {
   rawUpgradeCost,
   type RunOptions,
   SKILL_META,
+  SPEC,
   stateHash,
   type TowerId,
   type World,
@@ -497,55 +496,77 @@ describe('legend evolution (doc 11)', () => {
     return { w, uid };
   }
 
-  it('thresholds, gold costs with xp discount, ★3 gold only, tier 5, refund 25%', () => {
+  it('specializations: three tracks, any order, prices rise, xp discount, mythic form, refund 25%', () => {
     const { w, uid } = legend('pencil', 'A');
     const t = w.state.towers.get(uid)!;
     expect(t.level).toBe(10);
-    expect([t.stars, t.evoXp, t.evoXpNext]).toEqual([0, 0, EVO.xp[0]]);
+    expect([t.spec, t.stars, t.evoXp, t.evoXpNext]).toEqual([[0, 0, 0], 0, 0, SPEC.xpBase]);
     const legendCost = rawUpgradeCost(20, 9);
     let info = w.getTowerInfo(uid)!;
-    expect(info.evolveCost).toBe(Math.round(legendCost * 0.8));
-    expect(info.evoTraits.map((x) => x.unlockLevel)).toEqual([11, 12]);
-    expect(info.ability?.id).toBe('pencil_a');
+    expect(info.spec!.map((x) => [x.track, x.kind, x.level])).toEqual([
+      [0, 'trait', 0],
+      [1, 'trait', 0],
+      [2, 'ability', 0],
+    ]);
+    expect(info.spec![0].cost).toBe(Math.round(legendCost * SPEC.mul[0]));
+    expect(info.spec![2].cost).toBe(Math.round(legendCost * SPEC.mul[0] * SPEC.abilityMul));
     expect(info.ability?.ready).toBe(false);
-    // 经验折扣：进化经验到 50% 时便宜 25%
-    t.evoXp = EVO.xp[0] / 2;
-    expect(w.getTowerInfo(uid)!.evolveCost).toBe(Math.round(legendCost * 0.8 * 0.75));
+    // 经验折扣：经验到一半便宜 maxDiscount 的一半
+    t.evoXp = SPEC.xpBase / 2;
+    expect(w.getTowerInfo(uid)!.spec![0].cost).toBe(Math.round(legendCost * SPEC.mul[0] * (1 - SPEC.maxDiscount / 2)));
     t.evoXp = 0;
+    // 先点神话能力：直接进神话形态（不用先点特性），能力立刻可用
     const inv0 = t.invested;
-    expect(w.command({ type: 'evolve', uid }).ok).toBe(true);
-    expect([t.stars, t.evoXpNext, t.tier]).toEqual([1, EVO.xp[1], 4]);
-    expect(t.invested - inv0).toBe(Math.round(legendCost * 0.8));
-    // 经验升到 ★2；★2 → ★3 只能花金币：经验到上限后封顶
-    t.evoXp = EVO.xp[1];
-    (w as unknown as { processEvoXp(t: unknown): void }).processEvoXp(t);
-    expect(t.stars).toBe(2);
-    expect(t.evoXpNext).toBe(EVO.xp[2]);
-    t.evoXp = 99999;
-    (w as unknown as { processEvoXp(t: unknown): void }).processEvoXp(t);
-    expect(t.stars).toBe(2);
-    expect(t.evoXp).toBe(EVO.xp[2]);
-    info = w.getTowerInfo(uid)!;
-    expect(info.xpCapped).toBe(true);
-    expect(info.evolveDiscount).toBeCloseTo(0.5, 6);
-    expect(info.evolveCost).toBe(Math.round(legendCost * 1.3 * 0.5));
-    expect(w.command({ type: 'evolve', uid }).ok).toBe(true);
-    expect([t.stars, t.tier, t.evoXpNext]).toEqual([3, 5, 0]);
+    expect(w.command({ type: 'specialize', uid, track: 2 }).ok).toBe(true);
+    expect([t.spec, t.stars, t.tier]).toEqual([[0, 0, 1], 3, 5]);
+    expect(t.invested - inv0).toBe(Math.round(legendCost * SPEC.mul[0] * SPEC.abilityMul));
     info = w.getTowerInfo(uid)!;
     expect(info.tierName).toContain('神话');
-    expect(info.evolveCost).toBeNull();
     expect(info.ability?.ready).toBe(true);
+    // 已点得越多，后面越贵
+    expect(info.spec![0].cost).toBe(Math.round(legendCost * SPEC.mul[0] * (1 + SPEC.escal)));
+    // 旧指令「进化」= 点等级最低的那条（同级按特性一 → 特性二）
+    expect(w.command({ type: 'evolve', uid }).ok).toBe(true);
+    expect(t.spec).toEqual([1, 0, 1]);
+    for (const track of [0, 0, 1, 1, 1, 2, 2] as const) expect(w.command({ type: 'specialize', uid, track }).ok).toBe(true);
+    expect(t.spec).toEqual([3, 3, 3]);
+    expect(t.evoXpNext).toBe(0);
+    expect(w.command({ type: 'specialize', uid, track: 0 }).reason).toBe('这条专精已经满级');
     expect(w.command({ type: 'evolve', uid }).ok).toBe(false);
+    info = w.getTowerInfo(uid)!;
+    expect(info.evolveCost).toBeNull();
+    expect(info.spec!.every((x) => x.cost === null && x.level === 3)).toBe(true);
+    // 神话能力 3 级：冷却 ×0.65
+    expect(info.ability!.cdMax).toBeCloseTo(ABILITY_META.pencil_a.cd * SPEC.cdMul[3], 6);
     run(w, 60 * 6); // 过了撤销时间
     info = w.getTowerInfo(uid)!;
     expect(info.refundRate).toBe(0.25);
     expect(info.sellValue).toBe(Math.floor(t.invested * 0.25));
-    // 每颗星 伤害 ×1.12、射程 +0.1、攻击间隔 ×0.97
+    // 9 级专精：伤害 ×SPEC.dmg^9、射程 +9 × SPEC.range
     const lv10 = legend('pencil', 'A', { seed: 'evo-cmp' });
     const base = lv10.w.getTowerInfo(lv10.uid)!;
-    expect(info.range - base.range).toBeCloseTo(3 * EVO.range, 6);
+    expect(info.range - base.range).toBeCloseTo(9 * SPEC.range, 6);
     const dmg = (i: typeof info) => Number(i.stats.find((x) => x.label === '伤害')!.value);
-    expect(dmg(info) / dmg(base)).toBeCloseTo(Math.pow(EVO.dmg, 3), 1);
+    expect(dmg(info) / dmg(base)).toBeCloseTo(Math.pow(SPEC.dmg, 9), 1);
+  });
+
+  it('traits scale with their specialization level', () => {
+    const { w, uid } = legend('stapler', 'A');
+    const t = w.state.towers.get(uid) as unknown as { stunChance: number };
+    const stun = () => {
+      w.getTowerInfo(uid);
+      return t.stunChance;
+    };
+    const s0 = stun();
+    w.command({ type: 'specialize', uid, track: 0 });
+    const s1 = stun();
+    w.command({ type: 'specialize', uid, track: 0 });
+    const s2 = stun();
+    w.command({ type: 'specialize', uid, track: 0 });
+    const s3 = stun();
+    expect(s1 - s0).toBeCloseTo(0.1, 6);
+    expect(s2 - s0).toBeCloseTo(0.15, 6);
+    expect(s3 - s0).toBeCloseTo(0.2, 6);
   });
 
   it('evolution xp comes from combat after Lv10 and gold evolve needs Lv10', () => {
@@ -564,51 +585,33 @@ describe('legend evolution (doc 11)', () => {
     expect(wall.getTowerInfo(wall.state.grid.towerAt[5 * 12])!.evolveCost).toBeNull();
   });
 
-  it('every ★3 ability is castable without throwing and goes on cooldown', () => {
+  it('every mythic ability casts itself during waves (no player input) and goes on cooldown', () => {
     const ids = Object.keys(EVOLUTION) as TowerId[];
     expect(Object.keys(ABILITY_META).length).toBe(22);
+    const never: string[] = [];
     for (const id of ids) {
       for (const branch of ['A', 'B'] as const) {
         const { w, uid } = legend(id, branch);
-        for (let k = 0; k < 3; k++) expect(w.command({ type: 'evolve', uid }).ok).toBe(true);
+        expect(w.command({ type: 'specialize', uid, track: 2 }).ok).toBe(true);
         w.command({ type: 'place', tower: 'pencil', cx: 6, cy: 6 });
         w.command({ type: 'place', tower: 'pen', cx: 4, cy: 6 });
-        const helper = w.state.grid.towerAt[6 * 12 + 6];
         w.command({ type: 'startWave' });
-        let guard = 0;
-        while (w.state.enemies.filter((e) => e.y > 1.5 && !e.flying).length < 2 && guard++ < 60 * 30) w.step();
-        const info = w.getTowerInfo(uid)!;
-        const ab = info.ability!;
-        expect(ab.ready).toBe(true);
-        expect(ABILITY_META[ab.id].name).toBe(ab.name);
-        const tgt = w.state.enemies.find((e) => e.elite && !e.boss && !e.hidden) ?? w.state.enemies.find((e) => !e.hidden)!;
-        const cmd: Command = {
-          type: 'towerAbility',
-          uid,
-          x: tgt.x,
-          y: tgt.y,
-          angle: 1,
-          axis: 'row',
-          index: Math.floor(tgt.y),
-          targetUid: ab.target === 'tower' ? helper : tgt.uid,
-        };
-        let r: { ok: boolean; reason?: string } = { ok: false };
-        expect(() => {
-          r = w.command(cmd);
-        }).not.toThrow();
-        if (ab.id !== 'eraser_b' || tgt.elite) expect({ id: ab.id, ...r }).toEqual({ id: ab.id, ok: true });
-        if (r.ok) {
-          const again = w.command(cmd);
-          expect(again.ok).toBe(false);
-          const t = w.state.towers.get(uid)!;
-          if (ab.id === 'piggy_a') expect(t.abilityCharges).toBe(0);
-          else expect(t.abilityCd).toBeCloseTo(ab.cdMax, 6);
-        }
-        expect(() => run(w, 60 * 12)).not.toThrow();
-        // 冷却只在战斗阶段计时
         const t = w.state.towers.get(uid)!;
-        if (ab.id !== 'piggy_a' && r.ok) expect(t.abilityCd).toBeLessThan(ab.cdMax);
+        const ab = w.getTowerInfo(uid)!.ability!;
+        expect(ABILITY_META[ab.id].name).toBe(ab.name);
+        let cast = false;
+        expect(() => {
+          for (let k = 0; k < 60 * 90 && !cast; k++) {
+            w.step();
+            if (w.state.phase === 'build') w.command({ type: 'startWave' });
+            cast = ab.id === 'piggy_a' ? (t.abilityCharges ?? 1) === 0 : t.abilityCd > 0;
+          }
+        }).not.toThrow();
+        if (!cast) never.push(ab.id);
+        else if (ab.id !== 'piggy_a') expect(t.abilityCd).toBeLessThanOrEqual(ab.cdMax + 1e-6);
       }
     }
+    // 只有需要特定情况的能力可能在这个小场景里不出手（例如 eraser_b 需要带词缀的精英）
+    expect(never.filter((x) => x !== 'eraser_b')).toEqual([]);
   });
 });

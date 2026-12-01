@@ -19,7 +19,8 @@ import { stDef } from './text';
  * 都必须 +1（或者升 package.json 版本号）。服务端只接受与自己相同版本的成绩，
  * 这样第二阶段的回放校验总能用「当前代码」复现「当前版本」提交的成绩。
  */
-export const CONTENT_REVISION = 1;
+/** 2：传奇专精（三条线、神话能力自动释放）、后期升级更贵 */
+export const CONTENT_REVISION = 2;
 
 /** 例如 "0.1.0+c1" */
 export const GAME_VERSION = `${PACKAGE_VERSION}+c${CONTENT_REVISION}`;
@@ -94,6 +95,7 @@ export const COMMAND_TYPES = [
   'chooseCrate',
   'demolishSpawner',
   'evolve',
+  'specialize',
   'towerAbility',
 ] as const satisfies readonly Command['type'][];
 

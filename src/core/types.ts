@@ -256,10 +256,15 @@ export interface TowerState {
   branch: Branch | null;
   xp: number; // 当前等级内的经验
   xpNext: number; // 升到下一级所需（满级为 0）
-  /** 传奇进化星级（文档 11）；Lv10 之后的经验计入 evoXp */
+  /**
+   * 传奇专精（文档 11）：三条线（特性一 / 特性二 / 神话能力）各 0..3 级，Lv10 之后任意顺序花金币点。
+   * Lv10 之后的经验计入 evoXp，给下一次专精打折。
+   */
+  spec: [number, number, number];
+  /** 由专精推出的星级（兼容展示 / 外观）：神话能力 ≥1 级 = 3（神话形态），否则 = 已点的特性条数 */
   stars: 0 | 1 | 2 | 3;
   evoXp: number;
-  evoXpNext: number; // 满星为 0
+  evoXpNext: number; // 专精点满为 0
   /** ★3 主动能力剩余冷却（秒）；充能制能力见 abilityCharges */
   abilityCd: number;
   abilityCharges?: number;
@@ -567,6 +572,8 @@ export type Command =
   | { type: 'demolishSpawner'; id: string }
   // 文档 11
   | { type: 'evolve'; uid: number }
+  /** 传奇专精：track 0 = 特性一、1 = 特性二、2 = 神话能力（自动释放） */
+  | { type: 'specialize'; uid: number; track: 0 | 1 | 2 }
   | { type: 'towerAbility'; uid: number; x?: number; y?: number; angle?: number; axis?: 'row' | 'col'; index?: number; targetUid?: number }
   // 文档 10 §2.3：AI 进攻方改写下一波（只在建造阶段、该波开始前；校验见 src/config/attack.ts）
   | { type: 'overrideWave'; wave: number; plan: AttackPlan };
@@ -649,7 +656,7 @@ export type GameEvent =
   | { type: 'autoWave'; secondsLeft: number } // 倒计时剩 3/2/1 秒时各发一次
   | { type: 'towerMoved'; uid: number; fromX: number; fromY: number; cx: number; cy: number }
   // 文档 11
-  | { type: 'evolve'; uid: number; stars: number; mythic: boolean }
+  | { type: 'evolve'; uid: number; stars: number; mythic: boolean; track?: number; level?: number }
   | {
       type: 'towerAbility';
       uid: number;
@@ -690,6 +697,19 @@ export interface TraitLine {
   unlocked: boolean;
 }
 
+/** 一条传奇专精线（界面 / AI 用） */
+export interface SpecLine {
+  track: 0 | 1 | 2;
+  kind: 'trait' | 'ability';
+  name: string;
+  desc: string;
+  level: number;
+  max: number;
+  /** 下一级的价格（已含经验折扣）；null = 已满 */
+  cost: number | null;
+  canAfford: boolean;
+}
+
 export interface TowerInfo {
   uid: number;
   id: TowerId;
@@ -710,6 +730,10 @@ export interface TowerInfo {
   evolveDiscount: number;
   canAffordEvolve: boolean;
   evoTraits: TraitLine[]; // 当前分支 ★1/★2 特性（unlockLevel 用 11/12 表示 ★1/★2）
+  /** 传奇专精三条线（Lv10 且可专精时才有） */
+  spec?: SpecLine[];
+  /** 已点的专精总级数 0..9 */
+  specPoints?: number;
   ability?: {
     id: string;
     name: string;

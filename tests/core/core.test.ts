@@ -110,7 +110,8 @@ describe('placement', () => {
 
 describe('economy & leveling', () => {
   it('pencil upgrade costs match the doc table', () => {
-    const want = [12, 29, 47, 68, 90, 113, 137, 161, 281];
+    // 后期更贵：基础造价 × 0.6 × L^1.35（9→10 再 ×1.65）
+    const want = [12, 31, 53, 78, 105, 135, 166, 199, 384];
     for (let L = 1; L <= 9; L++) expect(Math.round(rawUpgradeCost(20, L))).toBe(want[L - 1]);
     const w = createWorld(rich());
     w.command({ type: 'place', tower: 'pencil', cx: 0, cy: 5 });

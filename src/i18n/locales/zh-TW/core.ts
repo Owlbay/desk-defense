@@ -42,7 +42,7 @@ export default {
   'core.reason.skillCd': '技能冷卻中',
   'core.reason.pickupGone': '已經消失了',
   'core.reason.occupied': '已經有塔了',
-  'core.reason.alreadyMythic': '已經是神話',
+  'core.reason.alreadyMythic': '專精已全部點滿',
   'core.reason.lastWave': '已經是最後一波',
   'core.reason.alreadyHere': '已經在這裡了',
   'core.reason.maxLevel': '已滿級',
@@ -63,6 +63,9 @@ export default {
   // ── 局內提示（toast） ──
   'core.toast.dropSealed': '空降點已被封箱膠帶封住',
   'core.toast.evolveMythic': '{tower} 進化為神話·{form}！',
+  'core.toast.specUp': '{tower}「{name}」升到 {level} 級',
+  'core.reason.specMax': '這條專精已經滿級',
+  'core.reason.badTrack': '沒有這條專精',
   'core.toast.evolveStar': '{tower} 進化 ★{stars}：{trait}',
   'core.toast.spawnerOpen': '新的入口開放了：{name}',
   'core.toast.bossIncoming': 'Boss 來襲：{name}！',

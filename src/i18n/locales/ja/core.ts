@@ -42,7 +42,7 @@ export default {
   'core.reason.skillCd': 'スキルはクールダウン中です',
   'core.reason.pickupGone': 'すでに消えています',
   'core.reason.occupied': 'すでにタワーがあります',
-  'core.reason.alreadyMythic': 'すでに神話です',
+  'core.reason.alreadyMythic': '専門はすべて最大レベルです',
   'core.reason.lastWave': 'すでに最後のウェーブです',
   'core.reason.alreadyHere': 'すでにここにあります',
   'core.reason.maxLevel': '最大レベルです',
@@ -63,6 +63,9 @@ export default {
   // ── ゲーム内通知（toast） ──
   'core.toast.dropSealed': '空中投下地点はガムテープで封じられています',
   'core.toast.evolveMythic': '{tower} が神話・{form} に進化！',
+  'core.toast.specUp': '{tower}「{name}」がレベル {level} に',
+  'core.reason.specMax': 'この専門は最大レベルです',
+  'core.reason.badTrack': 'その専門はありません',
   'core.toast.evolveStar': '{tower} 進化 ★{stars}：{trait}',
   'core.toast.spawnerOpen': '新しい入口が開きました：{name}',
   'core.toast.bossIncoming': 'ボス襲来：{name}！',
