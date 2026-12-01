@@ -10,9 +10,9 @@ export const SPEC = {
   /** 每条线最高级 */
   max: 3,
   /** 价格 = 传奇升级费用 × mul[下一级 - 1] ×（神话能力线 abilityMul）×（1 + escal × 已点总级数）×（1 - 经验折扣） */
-  mul: [0.45, 0.65, 0.95],
-  abilityMul: 1.25,
-  escal: 0.06,
+  mul: [0.35, 0.5, 0.7],
+  abilityMul: 1.2,
+  escal: 0.04,
   /** 经验折扣：Lv10 后的经验攒到 xpBase + xpStep × 已点总级数 时，下一次专精便宜 maxDiscount；买完扣掉这么多经验 */
   xpBase: 300,
   xpStep: 100,
