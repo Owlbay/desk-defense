@@ -4497,28 +4497,7 @@ textarea.input.code {
   color: var(--ink-muted);
 }
 
-/* —— 信息面板：进化 —— */
-.evo-stars {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.evo-star {
-  width: 15px;
-  height: 15px;
-  background: var(--bg-2);
-  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-}
-
-.evo-star.on {
-  background: var(--gold);
-  animation: pop-in 0.35s ease;
-}
-
-.evo-star.mythic.on {
-  background: linear-gradient(135deg, var(--cyan), var(--gold-l), var(--magenta));
-}
-
+/* —— 信息面板：传奇 / 神话 —— */
 .xp-bar.evo .xp-fill {
   background: linear-gradient(90deg, var(--gold), var(--gold-l));
 }
@@ -4555,95 +4534,209 @@ textarea.input.code {
   box-shadow: inset 0 -2px 0 var(--magenta);
 }
 
-.btn.upgrade.evolve {
-  background: linear-gradient(120deg, var(--tint-yellow), var(--tint-yellow-2));
-}
-
-.btn.upgrade.mythic-up {
-  background: linear-gradient(120deg, var(--tint-green-2), var(--tint-yellow) 50%, var(--tint-pink));
-}
-
-.btn.upgrade.evolve.poor {
-  filter: grayscale(0.5);
-}
-
 .evo-traits .trait-lv {
   background: var(--gold-l);
 }
 
-.ability-card {
+/* —— 信息面板：传奇专精（三条线一排；神话能力自动释放，只显示冷却） —— */
+.spec-box {
+  min-width: 0;
+}
+
+.spec-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px;
-  border: var(--bw) solid var(--border);
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1.5px dashed var(--gold-d);
   border-radius: 12px;
   background: linear-gradient(120deg, var(--tint-cream), var(--tint-yellow));
+  font-size: 11px;
+  line-height: 1.2;
 }
 
-.ability-card.aiming {
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 4px var(--red);
-}
-
-.ability-ico {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: var(--bw) solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.ability-ico .ico {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.ability-card:not(.ready) .ability-ico .ico {
-  filter: grayscale(0.7);
-}
-
-.ability-main {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.ability-name {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.ability-name b {
+.spec-head b {
   font-size: 14px;
   font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.ability-desc {
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--ink-muted);
-}
-
-.ability-cast {
-  flex: none;
-  display: inline-flex;
+.spec-sub {
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-width: 0;
+}
+
+.spec-pts {
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spec-disc {
+  display: none;
+  padding: 0 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--gold-l);
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.spec-disc.show {
+  display: inline-block;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 
-.ability-card.ready .ability-cast {
-  background: var(--gold-l);
+.spec-btn {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+}
+
+.spec-btn.on {
+  border-color: var(--gold-d);
+}
+
+.spec-btn.k-ability.on {
+  background: linear-gradient(120deg, var(--surface), var(--tint-pink));
+}
+
+.spec-btn:disabled {
+  cursor: default;
+}
+
+.spec-btn.poor {
+  opacity: 0.55;
+}
+
+.spec-btn.maxed {
+  background: var(--surface-2);
+}
+
+.spec-name {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.spec-name-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spec-btn .spec-auto {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.spec-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.spec-pips {
+  flex: none;
+  gap: 2px;
+}
+
+.spec-pips .pip {
+  width: 7px;
+  height: 7px;
+}
+
+.spec-pips .pip.on {
+  background: var(--gold);
+}
+
+.k-ability .spec-pips .pip.on {
+  background: var(--magenta);
+}
+
+.spec-price {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gold-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.spec-btn.poor .spec-price {
+  color: var(--bad-text);
+}
+
+.spec-btn.maxed .spec-price {
+  color: var(--good-text);
+}
+
+/* 神话能力冷却：按钮底边一条细进度条（满 = 就绪，会自动释放） */
+.spec-cd {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--border-faint);
+}
+
+.spec-cd-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--magenta);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.spec-cd.ready .spec-cd-fill {
+  background: var(--good);
+}
+
+.spec-list .spec-auto {
+  margin-left: 4px;
+  padding: 0 6px;
+  font-size: 10px;
 }
 
 kbd.key-hint.inline {
@@ -4679,61 +4772,9 @@ kbd.key-hint.inline {
   background: var(--tint-tan-2);
 }
 
-/* —— 技能栏：塔能力 —— */
+/* —— 技能栏 —— */
 .skill-list {
   display: contents;
-}
-
-.ability-strip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 6px 3px 8px;
-  border: 1.5px dashed var(--gold-d);
-  border-radius: 14px;
-  background: rgba(245, 215, 110, 0.18);
-}
-
-.game[data-layout='portrait'] .ability-strip {
-  margin-left: auto;
-}
-
-.game[data-layout='landscape'] .ability-strip {
-  flex-basis: 100%;
-}
-
-.strip-title {
-  font-size: 11px;
-  font-weight: 900;
-  color: var(--gold-text);
-  writing-mode: vertical-rl;
-  letter-spacing: 0.1em;
-}
-
-.game[data-layout='landscape'] .strip-title {
-  writing-mode: horizontal-tb;
-}
-
-.ability-list {
-  display: flex;
-  gap: 6px;
-}
-
-.skill-btn.ability-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border-color: var(--gold-d);
-}
-
-.skill-btn.ability-btn.ready {
-  box-shadow:
-    0 3px 0 var(--shadow-color),
-    0 0 10px rgba(212, 168, 44, 0.6);
-}
-
-.skill-btn.ability-btn .cd-secs {
-  font-size: 14px;
 }
 
 /* —— 暂停菜单：事件记录 —— */
@@ -4809,6 +4850,7 @@ kbd.key-hint.inline {
   .t4.br-A .tier-badge,
   .t5 .tier-badge,
   .btn.upgrade .disc,
+  .spec-disc,
   .btn.sell.undo,
   .skill-lv,
   .axis-btn,
@@ -4819,7 +4861,6 @@ kbd.key-hint.inline {
   .coach,
   .coach-arrow,
   .evo-traits .trait-lv,
-  .ability-card.ready .ability-cast,
   .ai-model-chip.on,
   .stat-pop,
   .badge.today
@@ -4870,6 +4911,7 @@ html:where([data-theme='dark'])
     .t4.br-A .tier-badge,
     .t5 .tier-badge,
     .btn.upgrade .disc,
+    .spec-disc,
     .btn.sell.undo,
     .skill-lv,
     .axis-btn,
@@ -4880,7 +4922,6 @@ html:where([data-theme='dark'])
     .coach,
     .coach-arrow,
     .evo-traits .trait-lv,
-    .ability-card.ready .ability-cast,
     .ai-model-chip.on,
     .stat-pop,
     .badge.today
@@ -4904,6 +4945,7 @@ html:where([data-theme='dark'])
       .t4.br-A .tier-badge,
       .t5 .tier-badge,
       .btn.upgrade .disc,
+      .spec-disc,
       .btn.sell.undo,
       .skill-lv,
       .axis-btn,
@@ -4914,7 +4956,6 @@ html:where([data-theme='dark'])
       .coach,
       .coach-arrow,
       .evo-traits .trait-lv,
-      .ability-card.ready .ability-cast,
       .ai-model-chip.on,
       .stat-pop,
       .badge.today

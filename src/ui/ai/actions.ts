@@ -30,6 +30,7 @@ const POSITIONAL: Record<string, string[]> = {
   place_tower: ['tower', 'x', 'y'],
   upgrade_tower: ['uid'],
   evolve_tower: ['uid'],
+  specialize_tower: ['uid', 'track'],
   sell_tower: ['uid'],
   choose_branch: ['uid', 'branch'],
   set_target_mode: ['uid', 'mode'],
@@ -42,7 +43,7 @@ const POSITIONAL: Record<string, string[]> = {
   reroll_perks: [],
 };
 
-const NUMERIC = new Set(['x', 'y', 'uid', 'index', 'target_uid', 'angle']);
+const NUMERIC = new Set(['x', 'y', 'uid', 'index', 'target_uid', 'angle', 'track']);
 
 function coerce(key: string, raw: string): unknown {
   const v = raw.replace(/^["'`]|["'`]$/g, '').replace(/^#/, '');
@@ -163,6 +164,10 @@ export function describeCall(world: IWorld | null, name: string, input: unknown)
       return t('agent.actions.branch', { tower: towerRef(world, i.uid), branch: String(i.branch) });
     case 'evolve_tower':
       return t('agent.actions.evolve', { tower: towerRef(world, i.uid) });
+    case 'specialize_tower':
+      return i.track === 0 || i.track === 1 || i.track === 2
+        ? t('agent.actions.specialize', { tower: towerRef(world, i.uid), track: t(`ui.spec.track.${i.track}`) })
+        : t('agent.actions.evolve', { tower: towerRef(world, i.uid) });
     case 'sell_tower':
       return t('agent.actions.sell', { tower: towerRef(world, i.uid) });
     case 'set_target_mode':

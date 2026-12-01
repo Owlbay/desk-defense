@@ -81,7 +81,6 @@ export const faqTab: TabModule = {
             [keys('P'), s('pause')],
             [keys('U'), s('upgrade')],
             [keys('S'), s('sell')],
-            [keys('A'), s('ability')],
             [keys('Esc', s('key.rightClick')), s('esc')],
           ],
         ),

@@ -96,6 +96,7 @@ function texts(w: IWorld): string[] {
     out.push(info.name, info.tierName);
     for (const s of info.stats) out.push(s.label, s.value);
     for (const tr of [...info.traits, ...info.evoTraits]) out.push(tr.name, tr.desc);
+    for (const l of info.spec ?? []) out.push(l.name, l.desc);
     if (info.branches) out.push(info.branches.A.name, info.branches.A.desc, info.branches.B.name, info.branches.B.desc);
     if (info.ability) out.push(info.ability.name, info.ability.desc);
   }
@@ -111,7 +112,7 @@ function buildSample(): IWorld {
     { type: 'place', tower: 'swatter', cx: 3, cy: 2 },
   ];
   for (const c of cmds) expect(w.command(c).ok).toBe(true);
-  // 铅笔升到传奇 A 并进化满星（有能力 / ★ 特性文本）
+  // 铅笔升到传奇 A 并点几级专精（有能力 / 专精特性文本）
   const pencil = [...w.state.towers.values()].find((x) => x.id === 'pencil')!;
   for (let i = 0; i < 9; i++) w.command({ type: 'upgrade', uid: pencil.uid, branch: 'A' });
   for (let i = 0; i < 3; i++) w.command({ type: 'evolve', uid: pencil.uid } as Command);

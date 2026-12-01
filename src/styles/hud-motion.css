@@ -507,29 +507,7 @@
     transform: scale(1);
   }
 }
-/* 进化星：只有新点亮的那颗弹出来（神话时三颗依次） */
-.evo-star.on {
-  animation: none;
-}
-.evo-star.pop {
-  animation: hud-star var(--dur-l) var(--ease-spring) backwards;
-  animation-delay: calc(var(--i, 0) * 180ms + 80ms);
-}
-@keyframes hud-star {
-  0% {
-    transform: scale(0) rotate(-120deg);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.7) rotate(12deg);
-    opacity: 1;
-    filter: brightness(1.4);
-  }
-  100% {
-    transform: scale(1) rotate(0);
-  }
-}
-/* 进化 / 神话一刻：金色扫光 + 图标鼓一下 */
+/* 神话一刻（神话能力点到 1 级）：金色扫光 + 图标鼓一下 */
 .info-shimmer {
   position: absolute;
   inset: -2px;
@@ -603,24 +581,19 @@
 .btn.upgrade > .gi {
   transition: filter var(--dur-m) var(--ease-out);
 }
-/* 主动能力卡 */
-.ability-card.ready .ability-ico {
-  animation: hud-breathe 1.6s ease-in-out infinite;
-}
-.ability-card.ding .ability-ico {
+/* 传奇专精：神话能力冷却好了「叮」一下（自动释放，只是提示） */
+.spec-btn.ding {
   animation: hud-ding var(--dur-l) var(--ease-spring);
 }
-.ability-card.aiming .ability-ico {
-  animation: hud-aim 0.9s ease-in-out infinite;
+.spec-btn {
+  transition:
+    transform var(--dur-xs) var(--ease-out),
+    background-color var(--dur-m) var(--ease-out);
 }
-.ability-ico .ico {
-  transition: filter var(--dur-m) var(--ease-out);
+.spec-btn:not(:disabled):active {
+  transform: translateY(2px) scale(0.97);
 }
-.ability-card:not(.ready) .ability-ico .ico {
-  filter: grayscale(0.7);
-}
-
-/* ───────────── 4. 技能栏 / 塔能力 ───────────── */
+/* ───────────── 4. 技能栏 ───────────── */
 .skill-btn {
   transition: transform var(--dur-xs) var(--ease-out);
 }

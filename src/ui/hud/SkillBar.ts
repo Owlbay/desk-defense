@@ -1,26 +1,13 @@
-import type { SkillId, SkillState, TowerState, WorldState } from '../../core/types';
+import type { SkillId, SkillState, WorldState } from '../../core/types';
 import { ui } from '../../game/UiStore';
 import { t } from '../../i18n';
-import { abilityIcon, skillIcon } from '../assets';
+import { skillIcon } from '../assets';
 import { audio } from '../audio';
-import { SKILL_META, TOWER_META } from '../coreMeta';
+import { SKILL_META } from '../coreMeta';
 import { h, img, setText, toggle } from '../dom';
 import { G } from '../icons';
-import { castTowerAbility } from './abilities';
 import { fmtSec, type GameCtx, SKILL_KEYS } from './context';
 import { replay } from './motion';
-
-interface AbilityBtn {
-  uid: number;
-  el: HTMLButtonElement;
-  sweep: HTMLElement;
-  secs: HTMLElement;
-  charges: HTMLElement | null;
-  cdMax: number;
-  maxCharges: number | undefined;
-  lastPct: number;
-  wasReady: boolean | null;
-}
 
 /**
  * 充能显示：不超过 5 格时画成小圆点（充能 / 消耗时圆点弹一下），更多则退回「n/m」文字。
@@ -50,9 +37,6 @@ function setCharges(el: HTMLElement, n: number, max: number): void {
   }
 }
 
-/** 技能栏右侧「塔能力」区最多显示的神话塔数（文档 11 §1.4） */
-const MAX_TOWER_ABILITIES = 4;
-
 interface Btn {
   wrap: HTMLElement;
   el: HTMLButtonElement;
@@ -70,26 +54,14 @@ export class SkillBar {
   private order: SkillId[] = [];
   private sig = '';
   private list: HTMLElement;
-  private strip: HTMLElement;
-  private stripList: HTMLElement;
-  private abil: AbilityBtn[] = [];
-  private abilSig = '';
 
   constructor(private ctx: GameCtx) {
     this.list = h('div.skill-list');
-    this.stripList = h('div.ability-list');
-    this.stripTitle = h('span.strip-title');
-    this.strip = h('div.ability-strip', null, this.stripTitle, this.stripList);
-    this.strip.hidden = true;
-    this.el = h('div.skillbar', { attrs: { role: 'toolbar' } }, this.list, this.strip);
+    this.el = h('div.skillbar', { attrs: { role: 'toolbar' } }, this.list);
     this.labelStatic();
   }
 
-  private stripTitle: HTMLElement;
-
   private labelStatic(): void {
-    this.strip.setAttribute('aria-label', t('ui.skillbar.towerAbilities'));
-    this.stripTitle.textContent = t('ui.skillbar.towerAbilities');
     this.el.setAttribute('aria-label', t('ui.skillbar.skills'));
   }
 
@@ -97,7 +69,6 @@ export class SkillBar {
   relabel(): void {
     this.labelStatic();
     this.sig = '';
-    this.abilSig = '';
   }
 
   buttonFor(id: SkillId): HTMLElement | null {
@@ -161,7 +132,6 @@ export class SkillBar {
       build: null,
       relocateFrom: null,
       pending: null,
-      abilityAiming: null,
       selected: s.target === 'tower' || s.target === 'tower+cell' ? ui.state.selected : null,
     });
   }
@@ -187,69 +157,6 @@ export class SkillBar {
       if (s.ready && !b.wasReady) replay(b.el, 'ping', 650);
       b.wasReady = s.ready;
     }
-    this.updateAbilities(st);
-  }
-
-  // ───────────── 塔能力 ─────────────
-
-  private updateAbilities(st: WorldState): void {
-    const mythic: TowerState[] = [];
-    for (const t of st.towers.values()) if (t.stars === 3) mythic.push(t);
-    mythic.sort((a, b) => a.uid - b.uid);
-    const shown = mythic.slice(0, MAX_TOWER_ABILITIES);
-    const sig = shown.map((t) => t.uid).join(',');
-    if (sig !== this.abilSig) this.rebuildAbilities(shown, sig);
-    for (const b of this.abil) {
-      const t = st.towers.get(b.uid);
-      if (!t) continue;
-      const cd = Math.max(0, t.abilityCd ?? 0);
-      const charges = t.abilityCharges;
-      const charged = b.maxCharges !== undefined;
-      const ready = charged ? (charges ?? 0) > 0 : cd <= 0;
-      let pct = 0;
-      if (!ready && !charged && b.cdMax > 0) pct = Math.max(0, Math.min(1, cd / b.cdMax));
-      if (Math.abs(pct - b.lastPct) > 0.002) {
-        b.lastPct = pct;
-        b.sweep.style.setProperty('--cd', `${(pct * 360).toFixed(1)}deg`);
-      }
-      setText(b.secs, !ready && !charged && cd > 0 ? fmtSec(cd) : '');
-      if (b.charges) setCharges(b.charges, charges ?? 0, b.maxCharges ?? 0);
-      toggle(b.el, 'ready', ready);
-      toggle(b.el, 'cooling', !ready);
-      if (ready && b.wasReady === false) replay(b.el, 'ping', 650);
-      b.wasReady = ready;
-      toggle(b.el, 'aiming', ui.state.abilityAiming === b.uid);
-    }
-  }
-
-  private rebuildAbilities(towers: TowerState[], sig: string): void {
-    this.abil = [];
-    this.stripList.replaceChildren();
-    for (const tw of towers) {
-      const info = this.ctx.world.getTowerInfo(tw.uid);
-      const ab = info?.ability;
-      if (!info || !ab) continue;
-      const sweep = h('span.cd-sweep');
-      const secs = h('span.cd-secs');
-      const charges = ab.maxCharges !== undefined ? h('span.charges') : null;
-      const el = h<HTMLButtonElement>(
-        'button.skill-btn.ability-btn',
-        {
-          title: `${ab.name} · ${t('ui.build.nameRole', { name: TOWER_META[tw.id]?.name ?? tw.id, role: info.tierName })}\n${ab.desc}`,
-          attrs: { 'aria-label': ab.name },
-          onclick: () => castTowerAbility(this.ctx, tw.uid),
-        },
-        img(abilityIcon(tw.id, tw.branch), 'ico'),
-        sweep,
-        secs,
-        charges,
-      );
-      this.stripList.appendChild(el);
-      this.abil.push({ uid: tw.uid, el, sweep, secs, charges, cdMax: ab.cdMax, maxCharges: ab.maxCharges, lastPct: -1, wasReady: null });
-    }
-    // 能力信息还没就绪时下次重试
-    this.abilSig = this.abil.length === towers.length ? sig : '';
-    this.strip.hidden = this.abil.length === 0;
   }
 
   syncAiming(): void {

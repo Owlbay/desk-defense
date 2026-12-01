@@ -58,6 +58,14 @@ export function opWhat(op: Op): string {
         : t('agent.ops.branch', { branch: op.branch ?? '?', tower: towerRef(op) });
     }
     case 'evolve':
+      // 传奇专精（新）：哪条线、点到几级
+      if (op.track === 0 || op.track === 1 || op.track === 2) {
+        const track = t(`ui.spec.track.${op.track}`);
+        return op.level !== undefined
+          ? t('agent.ops.specLevel', { tower: towerRef(op), track, n: op.level })
+          : t('agent.ops.spec', { tower: towerRef(op), track });
+      }
+      // 旧记录（★1～★3）
       if (op.stars === undefined) return t('agent.ops.evolve', { tower: towerRef(op) });
       return op.mythic
         ? t('agent.ops.evolveMythic', { tower: towerRef(op), stars: op.stars })

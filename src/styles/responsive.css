@@ -505,33 +505,11 @@ body {
   border-radius: 12px;
 }
 
-.game[data-layout='landscape'][data-compact] .skill-btn.ability-btn {
-  width: 44px;
-  height: 44px;
-}
-
 .game[data-layout='landscape'][data-compact] .axis-btn {
   top: -8px;
   right: -5px;
   width: 26px;
   height: 26px;
-}
-
-.game[data-layout='landscape'][data-compact] .ability-strip {
-  flex: none;
-  flex-direction: column;
-  flex-basis: auto;
-  padding: 4px 3px;
-  gap: 4px;
-}
-
-.game[data-layout='landscape'][data-compact] .ability-list {
-  flex-direction: column;
-}
-
-.game[data-layout='landscape'][data-compact] .strip-title {
-  font-size: 10px;
-  letter-spacing: 0;
 }
 
 /* —— 操作行：波次预览 + 开波 + 倍速，固定在右下 —— */

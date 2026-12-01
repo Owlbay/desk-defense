@@ -338,7 +338,7 @@ export function mountAiHud(ctx: AiAttachCtx, launch: AiLaunch): AiHudHandle {
     game.classList.toggle('ai-driving', drv);
     // AI 操作中：棋盘只能点选查看（信息面板照常显示，按钮禁用）
     if (ui.state.inspectOnly !== drv)
-      ui.set(drv ? { inspectOnly: true, build: null, aiming: null, abilityAiming: null, pending: null } : { inspectOnly: false });
+      ui.set(drv ? { inspectOnly: true, build: null, aiming: null, pending: null } : { inspectOnly: false });
     if (k !== shownChip) {
       shownChip = k;
       root.dataset.status = k;
