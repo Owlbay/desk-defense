@@ -21,7 +21,6 @@ import { InfoPanel } from './InfoPanel';
 import { MazeGuide } from './MazeGuide';
 import { branchModal, gameOverView, loadingOverlay, pauseMenu, PerkModal } from './Modals';
 import { replay } from './motion';
-import { SkillBar } from './SkillBar';
 import { TopBar } from './TopBar';
 import { Tutorial } from './Tutorial';
 import { WavePanel } from './WavePanel';
@@ -150,7 +149,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   const buildBar = new BuildBar(ctx);
   const info = new InfoPanel(ctx);
   info.onBuild = (id) => buildBar.pick(id);
-  const skillBar = new SkillBar(ctx);
   const wavePanel = new WavePanel(ctx);
   /** 「传奇在望」等需要选塔的增益：等待玩家点塔 */
   let perkPending: string | null = null;
@@ -162,7 +160,7 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
         return;
       }
       perkPending = card.id;
-      ui.set({ build: null, aiming: null, relocateFrom: null, selected: null, pending: null });
+      ui.set({ build: null, selected: null, pending: null });
       perkHint.hidden = false;
       dirty = true;
     },
@@ -173,9 +171,8 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   topBar.el.classList.add('g-top');
   buildBar.el.classList.add('g-build');
   info.el.classList.add('g-info');
-  skillBar.el.classList.add('g-skills');
   wavePanel.el.classList.add('g-wave');
-  const side = h('div.side', null, topBar.el, buildBar.el, info.el, skillBar.el, wavePanel.el);
+  const side = h('div.side', null, topBar.el, buildBar.el, info.el, wavePanel.el);
   // 金币飞入顶栏的特效层（不接收输入）
   const goldFx = new GoldFx(
     boardHost,
@@ -261,8 +258,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       start: () => wavePanel.startBtn,
       info: () => (ui.state.selected !== null ? info.el : null),
       board: () => boardWrap,
-      skill: (id) => skillBar.buttonFor(id),
-      skills: () => skillBar.el,
       events: () => overlay.eventsEl() ?? wavePanel.el,
       ai: () => aiMenu?.btn ?? null,
     },
@@ -508,7 +503,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   cleanups.push(
     ui.subscribe(() => {
       buildBar.syncSelected();
-      skillBar.syncAiming();
       perkHint.hidden = !ui.state.perkTargeting && perkPending === null;
       if (perkPending !== null && ui.state.selected !== null && !branchEl) pickPerkTower(perkPending, ui.state.selected);
       dirty = true;
@@ -640,7 +634,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   const BUILD_KEY_INDEX: Record<string, number> = Object.fromEntries(BUILD_KEYS.map((k, i) => [k, i]));
   /** 按物理键兜底（不同键盘布局 / 小键盘 / Shift+= 输入 '+'） */
   const BUILD_CODE_INDEX: Record<string, number> = { Minus: 10, NumpadSubtract: 10, Equal: 11, NumpadAdd: 11 };
-  const SKILL_KEY_INDEX: Record<string, number> = { q: 0, w: 1, e: 2, r: 3 };
   const SWAP_CODE_INDEX: Record<string, number> = {
     ...Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d, i) => [`Digit${d}`, i])),
     Minus: 10,
@@ -683,11 +676,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       buildBar.pickIndex(buildIdx);
       return;
     }
-    if (k in SKILL_KEY_INDEX) {
-      e.preventDefault();
-      skillBar.pickIndex(SKILL_KEY_INDEX[k]);
-      return;
-    }
     switch (k) {
       case ' ':
         e.preventDefault();
@@ -722,9 +710,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       case 'b':
         if (ui.state.selected !== null) info.placeAgain();
         break;
-      case 't':
-        skillBar.toggleAxis();
-        break;
       case 'i':
         if (e.repeat) break;
         e.preventDefault();
@@ -752,7 +737,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   const tick = () => {
     const st = world.state;
     topBar.update(st);
-    skillBar.update(st);
     overlay.update(st);
     perkModal.update(st);
     info.tickFast(st);
@@ -845,7 +829,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
     topBar.relabel();
     aiMenu?.relabel();
     buildBar.relabel();
-    skillBar.relabel();
     overlay.relabel();
     perkHintText.textContent = t('ui.game.perkPickTower');
     perkSwapBtn.textContent = t('ui.game.perkSwap');

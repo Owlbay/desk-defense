@@ -2,27 +2,14 @@
  * ui 使用的 core 元数据（文档 08「入口函数」）。集中在这里引用，便于对接。
  */
 import * as core from '../core';
-import type { MapId, Obstacle, RandomEventId, SkillId, SpawnerState, TalentId } from '../core/types';
+import type { MapId, Obstacle, RandomEventId, SpawnerState, TalentId } from '../core/types';
 import { t } from '../i18n';
 
-export { TOWER_META, SKILL_META, TALENT_META, DIFFICULTY_PRESETS, resolveParams, MAP_META, ENEMY_META, AFFIX_META } from '../core';
+export { TOWER_META, TALENT_META, DIFFICULTY_PRESETS, resolveParams, MAP_META, ENEMY_META, AFFIX_META } from '../core';
 
 export { TOWER_IDS, RANDOM_EVENT_IDS } from '../core/types';
 
-export const SKILL_ORDER: SkillId[] = [
-  'eraser_strike',
-  'bell',
-  'whiteout_zone',
-  'caffeine',
-  'ruler_sweep',
-  'scholarship',
-  'relocate',
-  'inspiration',
-  'magnifier',
-  'seal_tape',
-];
-
-export const TALENT_ORDER: TalentId[] = ['wallet', 'bandaid', 'alarm', 'study', 'secondhand', 'bigbag', 'luckydraw', 'collector'];
+export const TALENT_ORDER: TalentId[] = ['wallet', 'bandaid', 'study', 'secondhand', 'luckydraw', 'collector'];
 
 // ───────────── 文档 09 / 11 的新导出（core 尚未落地时优雅降级） ─────────────
 

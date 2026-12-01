@@ -210,7 +210,7 @@ interface RunRow {
 function runOne(policyId: string, mode: ModeId, map: MapId, seed: string, maxWave: number): RunRow {
   const policy = policyFor(policyId);
   const params = BOTS.medium({ mode, map });
-  const w = createWorld({ mode, map, difficulty: 'normal', seed, skills: params.skills, pure: true });
+  const w = createWorld({ mode, map, difficulty: 'normal', seed });
   const bot = new StrategyBot(w, params);
   const s = w.state;
   const row: RunRow = {

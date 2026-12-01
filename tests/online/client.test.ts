@@ -36,7 +36,6 @@ import { playRun } from './helpers';
 
 const ORIGIN = 'http://localhost:8788';
 const NOW = Date.parse('2026-11-20T04:00:00Z');
-const SKILLS = ['eraser_strike', 'bell', 'whiteout_zone'] as const;
 
 let kv: KV;
 let deps: Deps;
@@ -68,7 +67,7 @@ beforeEach(async () => {
   configureOnline({ fetch: routedFetch, storage: kv, now: () => NOW });
 });
 
-const run = playRun({ mode: 'endless', map: 'ch1', difficulty: 'hard', seed: 'client-1', skills: [...SKILLS], autoWave: true });
+const run = playRun({ mode: 'endless', map: 'ch1', difficulty: 'hard', seed: 'client-1', autoWave: true });
 
 describe('设备 id / 昵称', () => {
   it('设备 id 持久化，坏数据会重建', () => {

@@ -96,7 +96,6 @@ describe('摆迷宫教学 × 迷宫规划器（第一章）', () => {
     map: 'ch1',
     difficulty: 'normal',
     seed: 'maze-lesson',
-    skills: ['eraser_strike', 'bell', 'whiteout_zone'],
     fixedLayout: true,
   };
 

@@ -162,10 +162,6 @@ export function mountAiSetup(app: App, body: HTMLElement): () => void {
     clearTimeout(seedTimer);
     seedTimer = window.setTimeout(() => layout.refresh(), 250);
   });
-  const pureSw = switchRow(t('agent.setup.pure'), t('agent.setup.pureHint'), st.run.pure, (v) => {
-    st.run.pure = v;
-    persist();
-  });
   const autoSw = switchRow(t('agent.setup.autoWave'), t('agent.setup.autoWaveHint'), st.run.autoWave, (v) => {
     st.run.autoWave = v;
     persist();
@@ -253,7 +249,6 @@ export function mountAiSetup(app: App, body: HTMLElement): () => void {
       abyssBox.appendChild(field(t('agent.setup.abyssLevel'), sel));
     }
     layout.el.hidden = st.run.mode !== 'endless';
-    pureSw.el.hidden = st.run.mode !== 'endless';
     setText(runNote, st.run.mode === 'endless' ? t('agent.setup.runNote.endless') : t('agent.setup.runNote.campaign'));
     paintSummary();
   };
@@ -331,7 +326,7 @@ export function mountAiSetup(app: App, body: HTMLElement): () => void {
             map: st.run.map,
             difficulty: st.run.difficulty,
             abyssLevel: st.run.abyss,
-            ...(endless ? { seed: runSeed(), pure: st.run.pure } : {}),
+            ...(endless ? { seed: runSeed() } : {}),
             autoWave: autoSw.input.checked,
           }),
         });
@@ -351,7 +346,6 @@ export function mountAiSetup(app: App, body: HTMLElement): () => void {
     field(t('agent.setup.field.difficulty'), diffBox),
     abyssBox,
     h('label.field', null, h('span', null, t('agent.setup.seed')), seedInput),
-    pureSw.el,
     autoSw.el,
     runNote,
   );

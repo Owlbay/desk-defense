@@ -6,7 +6,7 @@
 import { ACT_TO_LEGACY, AGENT_TOOLS, toCommand, type ToolCallRecord, validateToolInput } from '../../agent';
 import type { AttackGroup, Command, CommandResult, IWorld } from '../../core/types';
 import { t } from '../../i18n';
-import { AFFIX_META, ENEMY_META, SKILL_META, TOWER_META } from '../coreMeta';
+import { AFFIX_META, ENEMY_META, TOWER_META } from '../coreMeta';
 
 /** 进攻方编排的短描述（当前语言）：「纸团×8、飞机×4[护盾]」 */
 function planText(groups: readonly AttackGroup[]): string {
@@ -56,28 +56,6 @@ function coerce(key: string, raw: string): unknown {
   return v;
 }
 
-function castSkillArgs(tokens: string[]): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (!tokens.length) return out;
-  out.skill = coerce('skill', tokens[0]);
-  const rest = tokens.slice(1);
-  if (!rest.length) return out;
-  const nums = rest.map((t) => Number(t.replace(/^#/, '')));
-  if (/^(row|col)$/i.test(rest[0]) && rest[1] !== undefined) {
-    out.axis = rest[0].toLowerCase();
-    out.index = Number(rest[1]);
-  } else if (/^drop-/i.test(rest[0])) out.spawner = rest[0];
-  else if (rest.length >= 3 && nums.slice(0, 3).every(Number.isFinite)) {
-    out.uid = nums[0];
-    out.x = nums[1];
-    out.y = nums[2];
-  } else if (rest.length === 2 && nums.every(Number.isFinite)) {
-    out.x = nums[0];
-    out.y = nums[1];
-  } else if (rest.length === 1 && Number.isFinite(nums[0])) out.uid = nums[0];
-  return out;
-}
-
 /** 解析一条动作；认不出或不合 Schema 时返回 null */
 export function parseAction(raw: string): ParsedAction | null {
   if (typeof raw !== 'string') return null;
@@ -111,11 +89,8 @@ export function parseAction(raw: string): ParsedAction | null {
     while ((kv = re.exec(s))) input[kv[1]] = coerce(kv[1], kv[2]);
   } else {
     const tokens = s.split(/[\s,@]+/).filter(Boolean);
-    if (name === 'cast_skill') input = castSkillArgs(tokens);
-    else {
-      const keys = POSITIONAL[name] ?? [];
-      tokens.slice(0, keys.length).forEach((t, i) => (input[keys[i]] = coerce(keys[i], t)));
-    }
+    const keys = POSITIONAL[name] ?? [];
+    tokens.slice(0, keys.length).forEach((t, i) => (input[keys[i]] = coerce(keys[i], t)));
   }
   if (typeof input.branch === 'string') input.branch = input.branch.toUpperCase();
   if (validateToolInput(name, input).length) return null;
@@ -139,10 +114,8 @@ export function applyAction(world: IWorld, send: (c: Command) => CommandResult, 
 
 const towerName = (id: unknown): string =>
   typeof id === 'string' ? (TOWER_META[id as keyof typeof TOWER_META]?.name ?? id) : t('agent.actions.tower');
-const skillName = (id: unknown): string =>
-  typeof id === 'string' ? (SKILL_META[id as keyof typeof SKILL_META]?.name ?? id) : t('agent.actions.skill');
 const TARGET_MODES = new Set(['first', 'last', 'strong', 'weak', 'close', 'air']);
-const CRATE_OPTIONS = new Set(['gold', 'lives', 'cooldown', 'xp', 'caffeine', 'charge']);
+const CRATE_OPTIONS = new Set(['gold', 'lives', 'xp', 'caffeine']);
 const targetName = (m: string): string => (TARGET_MODES.has(m) ? t(`agent.actions.target.${m}`) : m);
 const crateName = (o: string): string => (CRATE_OPTIONS.has(o) ? t(`agent.actions.crate.${o}`) : o);
 
@@ -172,8 +145,6 @@ export function describeCall(world: IWorld | null, name: string, input: unknown)
       return t('agent.actions.sell', { tower: towerRef(world, i.uid) });
     case 'set_target_mode':
       return t('agent.actions.targetMode', { tower: towerRef(world, i.uid), mode: targetName(String(i.mode)) });
-    case 'cast_skill':
-      return t('agent.actions.cast', { skill: skillName(i.skill), at });
     case 'tower_ability':
       return t('agent.actions.ability', { tower: towerRef(world, i.uid), at });
     case 'choose_perk':

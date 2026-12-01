@@ -21,8 +21,8 @@
 
 | 目录 | 内容 | 约束 |
 |---|---|---|
-| `src/core/` | 纯游戏逻辑：世界状态、寻路、战斗、波次、技能 | 不碰 DOM / Phaser / 浏览器 API；**必须确定性**（见下） |
-| `src/config/` | 数值配置：塔、敌人、技能、增益、天赋、难度、地图、战役 | 同 core：纯数据、确定性 |
+| `src/core/` | 纯游戏逻辑：世界状态、寻路、战斗、波次、增益 | 不碰 DOM / Phaser / 浏览器 API；**必须确定性**（见下） |
+| `src/config/` | 数值配置：塔、敌人、增益、天赋、难度、地图、战役 | 同 core：纯数据、确定性 |
 | `src/render/` | Phaser 棋盘渲染、特效、棋盘指针输入 | 只读 `world.state`，通过 `Session` / 指令影响游戏 |
 | `src/ui/` | HTML 界面：菜单、HUD、面板、图鉴、AI 面板 | 文字一律走 `t('…')` |
 | `src/agent/` | AI 参战：观测、规划、工具、模型提供方 | 只经 `import()` 动态加载，不进主包（见 `vite.config.ts`） |
@@ -83,7 +83,7 @@
 
 ## 美术流程
 
-- SVG 源文件放在 `art/`（`towers/`、`enemies/`、`affixes/`、`skills/`、`abilities/`、`events/`），命名规范见 [06 美术与建模](docs/06-美术与建模.md)。
+- SVG 源文件放在 `art/`（`towers/`、`enemies/`、`affixes/`、`abilities/`、`events/`），命名规范见 [06 美术与建模](docs/06-美术与建模.md)。
 - 运行时由 `src/render/assets.ts` 自动拆图层、生成纹理，无需额外构建。
 - 增删 SVG 后运行 `npm run gallery` 重新生成预览页 `art/gallery.html`（生成文件，不要手改）。
 - 分享图 `public/og.png` 由 `node scripts/gen-og.mjs` 从 `scripts/og/og.svg` 生成。

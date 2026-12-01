@@ -12,8 +12,6 @@ export default {
   'agent.demo.wall': 'Maze: a wall at ({x},{y}) on the route lengthens it by {gain} cells → place wall.',
   'agent.demo.build': 'Build: {tower} is next; the free cell covering the most route is ({x},{y}).',
   'agent.demo.upgrade': 'Upgrade: enough towers or plenty of gold ({gold}); upgrading the lowest-level #{uid} (Lv{level}, {cost} gold).',
-  'agent.demo.skill': 'Skills: {near} enemies within 4 cells of the exit.',
-  'agent.demo.skillBoss': 'Skills: {near} enemies within 4 cells of the exit; a boss is on the board.',
   'agent.demo.startWave': 'Manual wave mode and in the build phase → start the next wave.',
   'agent.demo.idle': 'Nothing worth doing; holding.',
   'agent.demo.intent': 'Triggered by: {reasons}; {gold} gold → {actions}',

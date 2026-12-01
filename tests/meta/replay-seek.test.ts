@@ -24,7 +24,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'replay-seek',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
 };
 
 /** 真跑一局：每个布防阶段试着造 / 升几座塔，拾取掉落、选补给、选增益，直到失败或 maxTicks */

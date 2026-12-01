@@ -74,8 +74,7 @@ export class TopBar {
     this.pauseBtn.setAttribute('aria-label', pause);
     const o = this.ctx.opts;
     const diff = o.mode === 'custom' ? t('ui.topbar.custom') : diffLabel(o.difficulty, o.abyssLevel ?? 1);
-    this.diffChip.title = o.pure ? t('ui.topbar.pureMode') : '';
-    this.diffChip.textContent = o.pure ? t('ui.topbar.diffPure', { diff }) : diff;
+    this.diffChip.textContent = diff;
   }
 
   /** 金币飞入动画的落点（金币图标） */

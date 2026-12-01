@@ -12,8 +12,6 @@ export default {
   'agent.demo.wall': '迷路：ルート上の ({x},{y}) に壁を置くとルートが {gain} マス伸びる → 壁を設置。',
   'agent.demo.build': '建設：次は {tower}、ルートを最も多くカバーする空きマスは ({x},{y})。',
   'agent.demo.upgrade': '強化：タワー数が十分かゴールドに余裕あり（{gold}）、最低レベルの #{uid}（Lv{level}、{cost} ゴールド）を強化。',
-  'agent.demo.skill': 'スキル：出口から 4 マス以内の敵 {near} 体。',
-  'agent.demo.skillBoss': 'スキル：出口から 4 マス以内の敵 {near} 体、ボスが出現中。',
   'agent.demo.startWave': '手動ウェーブ開始モードで建設フェーズ → 次のウェーブを開始。',
   'agent.demo.idle': 'やるべき行動なし、現状維持。',
   'agent.demo.intent': '判断理由：{reasons}／ゴールド {gold} → {actions}',

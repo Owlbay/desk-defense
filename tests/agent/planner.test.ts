@@ -38,7 +38,6 @@ const opts = (seed: string, map: MapId = 'ch1', difficulty: RunOptions['difficul
   map,
   difficulty,
   seed,
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 });
 

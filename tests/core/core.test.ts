@@ -14,6 +14,7 @@ import {
   resolveParams,
   type RunOptions,
   stateHash,
+  TOWER_IDS,
   xpForLevel,
 } from '../../src/core';
 import { computeDist, nextCell } from '../../src/core/flowfield';
@@ -24,7 +25,6 @@ const base = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'test-seed',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   fixedLayout: true,
   ...o,
 });
@@ -180,7 +180,7 @@ describe('determinism', () => {
       [0, { type: 'place', tower: 'pencil', cx: 7, cy: 2 }],
       [1, { type: 'place', tower: 'glue', cx: 4, cy: 5 }],
       [2, { type: 'startWave' }],
-      [400, { type: 'cast', skill: 'eraser_strike', x: 6, y: 4 }],
+      [400, { type: 'place', tower: 'pencil', cx: 1, cy: 2 }],
       [900, { type: 'startWave' }],
     ];
     for (let tick = 0; tick < 3000; tick++) {
@@ -239,12 +239,12 @@ describe('determinism', () => {
 describe('difficulty params', () => {
   it('abyss I equals the base row and abyss X applies increments and limits', () => {
     const a1 = abyssParams(1);
-    expect(a1.hpMul).toBe(1.2);
+    expect(a1.hpMul).toBe(1.1);
     expect(a1.lives).toBe(10);
     const a10 = resolveParams(base({ difficulty: 'abyss', abyssLevel: 10 }));
-    expect(a10.hpMul).toBeCloseTo(2.1, 6);
+    expect(a10.hpMul).toBeCloseTo(2.0, 6);
     expect(a10.hpLinear).toBeCloseTo(0.29, 6);
-    expect(a10.hpExp).toBeCloseTo(1.057, 6);
+    expect(a10.hpExp).toBeCloseTo(1.052, 6);
     expect(a10.lives).toBe(6);
     expect(a10.armorStep).toBe(4);
     expect(a10.speedMul).toBeCloseTo(1.24, 6);
@@ -274,38 +274,16 @@ describe('difficulty params', () => {
 });
 
 describe('campaign', () => {
-  it('unlocks towers by chapter-wave code', () => {
+  it('has every tower available from wave 0', () => {
     const w = createWorld(base({ mode: 'campaign', map: 'ch2' }));
     expect(w.state.totalWaves).toBe(20);
-    expect(w.state.unlockedTowers).toContain('lamp');
-    expect(w.state.unlockedTowers).toContain('compass');
-    expect(w.state.unlockedTowers).not.toContain('eraser');
-    expect(w.state.unlockedTowers).not.toContain('pen');
-    expect(w.canPlace('eraser', 0, 5).reason).toBe('尚未解锁');
+    expect(w.state.wave).toBe(0);
+    expect([...w.state.unlockedTowers].sort()).toEqual([...TOWER_IDS].sort());
+    expect(w.canPlace('eraser', 0, 5).reason).not.toBe('尚未解锁');
   });
 });
 
-describe('skills & perks', () => {
-  it('relocate keeps level / xp and consumes a charge', () => {
-    const w = createWorld(rich({ skills: ['relocate', 'inspiration', 'scholarship'] }));
-    w.command({ type: 'place', tower: 'pencil', cx: 0, cy: 5 });
-    const uid = [...w.state.towers.keys()][0];
-    w.command({ type: 'upgrade', uid });
-    w.command({ type: 'upgrade', uid });
-    expect(w.command({ type: 'cast', skill: 'inspiration', uid }).ok).toBe(true);
-    const xp = w.state.towers.get(uid)!.xp;
-    expect(xp).toBeGreaterThan(0);
-    expect(w.command({ type: 'cast', skill: 'relocate', uid, cx: 3, cy: 9 }).ok).toBe(true);
-    const t = w.state.towers.get(uid)!;
-    expect([t.cx, t.cy, t.level, t.xp]).toEqual([3, 9, 3, xp]);
-    expect(w.state.grid.towerAt[5 * 12 + 0]).toBe(0);
-    expect(w.state.skills.find((s) => s.id === 'relocate')!.charges).toBe(1);
-    const g = w.state.gold;
-    expect(w.command({ type: 'cast', skill: 'scholarship' }).ok).toBe(true);
-    expect(w.state.gold).toBe(g + 35);
-    expect(w.command({ type: 'cast', skill: 'scholarship' }).reason).toBe('技能冷却中');
-  });
-
+describe('perks', () => {
   it('offers perks after wave 10 in endless and applies them', () => {
     // 手动开波：自动波次会让第 11 波在第 10 波结束前开始
     const w = createWorld(base({ mode: 'custom', custom: { lives: 100000 }, seed: 'perk', autoWave: false }));

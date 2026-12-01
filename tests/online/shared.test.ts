@@ -36,12 +36,11 @@ import {
 } from '../../src/shared/leaderboard';
 import { playRun } from './helpers';
 
-const SKILLS: RunOptions['skills'] = ['eraser_strike', 'bell', 'whiteout_zone'];
 const DEVICE = '0b6f6a4e-3c1d-4a8e-9f00-1234567890ab';
 const NOW = Date.parse('2026-11-20T04:00:00Z'); // 北京时间 12:00
 
 function baseOpts(extra: Partial<RunOptions> = {}): RunOptions {
-  return { mode: 'endless', map: 'ch1', difficulty: 'normal', seed: 'abc123', skills: SKILLS, autoWave: true, ...extra };
+  return { mode: 'endless', map: 'ch1', difficulty: 'normal', seed: 'abc123', autoWave: true, ...extra };
 }
 
 function bodyFor(opts: RunOptions, result: ClaimedResult, extra: Partial<SubmitBody> = {}): SubmitBody {
@@ -253,7 +252,7 @@ describe('提交校验', () => {
     ['得分被改', (b: SubmitBody) => ({ ...b, result: { ...b.result, score: b.result.score + 5000 } }), '不符'],
     ['时长过短', (b: SubmitBody) => ({ ...b, result: { ...b.result, wave: 50, score: 99999, ticks: 600 } }), ''],
     ['未知字段', (b: SubmitBody) => ({ ...b, opts: { ...b.opts, cheat: 1 } as RunOptions }), '未知'],
-    ['技能重复', (b: SubmitBody) => ({ ...b, opts: { ...b.opts, skills: ['bell', 'bell'] } }), '技能'],
+    ['旧技能字段', (b: SubmitBody) => ({ ...b, opts: { ...b.opts, skills: ['bell'] } as RunOptions }), '未知'],
     ['设备 id', (b: SubmitBody) => ({ ...b, deviceId: 'abc' }), '设备'],
     [
       '每日种子用于普通榜',
@@ -269,7 +268,7 @@ describe('提交校验', () => {
 
   it('每日挑战规则', () => {
     const info = dailyInfo('2026-11-20');
-    const opts = dailyRunOptions(info, SKILLS);
+    const opts = dailyRunOptions(info);
     const d = playRun(opts);
     const body: SubmitBody = { ...bodyFor(d.opts, d.result), board: info.board, log: d.log };
     expect(checkSubmission(body, { now: NOW }).ok).toBe(true);
@@ -279,8 +278,8 @@ describe('提交校验', () => {
     expect(checkSubmission({ ...body, opts: { ...body.opts, pure: false } }, { now: NOW }).ok).toBe(false);
     // 换种子
     expect(checkSubmission({ ...body, seed: 'zzz', opts: { ...body.opts, seed: 'zzz' } }, { now: NOW }).ok).toBe(false);
-    // 技能升级
-    expect(checkSubmission({ ...body, opts: { ...body.opts, skillLevels: { bell: 3 } } }, { now: NOW }).ok).toBe(false);
+    // 旧的技能等级字段已不被接受
+    expect(checkSubmission({ ...body, opts: { ...body.opts, skillLevels: { bell: 3 } } as RunOptions }, { now: NOW }).ok).toBe(false);
   });
 
   it('战役：通关按剩余生命评星；失败记 0 星；榜键与章节一致', () => {

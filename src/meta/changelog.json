@@ -1,5 +1,43 @@
 [
   {
+    "version": "0.3.11",
+    "date": "2026-12-01",
+    "notes": {
+      "zh-CN": [
+        "移除主动技能：去掉技能页、技能栏、技能升级，以及只跟技能有关的天赋（闹钟提醒、大书包）、增益（快速复习、二次元口袋）和补给选项（提神饮料、搬家券）",
+        "老存档自动退还：升过的技能退还墨水（Lv2 100、Lv3 共 350），闹钟提醒、大书包按星星价退还星星",
+        "移除纯净模式：无尽和 AI 参战不再有纯净开关，本地的纯净成绩并入同难度排行榜；每日挑战仍然不带天赋",
+        "所有塔开局即可建造，战役不再按波次解锁新塔",
+        "平衡：少了技能的火力，敌人后期生命成长略微放缓（普通、困难、噩梦、魔境都下调了一点），战役第三章困难的敌人生命 −8%",
+        "图鉴的「技能 / 增益 / 天赋」改为「增益 / 天赋」"
+      ],
+      "zh-TW": [
+        "移除主動技能：去掉技能頁、技能列、技能升級，以及只跟技能有關的天賦（鬧鐘提醒、大書包）、增益（快速複習、二次元口袋）和補給選項（提神飲料、搬家券）",
+        "舊存檔自動退還：升過的技能退還墨水（Lv2 100、Lv3 共 350），鬧鐘提醒、大書包按星星價退還星星",
+        "移除純淨模式：無盡和 AI 參戰不再有純淨開關，本機的純淨成績併入同難度排行榜；每日挑戰仍然不帶天賦",
+        "所有塔開局即可建造，戰役不再按波次解鎖新塔",
+        "平衡：少了技能的火力，敵人後期生命成長略微放緩（普通、困難、噩夢、魔境都下調了一點），戰役第三章困難的敵人生命 −8%",
+        "圖鑑的「技能 / 增益 / 天賦」改為「增益 / 天賦」"
+      ],
+      "en": [
+        "Active skills are gone: no more skills page, skill bar or skill upgrades, along with the skill-only talents (Reminder Alarm, Big Backpack), perks (Quick Review, Magic Pocket) and supply-crate options (Energy Drink, Moving Voucher)",
+        "Old saves are refunded automatically: upgraded skills return their ink (100 for Lv2, 350 total for Lv3), and Reminder Alarm and Big Backpack return their star price",
+        "Pure mode is gone: Endless and AI Play no longer have a Pure switch, and local Pure scores join the normal board for that difficulty. The Daily Challenge is still played without talents",
+        "Every tower can be built from the start; Campaign no longer unlocks towers wave by wave",
+        "Balance: to make up for the lost skill firepower, enemy HP grows a little slower in later waves (Normal, Hard, Nightmare and Abyss), and Campaign Chapter 3 on Hard has 8% less enemy HP",
+        "The guide tab \"Skills / Perks / Talents\" is now \"Perks & Talents\""
+      ],
+      "ja": [
+        "アクティブスキルを廃止：スキル画面、スキルバー、スキル強化をなくし、スキル専用のタレント（アラーム、大きなランドセル）、パーク（速習、四次元ポケット）、補給の選択肢（栄養ドリンク、お引っ越し券）も削除",
+        "古いセーブは自動で払い戻し：強化したスキルはインクを返却（Lv2 で 100、Lv3 で合計 350）、アラームと大きなランドセルは星の価格で星を返却",
+        "ピュアモードを廃止：エンドレスと AI 参戦のピュア切り替えをなくし、ローカルのピュア記録は同じ難易度のランキングに統合。デイリーチャレンジは引き続きタレントなし",
+        "すべてのタワーを最初から建設可能に。キャンペーンでウェーブごとにタワーが解放される仕組みを廃止",
+        "バランス：スキルの火力がなくなった分、後半の敵 HP の伸びを少し緩やかに（ふつう・むずかしい・悪夢・魔境）。キャンペーン第 3 章むずかしいは敵 HP −8%",
+        "図鑑の「スキル / パーク / タレント」を「パーク / タレント」に変更"
+      ]
+    }
+  },
+  {
     "version": "0.3.10",
     "date": "2026-12-01",
     "notes": {

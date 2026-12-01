@@ -7,22 +7,15 @@ import {
   type ModeId,
   type RandomEventId,
   type RunOptions,
-  type SkillId,
 } from '../../core/types';
 import { t } from '../../i18n';
 import type { Profile } from '../../meta/profile';
-import { effectiveAutoWave, resolveLoadout, skillLevel, unlockReached } from '../../meta/progress';
-import type { App, Route } from '../App';
-import { skillIcon } from '../assets';
+import { effectiveAutoWave } from '../../meta/progress';
 import { audio } from '../audio';
-import { generateLayout, SKILL_META, SKILL_ORDER, spawnerName } from '../coreMeta';
-import { h, img } from '../dom';
+import { generateLayout, spawnerName } from '../coreMeta';
+import { h } from '../dom';
 import { G } from '../icons';
 import { anim, DUR, EASE_IN, EASE_SPRING } from './motion';
-
-export function unlockedSkills(p: Profile): SkillId[] {
-  return SKILL_ORDER.filter((id) => unlockReached(p, SKILL_META[id]?.unlock));
-}
 
 export interface RunBase {
   mode: ModeId;
@@ -31,31 +24,19 @@ export interface RunBase {
   abyssLevel?: number;
   custom?: Partial<DifficultyParams>;
   seed?: string;
-  pure?: boolean;
   /** 自动开波；缺省按玩家偏好 / 难度默认 */
   autoWave?: boolean;
   /** 被关闭的随机事件（自定义） */
   events?: Partial<Record<RandomEventId, boolean>>;
 }
 
-/** 组合开局参数：带入技能、技能等级、天赋 */
+/** 组合开局参数：天赋、开波方式等 */
 export function buildRunOptions(p: Profile, b: RunBase): RunOptions {
-  const skills = resolveLoadout(p, unlockedSkills(p), !!b.pure);
-  const skillLevels: Partial<Record<SkillId, number>> = {};
-  for (const s of skills) skillLevels[s] = skillLevel(p, s);
-  const opts: RunOptions = {
-    mode: b.mode,
-    map: b.map,
-    difficulty: b.difficulty,
-    skills,
-    skillLevels,
-  };
+  const opts: RunOptions = { mode: b.mode, map: b.map, difficulty: b.difficulty, talents: { ...p.talents } };
   if (b.difficulty === 'abyss') opts.abyssLevel = b.abyssLevel ?? 1;
   if (b.custom) opts.custom = { ...b.custom };
   const seed = b.seed?.trim();
   if (seed) opts.seed = seed;
-  if (b.pure) opts.pure = true;
-  else opts.talents = { ...p.talents };
   // 文档 09：总是写明开波方式，回放 / 排行榜不依赖 core 的默认值
   opts.autoWave = b.autoWave ?? effectiveAutoWave(p, b.mode, b.map, b.difficulty);
   if (b.mode === 'campaign' && p.settings.fixedLayout) opts.fixedLayout = true;
@@ -214,34 +195,6 @@ export function layoutPicker(o: { map: () => MapId; seed: () => string; onReroll
   const el = h('div.layout-picker', null, host, h('div.layout-side', null, h('p.muted.small', null, t('ui.screen.seedHint')), btn));
   refresh();
   return { el, refresh };
-}
-
-/** 技能带入条（选关页面底部） */
-export function loadoutStrip(app: App, from: Route): HTMLElement {
-  const p = app.store.get();
-  const skills = resolveLoadout(p, unlockedSkills(p));
-  return h(
-    'div.loadout-strip.card',
-    null,
-    h('span.strip-label', null, t('ui.screen.loadout')),
-    h(
-      'div.strip-skills',
-      null,
-      skills.map((s) =>
-        h('span.strip-skill', { title: SKILL_META[s]?.name ?? s }, img(skillIcon(s), 'ico'), h('small', null, `Lv${skillLevel(p, s)}`)),
-      ),
-    ),
-    h(
-      'button.btn.small',
-      {
-        onclick: () => {
-          audio.play('click');
-          app.go({ name: 'skills', from });
-        },
-      },
-      t('ui.screen.adjust'),
-    ),
-  );
 }
 
 /**

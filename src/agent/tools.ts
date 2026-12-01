@@ -4,23 +4,13 @@
  * - 动作类工具与 core 的 Command 一一对应，最终都走 IWorld.command()（与玩家点击同一套校验）。
  * - 读取类工具（get_state / get_catalog / get_tower / preview_placement）不改变世界。
  * - 控制类工具：end_turn（结束本次决策）；军师专用 suggest（只记录建议）。
- * - 坐标统一用"格"：x = 列 0..11，y = 行 0..13；圆形技能以格中心为圆心。
+ * - 坐标统一用"格"：x = 列 0..11，y = 行 0..13。
  *
  * 本文件不依赖任何 LLM SDK：Claude 适配器、MCP 服务、脚本策略都复用这里的定义与执行器。
  */
 import { ATTACK } from '../config/attack';
 import { AFFIX_ROLL_IDS, ENEMIES } from '../config/enemies';
-import { SKILL_IDS } from '../config/skills';
-import {
-  type AttackGroup,
-  type Branch,
-  type Command,
-  type IWorld,
-  type SkillId,
-  type TargetMode,
-  TOWER_IDS,
-  type TowerId,
-} from '../core/types';
+import { type AttackGroup, type Branch, type Command, type IWorld, type TargetMode, TOWER_IDS, type TowerId } from '../core/types';
 import { SOURCE_LOCALE, withLocale } from '../i18n';
 import { planLine } from './attack';
 import { type CompactObs, compactObservation, terrainMap } from './compact';
@@ -55,7 +45,7 @@ export interface AgentToolDef {
 }
 
 const TARGET_MODES: TargetMode[] = ['first', 'last', 'strong', 'weak', 'close', 'air'];
-const CATALOG_SECTIONS: CatalogSection[] = ['all', 'towers', 'enemies', 'skills', 'perks', 'abilities', 'events'];
+const CATALOG_SECTIONS: CatalogSection[] = ['all', 'towers', 'enemies', 'perks', 'abilities', 'events'];
 
 const obj = (properties: Record<string, JsonSchema>, required: string[] = []): ObjectSchema => ({
   type: 'object',
@@ -95,7 +85,7 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     kind: 'read',
     roles: ALL,
     description:
-      'Static reference data: tower stats/costs/branches, enemies, affixes, skills, perks, mythic abilities, random events. It is identical for every game; call only when the system prompt summary is not enough.',
+      'Static reference data: tower stats/costs/branches, enemies, affixes, perks, mythic abilities, random events. It is identical for every game; call only when the system prompt summary is not enough.',
     input_schema: obj({ section: str('which section (default all)', CATALOG_SECTIONS) }),
   },
   {
@@ -161,25 +151,6 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     input_schema: obj({ uid: UID, mode: str('first|last|strong|weak|close|air', TARGET_MODES) }, ['uid', 'mode']),
   },
   {
-    name: 'cast_skill',
-    kind: 'action',
-    roles: P,
-    description:
-      'Cast a carried active skill (must be READY). Targets by skill: eraser_strike/magnifier: x,y = center cell; whiteout_zone: x,y = top-left cell of the 2×2 area; ruler_sweep: axis + index (row y or column x); inspiration: uid; relocate: uid + destination x,y; seal_tape: spawner id; bell/caffeine/scholarship: no target.',
-    input_schema: obj(
-      {
-        skill: str('skill id', SKILL_IDS),
-        x: X,
-        y: Y,
-        uid: UID,
-        axis: str('ruler_sweep line direction', ['row', 'col']),
-        index: int('ruler_sweep row/column index'),
-        spawner: str('seal_tape: drop spawner id, e.g. drop-3'),
-      },
-      ['skill'],
-    ),
-  },
-  {
     name: 'choose_perk',
     kind: 'action',
     roles: P,
@@ -206,7 +177,7 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     kind: 'action',
     roles: P,
     description: 'Choose one option from an opened supply crate.',
-    input_schema: obj({ option: str('crate option id', ['gold', 'lives', 'cooldown', 'xp', 'caffeine', 'charge']) }, ['option']),
+    input_schema: obj({ option: str('crate option id', ['gold', 'lives', 'xp', 'caffeine']) }, ['option']),
   },
   {
     name: 'demolish_spawner',
@@ -289,7 +260,6 @@ export const ACT_TO_LEGACY: Record<string, string> = {
   specialize: 'specialize_tower',
   sell: 'sell_tower',
   target: 'set_target_mode',
-  cast_skill: 'cast_skill',
   collect: 'collect_pickup',
   choose_perk: 'choose_perk',
   reroll_perks: 'reroll_perks',
@@ -352,7 +322,6 @@ const ACT_FIELDS: Record<string, string[]> = {
   specialize: ['uid', 'track'],
   sell: ['uid'],
   target: ['uid', 'mode'],
-  cast_skill: ['skill', 'x', 'y', 'uid', 'axis', 'index', 'spawner'],
   collect: ['uid'],
   choose_perk: ['id', 'uid', 'branch'],
   reroll_perks: [],
@@ -390,13 +359,9 @@ const ACTION_FIELDS: Record<string, JsonSchema> = {
   uid: UID,
   branch: BRANCH,
   mode: str('target mode', TARGET_MODES),
-  skill: str('cast_skill id', SKILL_IDS),
-  axis: str('row|col', ['row', 'col']),
-  index: int('row/col index'),
   track: int('specialize: 0 trait I | 1 trait II | 2 mythic ability'),
   id: str('choose_perk id / demolish spawner id'),
-  option: str('choose_crate option', ['gold', 'lives', 'cooldown', 'xp', 'caffeine', 'charge']),
-  spawner: str('seal_tape spawner id'),
+  option: str('choose_crate option', ['gold', 'lives', 'xp', 'caffeine']),
   note: str('end_turn memo'),
 };
 
@@ -438,7 +403,7 @@ export const SLIM_TOOLS: AgentToolDef[] = [
     kind: 'action',
     roles: P,
     description:
-      'Run actions in order, one result line each; ONE call per decision incl. end. Intents (planner picks cells): spend | maze (rebuild) | build_near tower|purpose|pair (purpose air = anti-air; tower calculator/piggy = aura/economy spot) | upgrade_best | save | reclaim target. Low-level: place tower,x,y (auto-moved if blocked) | upgrade/sell uid | branch uid,branch | specialize uid,track | target uid,mode | cast_skill skill (+x,y/uid/axis,index/spawner) | collect | choose_perk id (+uid,branch) | choose_crate option | demolish id | start_wave.',
+      'Run actions in order, one result line each; ONE call per decision incl. end. Intents (planner picks cells): spend | maze (rebuild) | build_near tower|purpose|pair (purpose air = anti-air; tower calculator/piggy = aura/economy spot) | upgrade_best | save | reclaim target. Low-level: place tower,x,y (auto-moved if blocked) | upgrade/sell uid | branch uid,branch | specialize uid,track | target uid,mode | collect | choose_perk id (+uid,branch) | choose_crate option | demolish id | start_wave.',
     input_schema: obj(
       {
         actions: { type: 'array', items: ACTION, description: 'ordered actions (max 16)' },
@@ -474,7 +439,7 @@ export const SLIM_TOOLS: AgentToolDef[] = [
     name: 'get_catalog',
     kind: 'read',
     roles: ALL,
-    description: 'Static reference beyond the cheat sheet: a section, or one entry by id (tower / enemy / skill / ability / perk / event).',
+    description: 'Static reference beyond the cheat sheet: a section, or one entry by id (tower / enemy / ability / perk / event).',
     input_schema: obj({ section: str('section', CATALOG_SECTIONS), id: str('entry id, e.g. lamp or boss_alarm') }),
   },
   {
@@ -538,7 +503,7 @@ export const ACT_TOOL_V1: AgentToolDef = {
   kind: 'action',
   roles: P,
   description:
-    'Run game actions in order (each validated; per-action results). Put ALL actions of this decision in one call and include end to finish the turn. Fields per do: place tower,x,y | upgrade/sell uid | branch uid,branch | specialize uid,track (0/1 traits, 2 mythic ability, auto-cast) | target uid,mode | cast_skill skill (+x,y / uid / axis,index / spawner) | collect [uid] | choose_perk id [uid,branch] | reroll_perks | choose_crate option | demolish id | start_wave | end_turn [note].',
+    'Run game actions in order (each validated; per-action results). Put ALL actions of this decision in one call and include end to finish the turn. Fields per do: place tower,x,y | upgrade/sell uid | branch uid,branch | specialize uid,track (0/1 traits, 2 mythic ability, auto-cast) | target uid,mode | collect [uid] | choose_perk id [uid,branch] | reroll_perks | choose_crate option | demolish id | start_wave | end_turn [note].',
   input_schema: obj(
     {
       actions: { type: 'array', items: ACTION_V1, description: 'ordered actions (max 16)' },
@@ -620,10 +585,10 @@ const n = (v: unknown): number | undefined => (typeof v === 'number' ? v : undef
 const s = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
 /**
- * 动作工具 → Command（纯函数；需要世界信息的只有 cast_skill：按技能的目标类型挑字段）。
+ * 动作工具 → Command（纯函数；w 目前未用，保留给需要世界信息的工具）。
  * 返回 { error } 表示参数不足。
  */
-export function toCommand(w: IWorld | null, name: string, input: In): Command | { error: string } {
+export function toCommand(_w: IWorld | null, name: string, input: In): Command | { error: string } {
   switch (name) {
     case 'place_tower':
       return { type: 'place', tower: input.tower as TowerId, cx: n(input.x)!, cy: n(input.y)! };
@@ -662,8 +627,6 @@ export function toCommand(w: IWorld | null, name: string, input: In): Command | 
       if (n(input.uid) === undefined) return { error: 'collect_pickup without uid is expanded by the executor' };
       return { type: 'collect', uid: n(input.uid)! };
     }
-    case 'cast_skill':
-      return castCommand(w, input);
     case 'tower_ability':
       return { error: ABILITY_AUTO };
   }
@@ -673,68 +636,6 @@ export function toCommand(w: IWorld | null, name: string, input: In): Command | 
 /** 旧的手动放神话能力：已改为自动释放 */
 export const ABILITY_AUTO =
   'tower_ability is gone: mythic abilities cast automatically. Use specialize uid,track:2 to unlock one (levels 2-3 shorten its cooldown).';
-
-function castCommand(w: IWorld | null, input: In): Command | { error: string } {
-  const skill = input.skill as SkillId;
-  const x = n(input.x);
-  const y = n(input.y);
-  const target = w?.state.skills.find((k) => k.id === skill)?.target ?? defaultSkillTarget(skill);
-  const c: Extract<Command, { type: 'cast' }> = { type: 'cast', skill };
-  switch (target) {
-    case 'none':
-      break;
-    case 'circle':
-      if (x === undefined || y === undefined) return { error: `${skill} needs x,y (center cell)` };
-      c.x = x + 0.5;
-      c.y = y + 0.5;
-      break;
-    case 'rect2':
-      if (x === undefined || y === undefined) return { error: `${skill} needs x,y (top-left cell of 2×2)` };
-      c.cx = x;
-      c.cy = y;
-      break;
-    case 'line': {
-      const axis = (s(input.axis) as 'row' | 'col' | undefined) ?? 'row';
-      const idx = n(input.index) ?? (axis === 'row' ? y : x);
-      if (idx === undefined) return { error: `${skill} needs axis + index` };
-      c.axis = axis;
-      if (axis === 'row') c.cy = idx;
-      else c.cx = idx;
-      break;
-    }
-    case 'tower':
-      if (n(input.uid) === undefined) return { error: `${skill} needs uid` };
-      c.uid = n(input.uid);
-      break;
-    case 'tower+cell':
-      if (n(input.uid) === undefined || x === undefined || y === undefined) return { error: `${skill} needs uid and destination x,y` };
-      c.uid = n(input.uid);
-      c.cx = x;
-      c.cy = y;
-      break;
-    case 'spawner':
-      if (!s(input.spawner)) return { error: `${skill} needs spawner id` };
-      c.spawner = s(input.spawner);
-      break;
-  }
-  return c;
-}
-
-function defaultSkillTarget(skill: SkillId): string {
-  const m: Record<SkillId, string> = {
-    eraser_strike: 'circle',
-    bell: 'none',
-    whiteout_zone: 'rect2',
-    caffeine: 'none',
-    ruler_sweep: 'line',
-    scholarship: 'none',
-    relocate: 'tower+cell',
-    inspiration: 'tower',
-    magnifier: 'circle',
-    seal_tape: 'spawner',
-  };
-  return m[skill] ?? 'none';
-}
 
 // ───────────────────────── 执行器 ─────────────────────────
 
@@ -1004,7 +905,6 @@ export function actToLegacy(a: Record<string, unknown>): { name: string; input: 
   if (!name) return { error: `unknown do "${kind}"` };
   const input: Record<string, unknown> = {};
   for (const f of ACT_FIELDS[kind] ?? ACT_FIELDS_LEGACY[kind] ?? []) if (a[f] !== undefined && a[f] !== null) input[f] = a[f];
-  if (kind === 'demolish' && input.id === undefined && typeof a.spawner === 'string') input.id = a.spawner;
   return { name, input };
 }
 
@@ -1014,7 +914,7 @@ const MAX_ACT = 16;
 const oneLine = (t: string): string => t.replace(/\s*\n\s*/g, ' ').slice(0, 220);
 
 /** 模型这回合修不好的失败（钱不够 / 冷却 / 充能）：不为它们再发一次请求 */
-const UNFIXABLE = /金币不足|技能冷却中|没有充能|冷却中|nothing to collect|nothing collectable/;
+const UNFIXABLE = /金币不足|冷却中|nothing to collect|nothing collectable/;
 
 function runIntent(p: Planner, a: Record<string, unknown>): IntentOutcome {
   const nn = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);

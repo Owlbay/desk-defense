@@ -23,7 +23,6 @@ import * as cfgEnemies from '../src/config/enemies';
 import * as cfgEvents from '../src/config/events';
 import * as cfgMaps from '../src/config/maps';
 import * as cfgPerks from '../src/config/perks';
-import * as cfgSkills from '../src/config/skills';
 import * as cfgTowers from '../src/config/towers';
 import * as core from '../src/core';
 import { setLocale } from '../src/i18n';
@@ -43,7 +42,6 @@ const E: Any = cfgEnemies;
 const DF: Any = cfgDifficulty;
 const CP: Any = cfgCampaign;
 const MP: Any = cfgMaps;
-const SK: Any = cfgSkills;
 const PK: Any = cfgPerks;
 const EV: Any = cfgEvents;
 
@@ -97,11 +95,6 @@ function img(path: string, alt: string, w = 32): string {
   return `<img src="${REL}${path}" width="${w}" alt="${alt}">`;
 }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-function unlockText(u: string | undefined): string {
-  if (!u || u === 'default') return '默认';
-  const m = /^(\d+)-(\d+)$/.exec(u);
-  return m ? `战役 ${m[1]}-${m[2]}` : u;
-}
 const yesNo = (b: unknown) => (b ? '是' : '—');
 
 function header(title: string, intro: string): string {
@@ -134,8 +127,6 @@ function scratchWorld(seed = 'docs-scratch', extra: Any = {}): Any {
     map: 'ch1',
     difficulty: 'normal',
     seed,
-    skills: [],
-    pure: true,
     fixedLayout: true,
     autoWave: false,
     ...extra,
@@ -256,7 +247,7 @@ function genTowers(): { md: string; summary: TowerData[] } {
   const ids: string[] = C.TOWER_IDS ?? (TM ? Object.keys(TM) : []);
   let md = header(
     '防御塔数据',
-    '每座塔的逐级数值、升级费用、出售返还、经验需求、特性、传奇分支与进化。数值来自临时对局里放塔、逐级升级后 `getTowerInfo()` 读到的面板（普通难度、纯净模式、无相邻加成、无增益），与游戏内显示完全一致。',
+    '每座塔的逐级数值、升级费用、出售返还、经验需求、特性、传奇分支与进化。数值来自临时对局里放塔、逐级升级后 `getTowerInfo()` 读到的面板（普通难度、无天赋、无相邻加成、无增益），与游戏内显示完全一致。',
   );
   if (!TM || !C.createWorld) return { md: md + '> ⚠️ 缺少 TOWER_META / createWorld，本页跳过。\n', summary: [] };
   const GROWTH = T.GROWTH;
@@ -305,8 +296,8 @@ function genTowers(): { md: string; summary: TowerData[] } {
       all.push(d);
       let s = `## ${towerIcon(id, null, null, 48)} ${m.name}（${id}）\n\n`;
       s += table(
-        ['造价', '定位', '打地面', '打空中', '战役解锁', '说明'],
-        [[String(m.cost), m.role, yesNo(m.hitsGround), yesNo(m.hitsAir), unlockText(m.unlock), esc(m.desc)]],
+        ['造价', '定位', '打地面', '打空中', '说明'],
+        [[String(m.cost), m.role, yesNo(m.hitsGround), yesNo(m.hitsAir), esc(m.desc)]],
       );
       // 逐级表
       const rows = [
@@ -692,7 +683,6 @@ const PARAM_LABEL: Record<string, string> = {
   eliteCap: '精英概率上限',
   maxAffix: '最多词缀数',
   bossHpMul: 'Boss 生命倍率',
-  skillCdMul: '技能冷却倍率',
   interestCap: '利息上限',
   scoreMul: '得分倍率',
   spawnMode: '默认出怪策略',
@@ -749,7 +739,7 @@ function genDifficulty(): string {
       const rows: string[][] = [];
       for (const map of Object.keys(C.MAP_META))
         for (const diff of ['normal', 'hard']) {
-          const P = C.resolveParams({ mode: 'campaign', map, difficulty: diff, skills: [] });
+          const P = C.resolveParams({ mode: 'campaign', map, difficulty: diff });
           const base = C.DIFFICULTY_PRESETS?.[diff] ?? {};
           const delta = keys.filter((k) => P[k] !== base[k]).map((k) => `${PARAM_LABEL[k] ?? k} ${fmtV(k, base[k])} → ${fmtV(k, P[k])}`);
           rows.push([`${C.MAP_META[map].name}（${map}）`, DIFF_LABEL[diff], delta.join('<br>') || '与预设相同']);
@@ -834,7 +824,7 @@ function genWaves(): string {
     for (const [map, ch] of Object.entries(CAMPAIGN)) {
       const mname = C.MAP_META?.[map]?.name ?? map;
       for (const diff of ['normal', 'hard']) {
-        const P = C.resolveParams({ mode: 'campaign', map, difficulty: diff, skills: [] });
+        const P = C.resolveParams({ mode: 'campaign', map, difficulty: diff });
         s += `### 第 ${ch.chapter} 章 ${mname}（${DIFF_LABEL[diff]}，章节偏移 +${ch.waveOffset}，生命倍率 ${num(P.hpMul, 3)}，章末 Boss：${nm(ch.boss)}）\n\n`;
         const rows: string[][] = [];
         for (let w = 1; w <= ch.waves.length; w++) {
@@ -948,105 +938,10 @@ function genWaves(): string {
   return md;
 }
 
-// ═════════════════════════ 技能 / 增益 / 天赋 / 事件 ═════════════════════════
+// ═════════════════════════ 增益 / 天赋 / 事件 ═════════════════════════
 
-function genSkills(): string {
-  let md = header(
-    '技能、增益、天赋与随机事件',
-    '玩家主动技能、局内增益卡、永久天赋、随机事件、补给箱与拾取物。技能冷却由临时对局按技能等级实际读出。',
-  );
-  md += section('技能', () => {
-    const SM = need<Record<string, Any>>(C, 'SKILL_META', 'core');
-    if (!SM) return '';
-    const SL = SK.SKILL_LEVEL;
-    const RC = SK.RELOCATE_CHARGES;
-    const ids = Object.keys(SM);
-    // 各等级冷却（普通难度）
-    const cdBy = (diff: string, lvl: number): Record<string, Any> => {
-      const out: Record<string, Any> = {};
-      for (let i = 0; i < ids.length; i += 3) {
-        const chunk = ids.slice(i, i + 3);
-        const w = C.createWorld({
-          mode: 'endless',
-          map: 'ch1',
-          difficulty: diff,
-          seed: 'docs-skill',
-          skills: chunk,
-          pure: true,
-          fixedLayout: true,
-          autoWave: false,
-          skillLevels: Object.fromEntries(chunk.map((id) => [id, lvl])),
-        });
-        for (const sk of w.state.skills) out[sk.id] = sk;
-      }
-      return out;
-    };
-    const lv = [1, 2, 3].map((l) => cdBy('normal', l));
-    let s = '## 主动技能\n\n';
-    if (SL)
-      s += `技能可用墨水升到 Lv${SL.maxLevel}：每级冷却 −${pct(SL.cdPerLevel, 0)}、效果 +${pct(SL.effectPerLevel, 0)}${RC ? `；搬家的充能次数为 ${RC.join(' / ')}${SK.RELOCATE_RECOVER_WAVES ? `，每 ${SK.RELOCATE_RECOVER_WAVES} 波恢复 1 次` : ''}` : ''}。`;
-    try {
-      const prog = require0('../src/meta/progress');
-      if (prog?.skillUpgradeCost) s += ` 升级价格：Lv1→2 ${prog.skillUpgradeCost(1)} 墨水，Lv2→3 ${prog.skillUpgradeCost(2)} 墨水。`;
-    } catch {
-      /* ignore */
-    }
-    s += '下表冷却为普通难度（skillCdMul = 1），无天赋。\n\n';
-    const eff = (l: number) => (SL ? `×${num(1 + SL.effectPerLevel * (l - 1))}` : '—');
-    s += table(
-      ['', '技能', '解锁', '目标', '冷却 Lv1', 'Lv2', 'Lv3', '效果倍率 Lv1/2/3', '说明'],
-      ids.map((id) => {
-        const m = SM[id];
-        const cd = (l: number) => {
-          const st = lv[l - 1][id];
-          if (!st) return '—';
-          return id === 'relocate' ? `${st.maxCharges} 次充能` : `${num(st.cdMax, 1)} 秒`;
-        };
-        return [
-          img(`art/skills/${id}.svg`, id),
-          `${m.name}<br><sub>${id}</sub>`,
-          unlockText(m.unlock),
-          targetLabel(m.target) + (m.radius ? `（半径 ${m.radius}）` : ''),
-          cd(1),
-          cd(2),
-          cd(3),
-          id === 'relocate' || id === 'seal_tape' ? '—' : [1, 2, 3].map(eff).join(' / '),
-          esc(m.desc),
-        ];
-      }),
-    );
-    // 各难度冷却
-    const ds = difficulties([1, 10]);
-    const cdDiff = ds.map((d) => {
-      const out: Record<string, Any> = {};
-      const diff = d.key.startsWith('abyss') ? 'abyss' : d.key;
-      const abyssLevel = d.key.startsWith('abyss') ? Number(d.key.slice(5)) : undefined;
-      for (let i = 0; i < ids.length; i += 3) {
-        const chunk = ids.slice(i, i + 3);
-        const w = C.createWorld({
-          mode: 'endless',
-          map: 'ch1',
-          difficulty: diff,
-          abyssLevel,
-          seed: 'docs-skill',
-          skills: chunk,
-          pure: true,
-          fixedLayout: true,
-          autoWave: false,
-        });
-        for (const sk of w.state.skills) out[sk.id] = sk;
-      }
-      return out;
-    });
-    const rows = ids
-      .filter((id) => id !== 'relocate')
-      .map((id) => [SM[id].name, ...cdDiff.map((m) => (m[id] ? num(m[id].cdMax, 1) : '—'))]);
-    s +=
-      '### 各难度 Lv1 冷却（秒）\n\n临时对局实测（= 基础冷却 × 难度 skillCdMul，保留 1 位小数）。\n\n' +
-      table(['技能', ...ds.map((d) => d.label)], rows);
-    return s;
-  });
-
+function genPerks(): string {
+  let md = header('增益、天赋与随机事件', '局内增益卡、永久天赋、随机事件、补给箱与拾取物。');
   md += section('增益', () => {
     const PM = need<Any[]>(C, 'PERK_META', 'core');
     if (!PM) return '';
@@ -1070,7 +965,7 @@ function genSkills(): string {
   md += section('天赋', () => {
     const TM = need<Record<string, Any>>(C, 'TALENT_META', 'core');
     if (!TM) return '';
-    let s = '## 永久天赋\n\n每升 1 级可以用星星或墨水任选其一支付（价格见下）。纯净模式下天赋不生效。\n\n';
+    let s = '## 永久天赋\n\n每升 1 级可以用星星或墨水任选其一支付（价格见下）。每日挑战中天赋不生效。\n\n';
     s += table(
       ['天赋', '每级效果', '最高等级', '每级价格（星星）', '每级价格（墨水）', '满级总价'],
       Object.entries(TM).map(([id, t]: [string, Any]) => [
@@ -1195,12 +1090,6 @@ function genSkills(): string {
     return s;
   });
   return md;
-}
-
-/** 可选依赖（失败时返回 null） */
-const optionalMods: Record<string, Any> = {};
-function require0(p: string): Any {
-  return optionalMods[p] ?? null;
 }
 
 // ═════════════════════════ 组合与加成 ═════════════════════════
@@ -1454,7 +1343,7 @@ function genMaps(): string {
           const lay = C.generateLayout(m.id, seed);
           let path: Any;
           try {
-            const w = C.createWorld({ mode: 'endless', map: m.id, difficulty: 'normal', seed, skills: [], pure: true, autoWave: false });
+            const w = C.createWorld({ mode: 'endless', map: m.id, difficulty: 'normal', seed, autoWave: false });
             path = w.currentPaths();
           } catch {
             path = undefined;
@@ -1520,11 +1409,6 @@ async function main(): Promise<void> {
   const t0 = Date.now();
   // 文档固定输出简体中文（数据表的名称 / 说明走 i18n，源语言即简体中文）
   await setLocale('zh-CN');
-  try {
-    optionalMods['../src/meta/progress'] = await import('../src/meta/progress');
-  } catch (e) {
-    warn(`无法导入 src/meta/progress：${(e as Error).message}`);
-  }
   mkdirSync(OUT, { recursive: true });
   const pages: { file: string; title: string; desc: string; gen: () => string }[] = [
     {
@@ -1543,9 +1427,9 @@ async function main(): Promise<void> {
     { file: '波次.md', title: '波次', desc: '战役三章波次表、无尽 Boss 轮换、敌人解锁、特殊波规则、前 30 波样例', gen: genWaves },
     {
       file: '技能增益天赋.md',
-      title: '技能、增益、天赋与随机事件',
-      desc: '主动技能各级冷却、局内增益、永久天赋、随机事件、补给箱与拾取物',
-      gen: genSkills,
+      title: '增益、天赋与随机事件',
+      desc: '局内增益、永久天赋、随机事件、补给箱与拾取物',
+      gen: genPerks,
     },
     { file: '组合与加成.md', title: '组合与加成', desc: '相邻组合技、书本墙加成、计算器光环（均为实测）', gen: genCombos },
     { file: '地图.md', title: '地图', desc: '三张地图的骨架、杂物池、布局规则与随机布局示例', gen: genMaps },

@@ -14,7 +14,7 @@ export default {
   'guide.retry': 'Retry',
   'guide.tabs.label': 'Codex categories',
   'guide.search.label': 'Search the Codex',
-  'guide.search.placeholder': 'Search towers, enemies, skills, questions…',
+  'guide.search.placeholder': 'Search towers, enemies, perks, questions…',
   'guide.search.clear': 'Clear search',
   'guide.search.count': '{n} result|{n} results',
   'guide.search.empty': 'Nothing found for "{q}"',
@@ -25,15 +25,13 @@ export default {
   'guide.no': 'No',
   'guide.none': '—',
   'guide.wave': 'Wave {n}',
-  'guide.unlock.default': 'Available from the start',
-  'guide.unlock.campaign': 'Campaign {c}-{w}',
   'guide.about.link': 'About the game',
 
   'guide.tab.play': 'How to Play',
   'guide.tab.tower': 'Towers',
   'guide.tab.enemy': 'Enemies & bosses',
   'guide.tab.affix': 'Affixes',
-  'guide.tab.skill': 'Skills / perks / talents',
+  'guide.tab.perk': 'Perks & Talents',
   'guide.tab.combo': 'Combos & builds',
   'guide.tab.ai': 'AI Play',
   'guide.tab.faq': 'FAQ',
@@ -65,7 +63,8 @@ export default {
   'guide.play.start.tips.3': "Bring anti-air every run. The maze can't stop flying enemies.",
   'guide.play.start.tips.4':
     'When you have gold to spare, keep about 400 in the bank before spending. That is 20 free gold in interest every wave.',
-  'guide.play.start.tips.5': 'Save your skills for boss waves: Big Eraser gives the best value right after the Coffee Stain splits.',
+  'guide.play.start.tips.5':
+    'Upgrade your main towers before a boss wave. Once the Coffee Stain splits, area damage (Stapler, Compass) pays off most.',
   'guide.play.maze.title': 'How to Build a Maze',
   'guide.play.maze.intro':
     'The best value is a **serpentine maze**: rows of walls split the board into lanes, with the gaps alternating left and right. Below is a 10-wide example: with no walls enemies walk 7 cells; with this layout they walk 25 (about ×3.6).',
@@ -101,9 +100,6 @@ export default {
   'guide.play.controls.upgrade.a': 'Upgrade / sell',
   'guide.play.controls.upgrade.d': 'Buttons, or U / S',
   'guide.play.controls.upgrade.t': 'Buttons; selling takes two taps',
-  'guide.play.controls.skill.a': 'Use a skill',
-  'guide.play.controls.skill.d': 'Q W E R to aim, click the board to cast',
-  'guide.play.controls.skill.t': 'Tap the skill, tap the board to preview, tap again to confirm',
   'guide.play.controls.wave.a': 'Start the wave / call the next wave early',
   'guide.play.controls.wave.d': 'Space',
   'guide.play.controls.wave.t': 'Tap the wave button',
@@ -125,7 +121,7 @@ export default {
     'Three ways to play, plus a Daily Challenge, all open from the start: every Campaign chapter and every map in Endless and Custom is available right away.',
   'guide.play.modes.campaign.name': 'Campaign',
   'guide.play.modes.campaign.desc':
-    '3 chapters, each with its own map and 20 hand-crafted waves, on Normal or Hard. You earn 1–3 stars based on lives left, and stars buy permanent talents. New towers and skills unlock as you progress.',
+    '3 chapters, each with its own map and 20 hand-made waves, on Normal or Hard. You earn 1–3 stars based on lives left and spend them on permanent talents. Every tower can be built from the start.',
   'guide.play.modes.endless.name': 'Endless',
   'guide.play.modes.endless.desc':
     "Keep going for as long as you can on any map you've cleared. Difficulty runs from Easy, Normal, Hard and Nightmare up to Abyss I–X. Every 10 waves brings a boss and a perk pick, every 7 waves an air raid, every 5 waves a rush. You earn ink at the end of the run, and your result goes on the leaderboard.",
@@ -191,7 +187,7 @@ export default {
   'guide.play.field.3':
     '**Airdrop Boxes**: a few seconds after the warning, the box lands and becomes a new obstacle and spawn point. For the next 2–4 waves, 25%–40% of enemies come out of it.',
   'guide.play.field.4':
-    '**Dealing with boxes**: once it lands, click it to dismantle it (40 + 5 × wave number gold), or seal it outright with the Packing Tape skill (this works during the warning too). A box in the back half of your maze gives enemies a shortcut, so deal with it first.',
+    '**Dealing with boxes**: once a box lands, tap it to demolish it (40 + 5 × wave gold). A box late in your maze is a shortcut for enemies, so deal with it first.',
   'guide.play.field.5':
     '**Landing rules**: boxes only land on open ground at least 7 tiles from the homework notebook, with no towers in the ring of tiles around it. The tighter your maze, the fewer places a box can land.',
   'guide.play.field.6':
@@ -233,7 +229,6 @@ export default {
   'guide.tower.cost': 'Cost',
   'guide.tower.ground': 'Hits ground',
   'guide.tower.air': 'Hits air',
-  'guide.tower.unlock': 'Campaign unlock',
   'guide.tower.forms': 'Forms',
   'guide.tower.forms.wall': 'Three levels',
   'guide.tower.stats': 'Stats',
@@ -304,8 +299,7 @@ export default {
     "Rushes out fast in swarms. Ants don't cost lives, but each one that reaches the homework notebook steals at least 5 gold (or 3% of your current gold).",
   'guide.enemy.ant.counter': "Area damage such as the Stapler and Compass. The Piggy Bank's path B stops Ants from stealing gold.",
   'guide.enemy.invisink.behavior': "Stealthed. Normally it can't be targeted and is only revealed within 1.2 tiles of a tower.",
-  'guide.enemy.invisink.counter':
-    "The Desk Lamp detects it. The Stapler's and Compass's area damage needs no aiming. The White-Out and Magnifier skills reveal it.",
+  'guide.enemy.invisink.counter': "The Desk Lamp detects it. The Stapler's and Compass's area damage needs no aiming.",
   'guide.enemy.tape.behavior': 'High HP, armored, costs 2 lives, and immune to slow, stun, root and knockback.',
   'guide.enemy.tape.counter': 'Only damage works: the Desk Lamp, Staplers and Pencils after its armor is shredded, and damage over time.',
   'guide.enemy.moth.behavior': 'Flying. Has a 25% chance to dodge Pencil and Fountain Pen shots, and takes ×2 damage from the Desk Lamp.',
@@ -315,7 +309,7 @@ export default {
   'guide.enemy.boss_coffee.behavior':
     'Every 8 seconds it disables towers within 1.5 tiles for 2 seconds. At half HP it splits into two small Coffee Stains.',
   'guide.enemy.boss_coffee.counter':
-    "Don't pack all your firepower into one stretch of path, and keep ranged towers at least 2 tiles from the route. Right after the split the two halves are bunched up, which is the perfect moment for Big Eraser.",
+    "Don't pack all your firepower into one stretch of path, and keep ranged towers at least 2 tiles from the route. Right after the split the two halves are bunched up, which is perfect for area damage like the Stapler and Compass.",
   'guide.enemy.boss_coffee_small.behavior': 'Split off from the Coffee Stain. It also splashes and disables towers.',
   'guide.enemy.boss_coffee_small.counter': "Hit them with area damage right after the split, while they're still bunched up.",
   'guide.enemy.boss_shredder.behavior': 'Has a hefty 6 armor, and every 5 seconds it spits out 2 Eraser Crumbs behind it.',
@@ -330,7 +324,7 @@ export default {
     'Your maze needs to be long enough. Combine slows with focused Desk Lamp fire; Mythic abilities like Deep Freeze and Emergency Lockdown auto-cast when things get dangerous.',
 
   'guide.enemy.rules.armor':
-    '**Armor**: subtracted from every hit, down to a minimum of 1 damage. Desk Lamp beams, all damage over time and the Big Eraser skill ignore armor.',
+    '**Armor**: armor is subtracted from every hit, down to a minimum of 1 damage. Desk Lamp beams and all damage over time ignore armor.',
   'guide.enemy.rules.shield':
     "**Shield**: absorbs damage before HP, and armor doesn't protect it. The Eraser deals triple damage to shields.",
   'guide.enemy.rules.air':
@@ -358,17 +352,8 @@ export default {
   'guide.affix.note.3': "The Eraser's Mythic ability can wipe every affix from one non-boss elite at once.",
 
   // ───────────── Skills / perks / talents ─────────────
-  'guide.skill.section.skills': 'Active skills',
-  'guide.skill.section.perks': 'In-run perks',
-  'guide.skill.section.talents': 'Permanent talents',
-  'guide.skill.intro':
-    "You bring 3 skills into a run (the Big Backpack talent unlocks a 4th). Skills cost no gold; they're limited by cooldowns.",
-  'guide.skill.rules.1': "All skills are ready at the start. Cooldowns **only tick during combat** and don't move between waves.",
-  'guide.skill.rules.2': 'Upgrade skills with ink on the Skills page, up to Lv3: each level gives −8% cooldown and +15% effect.',
-  'guide.skill.rules.3': 'The higher the difficulty, the longer the cooldowns (×0.8 on Easy, about ×1.38 on Abyss X).',
-  'guide.skill.rules.4': 'Big Eraser and Ruler Sweep damage scales with wave number, so they stay useful late in a run.',
-  'guide.skill.cd': 'Cooldown {n}s',
-  'guide.skill.charge': 'Charges',
+  'guide.perk.section.perks': 'In-run perks',
+  'guide.perk.section.talents': 'Permanent talents',
   'guide.perk.intro':
     'In Endless and Custom you pick a perk every 10 waves; in Campaign you pick once after wave 10. Choose 1 of 3, or pay 50 gold to reroll. Each perk can be taken only once per run (except repeatable ones).',
   'guide.perk.rarity.common': 'Common',
@@ -380,9 +365,7 @@ export default {
   'guide.talent.max': 'Max level {n}',
   'guide.talent.price': '{star} stars or {ink} ink per level',
   'guide.talent.tip':
-    'Spend stars on the big single-level talents first (Big Backpack, Stationery Collector, Lucky Draw), and fill in the small multi-level bonuses with ink over time.',
-  'guide.talent.pure':
-    '**Pure Mode**: when starting an Endless run you can turn off all talents (the Daily Challenge is always Pure). Your result goes on the same Endless leaderboard as every other Endless run.',
+    'Spend stars on the single-level big ones first (Collector, Lucky Draw), and fill in the multi-level small boosts with ink over time.',
 
   // ───────────── Combos & builds ─────────────
   'guide.combo.section.combos': 'Combos',
@@ -394,7 +377,7 @@ export default {
   'guide.combo.wall.2': 'A Lv3 Book Wall also gives adjacent attack towers +5% damage.',
   'guide.combo.wall.3': 'Set your main towers into a row of walls so the lanes above and below are both in range.',
   'guide.combo.vuln':
-    '**Vulnerability stacks**: "takes more damage" effects from Desk Lamp B, Fountain Pen B, Eraser A, the Magnifier skill and other sources add together, making your whole defense stronger.',
+    '**Vulnerability stacks**: "takes more damage" from Desk Lamp B, Pen B, Eraser A and other sources adds up, so the whole defense gets stronger.',
   'guide.arch.core': 'Core',
   'guide.arch.how': 'How to play',
   'guide.arch.weak': 'Weaknesses',
@@ -404,7 +387,7 @@ export default {
     'Use walls to divide the desk into back-and-forth lanes, and set Staplers and Compasses into the wall rows so they cover the lanes above and below. Put Glue right next to the Staplers.',
   'guide.arch.maze.weak': "Air raid waves, side entrances that cut the path short, and unstoppable enemies that can't be slowed.",
   'guide.arch.grow.name': 'Growth build · Few but mighty',
-  'guide.arch.grow.core': 'Calculator (path B) plus 3–4 main towers, with the Inspiration skill.',
+  'guide.arch.grow.core': 'Calculator (path B) plus 3–4 main towers.',
   'guide.arch.grow.how':
     "Don't rush to spend. Let towers grow on XP, wait until the XP bar is past half before every upgrade, and go Legendary at half price with full XP at Lv9.",
   'guide.arch.grow.weak': 'Weak firepower early on. With so few towers, getting disabled silences the whole defense.',
@@ -491,9 +474,6 @@ export default {
   'guide.faq.idle.q': 'Why did my tower suddenly stop attacking?',
   'guide.faq.idle.a':
     'It may be disabled (by the Coffee Stain boss or the Coffee Spill event), hit by a Lamp Outage, or its target may be stealthed, a Rubber Band in mid-bounce, or out of range.',
-  'guide.faq.cooldown.q': "Why isn't my skill cooldown moving?",
-  'guide.faq.cooldown.a':
-    "Skill and Mythic ability cooldowns only tick while combat is under way. They don't move during the prep phase between waves.",
   'guide.faq.branch.q': 'I picked the wrong legend path. Can I change it?',
   'guide.faq.branch.a':
     'No. The only way is to sell the tower and rebuild it, and a Lv10 tower refunds just 25%. You can read up on both paths in this Codex before choosing.',
@@ -511,8 +491,6 @@ export default {
   'guide.faq.shortcuts.col.key': 'Key',
   'guide.faq.shortcuts.col.action': 'Action',
   'guide.faq.shortcuts.build': 'Select {name}',
-  'guide.faq.shortcuts.skills': 'Skills 1–4',
-  'guide.faq.shortcuts.axis': 'Switch Ruler Sweep between horizontal / vertical',
   'guide.faq.shortcuts.space': 'Start the next wave / call it early',
   'guide.faq.shortcuts.speed': 'Switch speed 1× / 2× / 3×',
   'guide.faq.shortcuts.pause': 'Pause / resume',
@@ -587,7 +565,7 @@ export default {
   'guide.about.how.3.desc':
     'Towers earn XP by fighting, and the more XP they have, the cheaper the upgrade. Pick a legend path when you reach Legendary.',
   'guide.about.how.4.title': 'Take on higher difficulties',
-  'guide.about.how.4.desc': 'Unlock talents and skills with stars and ink, then head for the Endless Abyss and the leaderboards.',
+  'guide.about.how.4.desc': 'Spend stars and ink on talents, then take on the Abyss and the leaderboards.',
   'guide.about.board.alt': "Diagram: Book Walls bend the enemies' route into a zigzag",
   'guide.about.board.caption': 'Towers are walls: the longer the path, the more every tower gets to shoot.',
   'guide.about.faq.title': 'FAQ',
@@ -617,7 +595,7 @@ export default {
   'guide.enemy.goldbag.behavior':
     'Runs along the route very fast and regenerates quickly after 2s without being hit. Drops a big burst of coins when killed (collected automatically); if it escapes it costs no lives but steals a large chunk of gold.',
   'guide.enemy.goldbag.counter':
-    'Focus fire or use burst skills like the Big Eraser to take it down in one go; slows and roots keep it under fire so it never gets a breather to regenerate.',
+    "Focus fire to take it down in one go. Slows and stuns keep it in range longer, so don't give it time to heal.",
   'guide.affix.golden.counter':
     'Golden elites are tougher, but drop a pile of coins when killed. Focus them down; the coins are collected automatically.',
 } satisfies Dict;

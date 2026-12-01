@@ -27,7 +27,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'attacker-test',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 };
 

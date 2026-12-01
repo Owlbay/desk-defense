@@ -10,7 +10,7 @@
  *   channels[]：{ name, preset, baseUrl | baseUrlEnv, keyEnv, api?, models: (string | { model, thinking? })[] }
  *     preset = relay（OpenAI / Anthropic 兼容中转）| claude | openai | deepseek | openrouter | google | ollama | lmstudio | … （src/agent/config.ts PRESETS）
  *     Key 只从环境变量读（keyEnv），配置文件里出现 apiKey / key 字段会直接报错——配置文件可以放心分享。
- *   games：{ mode, maps[], difficulties[], seeds[], maxWaves?, pure?, autoWave? }——每个模型都打同样这些局（同种子 = 公平比较）
+ *   games：{ mode, maps[], difficulties[], seeds[], maxWaves?, autoWave? }——每个模型都打同样这些局（同种子 = 公平比较）
  *   concurrency：同时跑几局（缺省 3）；thinking：缺省思考等级（缺省 low）；budgetTokens：每局折算预算（缺省 2,000,000）
  *   upload：{ enabled, api?, nickname? }——nickname 里的 {model} 换成模型名（缺省 "{model}"）；
  *           每个模型一个固定的设备 id（由昵称 + 模型名派生），所以榜上每个模型各占一行、只保留最佳
@@ -55,7 +55,6 @@ interface BatchConfig {
     difficulties?: DifficultyId[];
     seeds?: string[];
     maxWaves?: number;
-    pure?: boolean;
     autoWave?: boolean;
   };
   concurrency?: number;
@@ -140,8 +139,6 @@ function expand(c: BatchConfig): Job[] {
                 map,
                 difficulty,
                 seed,
-                skills: ['eraser_strike', 'bell', 'whiteout_zone'],
-                pure: g.pure ?? true,
                 ...(g.autoWave !== undefined ? { autoWave: g.autoWave } : {}),
               } as RunOptions,
             });

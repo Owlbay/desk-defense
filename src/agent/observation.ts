@@ -1,7 +1,7 @@
 /**
  * 状态 → 紧凑观测（文档 10 §5）。
  *
- * 观测 = 一段紧凑 JSON（关键数值、塔摘要、按类型/距离分段聚合的敌人、下一波预告、事件、技能）
+ * 观测 = 一段紧凑 JSON（关键数值、塔摘要、按类型/距离分段聚合的敌人、下一波预告、事件）
  *      + 一张 12×14 ASCII 地图（图例见 MAP_LEGEND）。
  * 目标：常规局面 ≤ ~1500 token，40 座塔的后期局面 ≤ ~2500 token。
  */
@@ -75,7 +75,6 @@ export interface Observation {
   towers: string[];
   enemies: { alive: number; groups: EnemyGroupObs[]; front?: string; bosses?: string[] };
   next: { wave: number; tags: string[]; groups: string[]; earlyBonus: number };
-  skills: string[];
   events: string[];
   spawners: string[];
   pickups: string[];
@@ -260,9 +259,6 @@ export function observe(w: IWorld, o: ObservationOptions = {}): Observation {
       ),
       earlyBonus: s.nextWave.earlyBonus,
     },
-    skills: s.skills.map(
-      (k) => `${k.id}:${k.ready ? 'READY' : `cd${r1(k.cd)}`}${k.charges !== undefined ? ` charges${k.charges}` : ''} target=${k.target}`,
-    ),
     events: s.events
       .filter((e) => e.phase !== 'done')
       .map((e) => {

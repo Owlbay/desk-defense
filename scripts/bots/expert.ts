@@ -1,24 +1,13 @@
 /**
  * 高手：完整蛇形迷宫 + 补格、组合技相邻摆放、计算器罩主力、存钱罐贴计算器（复利）、
- * 书本墙升级、按收益升级到传奇并选强分支、安全时提前开波、挑时机放技能。
+ * 书本墙升级、按收益升级到传奇并选强分支、安全时提前开波。
  */
 import type { MapId, ModeId } from '../../src/core';
-import { campaignSkills } from './loadout';
 import type { BotParams } from './strategy';
 
-export function expert(ctx: { mode: ModeId; map: MapId }): BotParams {
-  const skills =
-    ctx.mode === 'campaign'
-      ? ctx.map === 'ch1'
-        ? campaignSkills('ch1')
-        : ctx.map === 'ch2'
-          ? ['bell', 'caffeine', 'eraser_strike']
-          : ['bell', 'caffeine', 'scholarship']
-      : ['eraser_strike', 'bell', 'caffeine'];
+export function expert(_ctx: { mode: ModeId; map: MapId }): BotParams {
   return {
     name: 'expert',
-    skills: skills as BotParams['skills'],
-    extraSkill: 'scholarship',
     mazeSegments: () => 99,
     wallShare: 0.5,
     rotation: [
@@ -52,7 +41,7 @@ export function expert(ctx: { mode: ModeId; map: MapId }): BotParams {
     upgrade: 'value',
     upgradeBias: 1.5,
     reserve: () => 0,
-    skillUse: 'smart',
+    play: 'smart',
     perkPriority: [
       'legend',
       'promotion',
@@ -61,12 +50,10 @@ export function expert(ctx: { mode: ModeId; map: MapId }): BotParams {
       'timemgmt',
       'notes',
       'sharpener',
-      'quickreview',
       'scholaraura',
       'safe',
       'drafting',
       'bulb',
-      'pocket',
       'pocketmoney',
       'staples',
       'quickglue',

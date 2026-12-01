@@ -594,30 +594,7 @@
   transform: translateY(2px) scale(0.97);
 }
 /* ───────────── 4. 技能栏 ───────────── */
-.skill-btn {
-  transition: transform var(--dur-xs) var(--ease-out);
-}
-.skill-btn:active {
-  transform: translateY(2px) scale(0.95);
-}
-.skill-btn .ico {
-  transition: filter var(--dur-m) var(--ease-out);
-}
-.skill-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgb(var(--hi-rgb) / calc(0.95 * var(--hi-k))) 0, rgba(245, 215, 110, 0.7) 45%, transparent 70%);
-  opacity: 0;
-  pointer-events: none;
-}
 /* 冷却好了：「叮」 */
-.skill-btn.ping {
-  animation: hud-ding var(--dur-l) var(--ease-spring);
-}
-.skill-btn.ping::after {
-  animation: hud-ding-flash var(--dur-l) ease-out;
-}
 @keyframes hud-ding {
   0% {
     transform: scale(0.9);
@@ -641,9 +618,6 @@
   }
 }
 /* 瞄准中：红圈（静态）+ 轻微呼吸 */
-.skill-btn.aiming {
-  animation: hud-aim 0.9s ease-in-out infinite;
-}
 @keyframes hud-aim {
   50% {
     transform: scale(1.07);
@@ -695,9 +669,6 @@
     transform: scale(0.75);
     opacity: 1;
   }
-}
-.axis-btn.show {
-  animation: hud-pop-in var(--dur-m) var(--ease-spring);
 }
 
 /* ───────────── 5. 波次面板 ───────────── */

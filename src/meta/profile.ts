@@ -1,4 +1,4 @@
-import type { Command, DifficultyId, DifficultyParams, MapId, RandomEventId, RunOptions, SkillId, TalentId } from '../core/types';
+import type { Command, DifficultyId, DifficultyParams, MapId, RandomEventId, RunOptions, TalentId } from '../core/types';
 import { type Locale, normalizeLocale } from '../i18n';
 import { type AiAssist, sanitizeAssist } from './aiAssist';
 import { type KV, safeStorage } from './storage';
@@ -62,7 +62,6 @@ export interface LastEndless {
   map: MapId;
   difficulty: DifficultyId;
   abyssLevel: number;
-  pure: boolean;
 }
 
 export interface LastCustom {
@@ -82,10 +81,9 @@ export interface Profile {
   campaignWave: Record<string, number>;
   currency: { star: number; ink: number };
   talents: Partial<Record<TalentId, number>>;
-  skills: { loadout: SkillId[]; levels: Partial<Record<SkillId, number>> };
   /** 无尽：难度键（easy / normal / … / abyss1..abyss10）→ 撑过的最高波数 */
   bestWave: Record<string, number>;
-  /** 难度键（纯净模式加 ':pure'）→ 前 10 名 */
+  /** 难度键（自动开波加 ':auto'）→ 前 10 名 */
   leaderboard: Record<string, LeaderEntry[]>;
   customBest: { wave: number; score: number; date: string } | null;
   /** 新手引导：已看过的提示 id */
@@ -95,8 +93,6 @@ export interface Profile {
   lastCustom: LastCustom | null;
   midRun: MidRun | null;
 }
-
-export const DEFAULT_LOADOUT: SkillId[] = ['eraser_strike', 'bell', 'whiteout_zone'];
 
 export function defaultSettings(): Settings {
   return {
@@ -120,7 +116,6 @@ export function defaultProfile(): Profile {
     campaignWave: {},
     currency: { star: 0, ink: 0 },
     talents: {},
-    skills: { loadout: [...DEFAULT_LOADOUT], levels: {} },
     bestWave: {},
     leaderboard: {},
     customBest: null,
@@ -175,13 +170,38 @@ function leaderEntries(x: unknown): LeaderEntry[] {
 
 function midRunOf(x: unknown): MidRun | null {
   if (!isObj(x) || x.v !== 1 || !isObj(x.opts) || !Array.isArray(x.log)) return null;
-  const opts = x.opts as unknown as RunOptions;
-  if (typeof opts.mode !== 'string' || typeof opts.map !== 'string' || !Array.isArray(opts.skills)) return null;
+  // 旧存档的 opts 里可能还带着已移除的技能字段（skills / skillLevels），去掉免得提交成绩时被服务端拒绝
+  const { skills: _skills, skillLevels: _levels, ...rest } = x.opts as Record<string, unknown>;
+  const opts = rest as unknown as RunOptions;
+  if (typeof opts.mode !== 'string' || typeof opts.map !== 'string') return null;
   const log = (x.log as unknown[]).filter(
     (e): e is { tick: number; cmd: Command } => isObj(e) && typeof e.tick === 'number' && isObj(e.cmd),
   );
   const aiAssist = sanitizeAssist(x.aiAssist);
   return { v: 1, opts, tick: num(x.tick, 0), log, wave: num(x.wave, 0), savedAt: num(x.savedAt, 0), ...(aiAssist ? { aiAssist } : {}) };
+}
+
+/** 已移除的天赋：每级退还的星星（按星星价，见 v0.3.10 移除技能） */
+const REMOVED_TALENT_STARS: Record<string, number> = { alarm: 2, bigbag: 6 };
+
+/**
+ * 主动技能已移除（v0.3.10）：旧存档里升过的技能退还墨水（Lv2 100、Lv3 250），
+ * 「闹钟」「大书包」两个技能相关天赋按星星价退还。只在旧字段还在时发生一次（保存后旧字段就没了）。
+ */
+function refundRemoved(raw: Record<string, unknown>, p: Profile): void {
+  if (isObj(raw.skills) && isObj(raw.skills.levels)) {
+    for (const v of Object.values(raw.skills.levels)) {
+      const lv = Math.floor(num(v, 1));
+      if (lv >= 2) p.currency.ink += 100;
+      if (lv >= 3) p.currency.ink += 250;
+    }
+  }
+  const talents = p.talents as Record<string, number>;
+  for (const [id, star] of Object.entries(REMOVED_TALENT_STARS)) {
+    const lv = Math.max(0, Math.floor(talents[id] ?? 0));
+    if (lv > 0) p.currency.star += lv * star;
+    delete talents[id];
+  }
 }
 
 /** 把任意 JSON 规范化为合法存档（缺失字段补默认值） */
@@ -196,17 +216,15 @@ export function normalizeProfile(raw: unknown): Profile {
     p.currency.ink = Math.max(0, num(raw.currency.ink, 0));
   }
   p.talents = numRecord(raw.talents) as Profile['talents'];
-  if (isObj(raw.skills)) {
-    const lo = raw.skills.loadout;
-    if (Array.isArray(lo)) {
-      const ids = lo.filter((s): s is SkillId => typeof s === 'string');
-      p.skills.loadout = Array.from(new Set(ids)).slice(0, 4);
-    }
-    p.skills.levels = numRecord(raw.skills.levels) as Profile['skills']['levels'];
-  }
+  refundRemoved(raw, p);
   p.bestWave = numRecord(raw.bestWave);
   if (isObj(raw.leaderboard)) {
-    for (const [k, v] of Object.entries(raw.leaderboard)) p.leaderboard[k] = leaderEntries(v);
+    // 纯净模式已移除：旧的 ':pure' 榜并入同难度的普通榜
+    for (const [k0, v] of Object.entries(raw.leaderboard)) {
+      const k = k0.replace(':pure', '');
+      const list = p.leaderboard[k] ? [...p.leaderboard[k], ...leaderEntries(v)] : leaderEntries(v);
+      p.leaderboard[k] = k === k0 && !p.leaderboard[k] ? list : leaderEntries(list.sort((x, y) => y.score - x.score || y.wave - x.wave));
+    }
   }
   if (isObj(raw.customBest)) {
     p.customBest = {
@@ -235,7 +253,6 @@ export function normalizeProfile(raw: unknown): Profile {
       map: (typeof l.map === 'string' ? l.map : 'ch1') as MapId,
       difficulty: (typeof l.difficulty === 'string' ? l.difficulty : 'normal') as DifficultyId,
       abyssLevel: Math.max(1, Math.min(10, num(l.abyssLevel, 1))),
-      pure: l.pure === true,
     };
   }
   if (isObj(raw.lastCustom)) {

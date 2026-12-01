@@ -338,8 +338,8 @@ export function idleLine(w: IWorld, ps?: PlannerState): string | undefined {
 
 /** 需要模型应对的怪物类事件（ev 行的补充，按当前局面给一句话；速查表里有对策） */
 const EVENT_HINT: Record<string, string> = {
-  tea_break: 'enemies heal: burst skills / pen ink',
-  shield_supply: 'shields up: eraser / burst skills',
+  tea_break: 'enemies heal: burst damage / pen ink',
+  shield_supply: 'shields up: eraser / burst damage',
   medic_squad: 'healers: kill wo first (pen/aoe)',
   frenzy: 'fast enemies, +50% kill gold: slow, buy DPS',
   bounty: '2x kill gold: buy DPS now',
@@ -347,7 +347,7 @@ const EVENT_HINT: Record<string, string> = {
 };
 
 /**
- * EVT 行：进行中的怪物类事件 + 金色目标（金币袋怪 / 金色精英，击杀掉硬币）+ 就绪的爆发技能。
+ * EVT 行：进行中的怪物类事件 + 金色目标（金币袋怪 / 金色精英，击杀掉硬币）。
  * 没有相关事件时返回 undefined。
  */
 export function eventLine(w: IWorld): string | undefined {
@@ -363,12 +363,11 @@ export function eventLine(w: IWorld): string | undefined {
   }
   const gold = s.enemies.filter((e) => e.hp > 0 && (e.id === 'goldbag' || e.affixes.includes('golden')));
   if (gold.length) {
-    const ready = s.skills.filter((k) => k.ready && (k.target === 'circle' || k.target === 'line')).map((k) => k.id);
     parts.push(
       `coin targets ${gold
         .slice(0, 3)
         .map((e) => `${code(e.id)}#${e.uid} ${Math.round(e.x)},${Math.round(e.y)} ${Math.round(e.hp + e.shield)}hp`)
-        .join(', ')}: focus${ready.length ? ` (${ready.join('/')} R)` : ''}`,
+        .join(', ')}: focus`,
     );
   }
   return parts.length ? `EVT ${parts.join(' | ')}` : undefined;

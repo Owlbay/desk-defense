@@ -49,8 +49,6 @@ export default {
   // 离线演示（脚本策略）对玩家指令的回应："P<id> ok: …" / "P<id> <cannot>: …"
   'agent.dock.demoAck.cannot': '無法',
   'agent.dock.demoAck.unknown': '離線示範只聽得懂 防空 / 集火 Boss / 存錢 / 拉長迷宮 / 範圍傷害 / 拆牆 / 別動某邊 / 開波 / 升級',
-  'agent.dock.demoAck.noBoss': '場上現在沒有 Boss',
-  'agent.dock.demoAck.noAoe': '沒有就緒的範圍技能',
   'agent.dock.demoAck.hold': '這回合不再建新塔',
   'agent.dock.instrTag': '玩家指令',
   'agent.dock.instrBadge': '指令 {n}',

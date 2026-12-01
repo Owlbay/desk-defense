@@ -1,10 +1,8 @@
 import type { BuildOption, TowerId } from '../../core/types';
 import { ui } from '../../game/UiStore';
 import { t } from '../../i18n';
-import { parseUnlock } from '../../meta/progress';
 import { towerIcon } from '../assets';
 import { audio } from '../audio';
-import { TOWER_META } from '../coreMeta';
 import { h, img, setText, toggle } from '../dom';
 import { G } from '../icons';
 import { BUILD_KEYS, type GameCtx } from './context';
@@ -55,11 +53,7 @@ export class BuildBar {
     }
     if (!o.unlocked) {
       audio.play('error');
-      const u = parseUnlock(TOWER_META[id]?.unlock);
-      this.ctx.toast(
-        u ? t('ui.build.unlockAt', { name: o.name, chapter: u.chapter, wave: u.wave }) : t('ui.build.locked', { name: o.name }),
-        'warn',
-      );
+      this.ctx.toast(t('ui.build.locked', { name: o.name }), 'warn');
       return;
     }
     if (o.limitReached) {
@@ -69,7 +63,7 @@ export class BuildBar {
     }
     audio.play('select');
     this.clearNew(b);
-    ui.set({ build: id, selected: null, aiming: null, relocateFrom: null, pending: null });
+    ui.set({ build: id, selected: null, pending: null });
     if (!o.affordable) this.ctx.toast(t('ui.build.needGold', { n: o.cost }), 'warn');
   }
 

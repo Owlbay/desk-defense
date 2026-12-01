@@ -11,7 +11,6 @@ const opts = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'route-len',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   fixedLayout: true,
   ...o,
 });

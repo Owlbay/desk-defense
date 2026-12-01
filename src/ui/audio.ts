@@ -1,4 +1,4 @@
-import type { GameEvent, SkillId, TowerId } from '../core/types';
+import type { GameEvent, TowerId } from '../core/types';
 import { MUSIC_STYLES, MusicEngine, type MusicState, type MusicStylePref } from './music';
 
 export type { MusicState, MusicStyle, MusicStylePref } from './music';
@@ -44,7 +44,6 @@ export type Sfx =
   | 'perk'
   | 'win'
   | 'lose'
-  | 'skill'
   // 文档 09 / 11
   | 'eventWarn'
   | 'eventStart'
@@ -345,9 +344,6 @@ class AudioEngine {
       case 'lose':
         this.arp([67, 63, 60, 55], 0.22, { type: 'sawtooth', gain: 0.1, len: 0.5 });
         break;
-      case 'skill':
-        this.skill(variant as SkillId | undefined);
-        break;
       case 'eventWarn':
         // variant = tone：bad 低沉双音 / good 明亮上行 / neutral 中性铃
         if (variant === 'bad') {
@@ -451,53 +447,6 @@ class AudioEngine {
     }
   }
 
-  private skill(id: SkillId | undefined): void {
-    switch (id) {
-      case 'eraser_strike':
-        this.noise(0.35, { freq: 400, q: 0.6, gain: 0.4, sweep: 90, type: 'lowpass' });
-        this.tone(120, 0.3, { type: 'sine', gain: 0.4, slide: 45 });
-        break;
-      case 'bell':
-        [0, 0.02].forEach((d, i) => {
-          this.tone(midi(84 + i * 7), 1.2, { type: 'sine', gain: 0.16, delay: d });
-          this.tone(midi(84 + i * 7) * 2.76, 0.6, { type: 'sine', gain: 0.05, delay: d });
-        });
-        for (let i = 0; i < 6; i++) this.tone(midi(91), 0.05, { type: 'triangle', gain: 0.06, delay: 0.05 * i });
-        break;
-      case 'whiteout_zone':
-        this.noise(0.35, { freq: 1200, q: 0.8, gain: 0.18, sweep: 300 });
-        break;
-      case 'caffeine':
-        this.arp([60, 67, 72, 79, 84], 0.04, { type: 'sawtooth', gain: 0.07, len: 0.18 });
-        break;
-      case 'ruler_sweep':
-        this.noise(0.3, { freq: 400, q: 1.5, gain: 0.25, sweep: 5000 });
-        this.tone(200, 0.2, { type: 'triangle', gain: 0.15, slide: 600 });
-        break;
-      case 'scholarship':
-        for (let i = 0; i < 5; i++) this.tone(midi(88 + (i % 2) * 5), 0.08, { type: 'square', gain: 0.05, delay: i * 0.06 });
-        break;
-      case 'relocate':
-        this.tone(300, 0.25, { type: 'triangle', gain: 0.15, slide: 700 });
-        this.tone(700, 0.2, { type: 'triangle', gain: 0.12, slide: 300, delay: 0.22 });
-        break;
-      case 'inspiration':
-        this.arp([76, 81, 84, 88, 93], 0.05, { type: 'sine', gain: 0.16, len: 0.4 });
-        break;
-      case 'magnifier':
-        this.tone(midi(81), 0.5, { type: 'sine', gain: 0.12, slide: midi(88) });
-        this.noise(0.3, { freq: 5000, q: 0.5, gain: 0.05, type: 'highpass' });
-        break;
-      case 'seal_tape':
-        // 撕胶带
-        this.noise(0.35, { freq: 1800, q: 2.5, gain: 0.16, sweep: 3800 });
-        this.noise(0.08, { freq: 600, q: 1, gain: 0.15, delay: 0.34 });
-        break;
-      default:
-        this.arp([72, 79], 0.06, { gain: 0.15 });
-    }
-  }
-
   /** 把游戏事件映射为音效 */
   onGameEvent(ev: GameEvent): void {
     switch (ev.type) {
@@ -527,8 +476,6 @@ class AudioEngine {
       case 'waveEnd':
         this.musicEvent('build');
         return this.play('waveEnd');
-      case 'skill':
-        return this.play('skill', ev.skill);
       case 'perkOffer':
         return this.play('perkOffer');
       case 'perkChosen':

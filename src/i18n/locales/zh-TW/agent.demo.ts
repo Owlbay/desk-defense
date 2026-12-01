@@ -12,8 +12,6 @@ export default {
   'agent.demo.wall': '迷宮：在路線 ({x},{y}) 放牆能讓路線變長 {gain} 格 → 放牆。',
   'agent.demo.build': '建塔：輪到 {tower}，覆蓋路格最多的空位是 ({x},{y})。',
   'agent.demo.upgrade': '升級：塔數已夠或金幣充足（{gold}），升級最低級的 #{uid}（Lv{level}，{cost} 金幣）。',
-  'agent.demo.skill': '技能：離出口 ≤4 格的敵人 {near} 個。',
-  'agent.demo.skillBoss': '技能：離出口 ≤4 格的敵人 {near} 個，場上有 Boss。',
   'agent.demo.startWave': '手動開波模式、正在建造階段 → 開下一波。',
   'agent.demo.idle': '沒有值得做的動作，保持現狀。',
   'agent.demo.intent': '決策原因：{reasons}；金幣 {gold} → {actions}',

@@ -12,12 +12,12 @@ import {
   nicknameError,
 } from '../../src/ui/online/util';
 
-const base: RunOptions = { mode: 'endless', map: 'ch1', difficulty: 'normal', skills: [], seed: 'ABC123', autoWave: true };
+const base: RunOptions = { mode: 'endless', map: 'ch1', difficulty: 'normal', seed: 'ABC123', autoWave: true };
 
 describe('online ui helpers', () => {
   it('detects daily runs by seed + map + difficulty', () => {
     const info = dailyInfo('2026-11-20');
-    const opts = dailyRunOptions(info, ['bell']);
+    const opts = dailyRunOptions(info);
     expect(dailyDayOfOpts(opts)).toBe('2026-11-20');
     expect(boardOfRun(opts)).toBe('daily:2026-11-20');
     expect(dailyDayOfOpts({ ...opts, map: info.map === 'ch1' ? 'ch2' : 'ch1' })).toBeNull();

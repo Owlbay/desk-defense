@@ -17,7 +17,6 @@ const opts = (seed: string, gold = 150): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed,
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
   fixedLayout: true,
   custom: { eventRate: 0, startGold: gold, lives: 1000 },
@@ -51,10 +50,6 @@ describe('agent: monster events', () => {
     expect(eventNeedsDecision('tea_break', w)).toBe(false);
     expect(eventNeedsDecision('lamp_outage', w)).toBe(false);
     expect(eventNeedsDecision('bounty', w)).toBe(true);
-    for (const k of w.state.skills) {
-      k.ready = false;
-      k.cd = 30;
-    }
     w.state.gold = 0;
     expect(eventNeedsDecision('bounty', w)).toBe(false);
     expect(eventNeedsDecision('training', w)).toBe(false);

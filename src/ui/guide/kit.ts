@@ -5,7 +5,7 @@
 import { t, tOr } from '../../i18n';
 import { type Child, h } from '../dom';
 
-export const TAB_IDS = ['play', 'tower', 'enemy', 'affix', 'skill', 'combo', 'ai', 'faq'] as const;
+export const TAB_IDS = ['play', 'tower', 'enemy', 'affix', 'perk', 'combo', 'ai', 'faq'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** 可搜索、可深链的条目：#guide/<tab>/<id> */
@@ -30,7 +30,7 @@ export interface TabContext {
   /** 跳到别的条目 */
   go(path: GuidePath): void;
   /** 关闭图鉴并打开游戏里的其它页面 */
-  openRoute(name: 'ai' | 'settings' | 'skills' | 'talents'): void;
+  openRoute(name: 'ai' | 'settings' | 'talents'): void;
 }
 
 export interface TabModule {
@@ -136,12 +136,6 @@ export function icon(src: string, cls = 'guide-ico', size?: number): HTMLElement
     i.height = size;
   }
   return i;
-}
-
-/** 解锁条件：'default' → 开局可用；'2-5' → 战役 2-5 */
-export function unlockLabel(unlock: string | undefined): string {
-  const m = /^(\d+)-(\d+)$/.exec(unlock ?? '');
-  return m ? t('guide.unlock.campaign', { c: m[1], w: m[2] }) : t('guide.unlock.default');
 }
 
 export const yesNo = (b: boolean): string => (b ? t('guide.yes') : t('guide.no'));

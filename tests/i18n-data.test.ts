@@ -82,7 +82,6 @@ const rich = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'i18n-seed',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   fixedLayout: true,
   custom: { startGold: 100000 },
   ...o,
@@ -164,7 +163,7 @@ describe('locale switching', () => {
       [0, { type: 'place', tower: 'pencil', cx: 7, cy: 2 }],
       [1, { type: 'place', tower: 'glue', cx: 4, cy: 5 }],
       [2, { type: 'startWave' }],
-      [400, { type: 'cast', skill: 'eraser_strike', x: 6, y: 4 }],
+      [400, { type: 'place', tower: 'pencil', cx: 1, cy: 2 }],
       [900, { type: 'startWave' }],
     ];
     const runIn = async (l: Locale) => {

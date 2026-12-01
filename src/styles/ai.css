@@ -718,8 +718,6 @@
 .game.ai-driving .g-info button,
 .game.ai-driving .g-info select,
 .game.ai-driving .g-info input,
-.game.ai-driving .g-skills,
-.game.ai-driving .g-skills *,
 .game.ai-driving .perk-overlay,
 .game.ai-driving .perk-overlay *,
 .game.ai-driving .g-wave .wave-actions > :first-child,
@@ -728,7 +726,6 @@
 }
 
 .game.ai-driving .g-build,
-.game.ai-driving .g-skills,
 .game.ai-driving .g-wave .wave-actions > :first-child {
   opacity: 0.6;
 }

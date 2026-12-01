@@ -29,7 +29,7 @@ export interface PartDef {
 
 export interface AssetDef {
   name: string; // 'towers/pencil_t1'
-  group: 'towers' | 'enemies' | 'affixes' | 'skills' | 'abilities';
+  group: 'towers' | 'enemies' | 'affixes' | 'abilities';
   vb: number;
   parts: PartDef[];
 }
@@ -46,7 +46,7 @@ function parseAll(): AssetDef[] {
   const parser = new DOMParser();
   const ser = new XMLSerializer();
   for (const [path, raw] of Object.entries(RAW)) {
-    const m = /art\/(towers|enemies|affixes|skills|abilities)\/([^/]+)\.svg$/.exec(path);
+    const m = /art\/(towers|enemies|affixes|abilities)\/([^/]+)\.svg$/.exec(path);
     if (!m) continue;
     const group = m[1] as AssetDef['group'];
     const name = `${group}/${m[2]}`;
@@ -62,7 +62,7 @@ function parseAll(): AssetDef[] {
     const parts: { name: string; nodes: string[] }[] = [];
     let staticIdx = 0;
     let lastStatic = false;
-    if (group === 'affixes' || group === 'skills' || group === 'abilities') {
+    if (group === 'affixes' || group === 'abilities') {
       // 图标：整张图作为一个部件
       const nodes: string[] = [];
       for (const ch of Array.from(root.children)) {
@@ -198,7 +198,7 @@ export class ArtAtlas {
     for (const a of assetDefs()) {
       let px: number;
       if (a.group === 'affixes') px = Math.round(unitPx * 0.32);
-      else if (a.group === 'skills' || a.group === 'abilities') px = Math.round(unitPx * 0.8);
+      else if (a.group === 'abilities') px = Math.round(unitPx * 0.8);
       else px = Math.round(unitPx * (a.vb / 128) * PAD_MUL);
       px = Math.max(8, Math.min(px, 440));
       for (const p of a.parts) jobs.push({ asset: a.name, part: p.name, svg: p.svg.replace(/__S__/g, String(px)), px });

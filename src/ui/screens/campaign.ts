@@ -7,7 +7,7 @@ import { audio } from '../audio';
 import { MAP_META, TOWER_META } from '../coreMeta';
 import { h, img } from '../dom';
 import { G } from '../icons';
-import { buildRunOptions, loadoutStrip, starRow, switchRow } from './common';
+import { buildRunOptions, starRow, switchRow } from './common';
 import { burst, motionOK } from './motion';
 
 /** 上次在战役页看到的星数：赢了一局回来时，新得的星星依次弹出 */
@@ -129,7 +129,6 @@ export function campaignScreen(app: App): Screen {
       h('div.chapter-list', null, cards),
       h('section.card.section.run-options', null, autoSw.el, fixedSw.el),
       h('p.muted.center', null, t('ui.campaign.starRule')),
-      loadoutStrip(app, { name: 'campaign' }),
     ),
   );
   saveSeen(nowSeen);

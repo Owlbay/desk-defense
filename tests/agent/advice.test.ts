@@ -11,7 +11,6 @@ const opts = (seed: string): RunOptions =>
     map: 'ch1',
     difficulty: 'normal',
     seed,
-    skills: ['eraser_strike', 'bell', 'whiteout_zone'],
     pure: true,
   }) as RunOptions;
 

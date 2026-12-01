@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import type { TraceEvent } from '../../src/agent/trace';
 import { createWorld } from '../../src/core';
-import { SKILL_META, TOWER_META } from '../../src/core';
+import { TOWER_META } from '../../src/core';
 import type { Command, CommandResult, GameEvent, RunOptions } from '../../src/core/types';
 import { setLocale } from '../../src/i18n';
 import en from '../../src/i18n/locales/en/agent.ops';
@@ -271,7 +271,6 @@ describe('真实世界：放置 / 拆除 / 被拒', () => {
       map: 'ch1',
       difficulty: 'normal',
       seed: 'ops',
-      skills: ['eraser_strike', 'bell'],
       pure: true,
       autoWave: false,
     };
@@ -328,7 +327,6 @@ describe('文案', () => {
   const wave: Op = { k: 'wave', ok: true, wave: 9, gold: 12 };
   const end: Op = { k: 'end', ok: true, note: 'hold' };
   const rej: Op = { k: 'place', ok: false, tower: 'stapler', cells: [{ x: 6, y: 11 }], code: 'enemyHere', reason: 'x' };
-  const cast: Op = { k: 'cast', ok: true, skill: 'eraser_strike', cells: [{ x: 6, y: 8 }] };
   const spec: Op = { k: 'evolve', ok: true, tower: 'pencil', uid: 12, track: 2, level: 1, gold: -500 };
   const maze = {
     kind: 'intent' as const,
@@ -350,7 +348,6 @@ describe('文案', () => {
     expect(opGold(wave)).toBeNull();
     expect(opLine(end)).toBe('结束本回合（笔记：hold）');
     expect(opLine(rej)).toBe(`✗ 被拒绝：建造 ${TOWER_META.stapler.name} @ (6,11) — 有敌人在这里`);
-    expect(opLine(cast)).toBe(`施放 ${SKILL_META.eraser_strike.name} @ (6,8)`);
     expect(opLine(spec)).toBe(`专精 ${P}#12：神话能力 → 1 级`);
     expect(opLine({ ...spec, level: undefined, track: 0 })).toBe(`专精 ${P}#12：特性一`);
     expect(groupTitle(maze)).toBe('造迷宫（蛇形，预算 80）');

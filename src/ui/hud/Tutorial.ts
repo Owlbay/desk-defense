@@ -3,7 +3,6 @@ import { fmtRatio, maxCells } from '../../game/route-length';
 import { ui } from '../../game/UiStore';
 import { onLocaleChange, t } from '../../i18n';
 import { audio } from '../audio';
-import { SKILL_META } from '../coreMeta';
 import { h, setText } from '../dom';
 import type { GameCtx } from './context';
 import { firstStep, ghostSegment, type LessonEvent, lessonStep, MAZE_STEPS, type MazeStep } from './maze-lesson';
@@ -19,7 +18,6 @@ export type TutorialStep =
   | 'ch1-wall'
   | 'ch1-upgrade'
   | 'ch1-sell'
-  | 'ch1-boss'
   // 摆迷宫小教学（放下第一座铅笔之后；步骤推进见 maze-lesson.ts）
   | MazeStep
   // 所有模式通用的一次性提示（文档 09 / 11）
@@ -34,8 +32,6 @@ interface Targets {
   start(): HTMLElement | null;
   info(): HTMLElement | null;
   board(): HTMLElement | null;
-  skill(id: 'eraser_strike'): HTMLElement | null;
-  skills(): HTMLElement | null;
   /** 随机事件横幅 / 即将发生时间轴 */
   events(): HTMLElement | null;
   /** 顶栏的 AI 按钮 */
@@ -56,9 +52,7 @@ const isMaze = (s: TutorialStep | undefined): s is MazeStep => !!s && (MAZE_STEP
 
 /** 气泡文字：ui.tutorial.<step>.title / .body */
 const text = (step: TutorialStep): { title: string; body: string } => {
-  // 技能名来自数据层（已翻译），文案里用占位符引用
-  const p = { eraser: SKILL_META.eraser_strike?.name ?? 'eraser_strike', tape: SKILL_META.seal_tape?.name ?? 'seal_tape' };
-  return { title: t(`ui.tutorial.${step}.title`, p), body: t(`ui.tutorial.${step}.body`, p) };
+  return { title: t(`ui.tutorial.${step}.title`), body: t(`ui.tutorial.${step}.body`) };
 };
 
 export class Tutorial {
@@ -209,7 +203,6 @@ export class Tutorial {
           this.ack('ch1-start');
         }
         if (cur === 'ch1-start' || cur === 'ch1-place') this.done();
-        if (ev.tags.includes('boss') || ev.wave === 10) this.show('ch1-boss');
         break;
       case 'waveEnd':
         if (ev.wave === 1) this.show('ch1-wall');
@@ -221,9 +214,6 @@ export class Tutorial {
         break;
       case 'sell':
         if (cur === 'ch1-sell') this.done();
-        break;
-      case 'skill':
-        if (cur === 'ch1-boss') this.done();
         break;
       case 'gameOver':
         this.hide();
@@ -242,8 +232,6 @@ export class Tutorial {
       case 'ch1-upgrade':
       case 'ch1-sell':
         return () => this.tg.info() ?? this.tg.board();
-      case 'ch1-boss':
-        return () => this.tg.skill('eraser_strike') ?? this.tg.skills();
       case 'ch1-maze-row':
       case 'ch1-maze-snake':
       case 'ch1-maze-lanes':

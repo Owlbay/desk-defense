@@ -8,8 +8,8 @@
  * 2) 辅助塔：同样金币的 一半铅笔 + 一半辅助塔，对比 全部铅笔。
  * 3) 传奇分支：每种塔 3 座直接升到 Lv10 的 A / B 分支（配 8 座 Lv5 铅笔打底），比较 25～40 波这些塔的输出与漏怪。
  * 4) 神话（文档 11 §5）：同样的布置但 3 座塔专精点满（3/3/3；苍蝇拍：1 座，配 8 座 Lv5 订书机），只有第一座的神话能力自动释放（其余压住冷却），统计 40～52 波：
- *    A / B 的"打掉的生命占比"之比（目标 ±15%），以及能力单次释放的价值 ÷ 大橡皮单次释放的价值（目标 1～1.5）。
- *    价值 = 开 / 关能力（或大橡皮）两局的漏掉生命之差 ÷ 释放次数。
+ *    A / B 的"打掉的生命占比"之比（目标 ±15%），以及能力单次释放的价值。
+ *    价值 = 开 / 关能力两局的漏掉生命之差 ÷ 释放次数。
  * 5) 台灯联动（文档 02 §2.5）：同样的位置（挨在一起），联动开 / 关（LAMP.link = 0）对比 Boss 波与普通波的输出；
  *    再拿 10 座激光笔（不限座数的大组）与同样金币的传奇 A 铅笔 / 尺子比较。单塔性价比里的"孤灯"用 --patch '{"lamp.link":0}' 跑 solo。
  */
@@ -44,15 +44,13 @@ if (patchArg) {
   }
 }
 
-function world(map: MapId, seed: string, skills: 'eraser_strike'[] = []): IWorld {
+function world(map: MapId, seed: string): IWorld {
   // 对比塔的输出：手动开波、关闭随机事件、固定杂物布局（文档 09 的动态因素会干扰对比）
   return createWorld({
     mode: 'custom',
     map,
     difficulty: 'normal',
     seed,
-    skills,
-    pure: true,
     autoWave: false,
     fixedLayout: true,
     custom: { lives: 1e6, startGold: 1e6, interestCap: 0, eventRate: 0 },
@@ -126,7 +124,7 @@ function runWaves(w: IWorld, from: number, to: number, onWave?: (wave: number) =
   for (let guard = 0; guard < 60 * 60 * 60 * 2; guard++) {
     if (s.phase === 'perk') {
       // 只选不影响战斗的增益，避免干扰对比
-      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'quickreview', 'compound', 'tradein', 'pocket'];
+      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'compound', 'tradein'];
       const c = s.perkChoices!.find((x) => neutral.includes(x.id)) ?? s.perkChoices!.find((x) => !x.needsTower)!;
       w.command({ type: 'choosePerk', id: c.id });
       continue;
@@ -256,14 +254,14 @@ interface MythOut {
   casts: number;
 }
 
-/** 跑第 1～to 波，统计 from 起的出怪生命、漏掉的生命（漏怪时的剩余生命 + 护盾）、释放次数；cast 每 20 步调用一次 */
-function mythRun(w: IWorld, from: number, to: number, cast?: () => void, each?: () => void): MythOut {
+/** 跑第 1～to 波，统计 from 起的出怪生命、漏掉的生命（漏怪时的剩余生命 + 护盾）、释放次数 */
+function mythRun(w: IWorld, from: number, to: number, each?: () => void): MythOut {
   const s = w.state;
   const out: MythOut = { spawned: 0, leaked: 0, casts: 0 };
   const last = new Map<number, { id: string; hp: number }>();
   for (let step = 0; step < 60 * 60 * 60 * 2; step++) {
     if (s.phase === 'perk') {
-      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'quickreview', 'compound', 'tradein', 'pocket'];
+      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'compound', 'tradein'];
       const c = s.perkChoices!.find((x) => neutral.includes(x.id)) ?? s.perkChoices!.find((x) => !x.needsTower)!;
       w.command({ type: 'choosePerk', id: c.id });
       continue;
@@ -272,7 +270,6 @@ function mythRun(w: IWorld, from: number, to: number, cast?: () => void, each?: 
       if (s.wave >= to) break;
       w.command({ type: 'startWave' });
     }
-    if (cast && s.wave >= from && step % 20 === 0) cast();
     each?.();
     last.clear();
     for (const e of s.enemies) last.set(e.uid, { id: e.id, hp: e.hp + e.shield });
@@ -290,7 +287,7 @@ function mythRun(w: IWorld, from: number, to: number, cast?: () => void, each?: 
           last.delete(uid);
           break;
         }
-      } else if (ev.type === 'towerAbility' || (ev.type === 'skill' && ev.skill === 'eraser_strike')) out.casts++;
+      } else if (ev.type === 'towerAbility') out.casts++;
     }
   }
   return out;
@@ -300,11 +297,9 @@ function mythicBench(): void {
   const from = 40;
   const to = 52;
   console.log(`\n## 4) 神话：3 座专精 3/3/3（A / B，能力自动释放）+ 8 座 Lv5 铅笔，统计第 ${from}～${to} 波`);
-  console.log(
-    '   打掉占比 = 1 − 漏掉生命 / 出怪生命；能力价值 = (关能力漏掉 − 开能力漏掉) / 次数（只有 1 座塔放能力），与同布置下"大橡皮"的同一指标相比',
-  );
-  const setup = (id: TowerId, br: Branch, map: MapId, seed: string, skills: 'eraser_strike'[] = []): IWorld => {
-    const w = world(map, seed, skills);
+  console.log('   打掉占比 = 1 − 漏掉生命 / 出怪生命；能力价值 = (关能力漏掉 − 开能力漏掉) / 次数（只有 1 座塔放能力）');
+  const setup = (id: TowerId, br: Branch, map: MapId, seed: string): IWorld => {
+    const w = world(map, seed);
     buildMaze(w);
     // 苍蝇拍：打底换成只打地面的订书机、只放 1 座，否则飞行敌人全被打光，防空能力没有可衡量的价值
     const air = id === 'swatter';
@@ -317,7 +312,7 @@ function mythicBench(): void {
     return w;
   };
   // 神话能力在 core 里自动释放。只让第一座放（另外两座压住冷却 / 充能）：三座同时放会互相重叠（全场定身、白昼……），
-  // 每次释放的价值就被低估了；大橡皮也只有一个施法者。keep = 0：全部压住（"关能力"对照）
+  // 每次释放的价值就被低估了。keep = 0：全部压住（"关能力"对照）
   const suppress = (w: IWorld, keep: number) => {
     const myth = [...w.state.towers.values()].filter((t) => t.spec[2] >= 1).slice(keep);
     return () => {
@@ -327,29 +322,15 @@ function mythicBench(): void {
       }
     };
   };
-  const eraserCaster = (w: IWorld) => () => {
-    const sk = w.state.skills.find((k) => k.id === 'eraser_strike');
-    if (!sk || sk.cd > 0 || w.state.enemies.length < 3) return;
-    let best: { x: number; y: number; v: number } | null = null;
-    for (const a of w.state.enemies) {
-      let v = 0;
-      for (const b of w.state.enemies) if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= 2.25) v += b.hp + b.shield;
-      if (!best || v > best.v) best = { x: a.x, y: a.y, v };
-    }
-    if (best) w.command({ type: 'cast', skill: 'eraser_strike', x: best.x, y: best.y });
-  };
   const ratios: number[] = [];
-  const values: string[] = [];
-  const eraserVals: number[] = [];
   const only = arg('towers', '');
   for (const id of LEGENDS) {
     if (only && !only.split(',').includes(id)) continue;
-    const r: Record<Branch, { on: MythOut; off: MythOut; er: MythOut }> = {} as never;
+    const r: Record<Branch, { on: MythOut; off: MythOut }> = {} as never;
     for (const br of ['A', 'B'] as Branch[]) {
       const acc = {
         on: { spawned: 0, leaked: 0, casts: 0 },
         off: { spawned: 0, leaked: 0, casts: 0 },
-        er: { spawned: 0, leaked: 0, casts: 0 },
       };
       const add = (a: MythOut, b: MythOut) => {
         a.spawned += b.spawned;
@@ -360,11 +341,9 @@ function mythicBench(): void {
         for (let k = 0; k < SEEDS; k++) {
           const seed = `myth-${map}-${k}`;
           const w1 = setup(id, br, map, seed);
-          add(acc.on, mythRun(w1, from, to, undefined, suppress(w1, 1)));
+          add(acc.on, mythRun(w1, from, to, suppress(w1, 1)));
           const w2 = setup(id, br, map, seed);
-          add(acc.off, mythRun(w2, from, to, undefined, suppress(w2, 0)));
-          const w3 = setup(id, br, map, seed, ['eraser_strike']);
-          add(acc.er, mythRun(w3, from, to, eraserCaster(w3), suppress(w3, 0)));
+          add(acc.off, mythRun(w2, from, to, suppress(w2, 0)));
         }
       r[br] = acc;
     }
@@ -375,18 +354,13 @@ function mythicBench(): void {
     const d = TOWERS[id];
     const line = (br: Branch) => {
       const o = r[br];
-      const ev = val(o.er, o.off);
       const av = val(o.on, o.off);
-      values.push(`${id}_${br.toLowerCase()} ${ev > 0 ? (av / ev).toFixed(2) : '—'}`);
-      eraserVals.push(ev);
-      return `${br} 打掉 ${(kill(o.on) * 100).toFixed(1)}%（关能力 ${(kill(o.off) * 100).toFixed(1)}%）能力 ${pad((o.on.casts / (MAPS.length * SEEDS)).toFixed(1), 4)} 次/局 价值×大橡皮 ${ev > 0 ? (av / ev).toFixed(2) : '—'}`;
+      return `${br} 打掉 ${(kill(o.on) * 100).toFixed(1)}%（关能力 ${(kill(o.off) * 100).toFixed(1)}%）能力 ${pad((o.on.casts / (MAPS.length * SEEDS)).toFixed(1), 4)} 次/局 每次少漏 ${Math.round(av)} 生命`;
     };
     console.log(`  ${(d.name + '(' + id + ')').padEnd(12)} ${line('A')} | ${line('B')} | B/A ${ratio.toFixed(2)}`);
   }
   const off = ratios.filter((x) => Math.abs(x - 1) > 0.15).length;
-  console.log(
-    `  B/A 超出 ±15% 的塔：${off} 个；大橡皮每次少漏 ${Math.round(eraserVals.reduce((a, b) => a + b, 0) / Math.max(1, eraserVals.length))} 生命`,
-  );
+  console.log(`  B/A 超出 ±15% 的塔：${off} 个`);
 }
 
 interface SplitOut {
@@ -410,7 +384,7 @@ function splitRun(w: IWorld, uids: number[], from: number, to: number): SplitOut
   let sizeN = 0;
   for (let guard = 0; guard < 60 * 60 * 60 * 2; guard++) {
     if (s.phase === 'perk') {
-      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'quickreview', 'compound', 'tradein', 'pocket'];
+      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'compound', 'tradein'];
       const c = s.perkChoices!.find((x) => neutral.includes(x.id)) ?? s.perkChoices!.find((x) => !x.needsTower)!;
       w.command({ type: 'choosePerk', id: c.id });
       continue;

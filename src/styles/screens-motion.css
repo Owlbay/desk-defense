@@ -83,33 +83,11 @@ html.tab-hidden .screen:not(.game-screen) *::after {
 }
 
 /* 页面内容依次入场 */
-.screen.is-entering:not(.game-screen) .screen-body > :not(.chapter-list, .skill-grid, .talent-grid),
-.screen.is-entering:not(.game-screen) :is(.chapter-list, .skill-grid, .talent-grid) > *,
+.screen.is-entering:not(.game-screen) .screen-body > :not(.chapter-list, .talent-grid),
 .screen.is-entering .menu-card > :not(.menu-grid),
 .screen.is-entering .menu-grid > * {
   animation: sm-rise var(--dur-m) var(--ease-out) backwards;
   animation-delay: calc(var(--stagger) * (1.5 + var(--si, 0)));
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(2) {
-  --si: 1;
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(3) {
-  --si: 2;
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(4) {
-  --si: 3;
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(5) {
-  --si: 4;
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(6) {
-  --si: 5;
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(7) {
-  --si: 6;
-}
-.screen.is-entering :is(.screen-body, .chapter-list, .skill-grid, .talent-grid, .menu-card, .menu-grid) > :nth-child(n + 8) {
-  --si: 7;
 }
 /* 四宫格接在上面几个大按钮之后 */
 .screen.is-entering .menu-grid > * {
@@ -386,14 +364,6 @@ html.tab-hidden .screen:not(.game-screen) *::after {
     :is(.btn, .menu-btn, .diff-card, .diff-btn, .slot.filled, .tab, .seg, .abyss-lv):hover:not(:disabled, .locked, :active) {
     transform: translateY(-2px);
   }
-
-  .screen:not(.game-screen) :is(.skill-card, .talent-card, .chapter-card):not(.locked) {
-    transition: transform var(--dur-m) var(--ease-out);
-  }
-
-  .screen:not(.game-screen) :is(.skill-card, .talent-card, .chapter-card):not(.locked):hover {
-    transform: translateY(-3px);
-  }
 }
 
 :is(.tab, .diff-card, .diff-btn, .abyss-lv, .slot.filled, .event-toggle, .seed-btn):focus-visible {
@@ -491,8 +461,7 @@ html.tab-hidden .screen:not(.game-screen) *::after {
 }
 
 .stars,
-.talent-ico,
-.skill-card-head {
+.talent-ico {
   position: relative;
 }
 
@@ -505,10 +474,6 @@ html.tab-hidden .screen:not(.game-screen) *::after {
   height: 0;
   pointer-events: none;
   z-index: 4;
-}
-
-.skill-card-head > .fx-burst {
-  left: 28px;
 }
 
 .fx-dot {
@@ -633,16 +598,7 @@ html.tab-hidden .screen:not(.game-screen) *::after {
   }
 }
 
-.skill-card.just-picked {
-  animation: sm-pop var(--dur-m) var(--ease-out);
-}
-
-:is(.skill-card, .talent-card).level-up {
-  animation: sm-pop var(--dur-l) var(--ease-out);
-}
-
-.talent-card.level-up .talent-ico > svg,
-.skill-card.level-up .skill-ico {
+.talent-card.level-up .talent-ico > svg {
   animation: sm-ico-jump var(--dur-xl) var(--ease-out);
 }
 

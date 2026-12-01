@@ -16,7 +16,7 @@ import { audio } from '../audio';
 import { DIFFICULTY_PRESETS, eventMeta, MAP_META, RANDOM_EVENT_IDS, resolveParams } from '../coreMeta';
 import { clear, copyText, h } from '../dom';
 import { G } from '../icons';
-import { buildRunOptions, layoutPicker, loadoutStrip, randomSeed, switchRow } from './common';
+import { buildRunOptions, layoutPicker, randomSeed, switchRow } from './common';
 import { pop, popSelected } from './motion';
 
 const TONE_GLYPH = { bad: G.warn, good: G.gift, neutral: G.swirl } as const;
@@ -25,7 +25,7 @@ type PresetId = DifficultyId;
 const PRESETS: PresetId[] = ['easy', 'normal', 'hard', 'nightmare', 'abyss'];
 
 function presetParams(id: PresetId, map: MapId): DifficultyParams {
-  if (id === 'abyss') return resolveParams({ mode: 'custom', map, difficulty: 'abyss', abyssLevel: 1, skills: [] });
+  if (id === 'abyss') return resolveParams({ mode: 'custom', map, difficulty: 'abyss', abyssLevel: 1 });
   return { ...DIFFICULTY_PRESETS[id] };
 }
 
@@ -329,7 +329,6 @@ export function customScreen(app: App): Screen {
         h('label.field', null, h('span', null, t('ui.custom.seed')), seedInput),
         h('p.muted', null, t('ui.custom.footHint')),
       ),
-      loadoutStrip(app, { name: 'custom' }),
       h(
         'div.start-bar',
         null,

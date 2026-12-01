@@ -14,7 +14,6 @@ export const F_BEAM = 2;
 export const F_DOT = 4;
 export const F_AOE = 8;
 export const F_SHIELD3 = 16;
-export const F_SKILL = 32;
 export const F_CRIT = 64;
 export const F_TRUE = 128;
 /** 起钉器 ★2：对护盾 ×2 */

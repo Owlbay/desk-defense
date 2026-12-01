@@ -17,7 +17,7 @@ import { h } from '../../dom';
 import { bullets, type Entry, icon, items, plain, rich, section, type TabContext, table, type TabModule, tag } from '../kit';
 
 const SECTIONS = ['start', 'maze', 'controls', 'modes', 'autowave', 'events', 'field', 'evolve'] as const;
-const CONTROL_ROWS = ['build', 'place', 'cancel', 'upgrade', 'skill', 'wave', 'speed', 'pause', 'spec'] as const;
+const CONTROL_ROWS = ['build', 'place', 'cancel', 'upgrade', 'wave', 'speed', 'pause', 'spec'] as const;
 const MODES = ['campaign', 'endless', 'daily', 'custom'] as const;
 const MAPS: MapId[] = ['ch1', 'ch2', 'ch3'];
 const TONES = ['bad', 'good', 'neutral'] as const;

@@ -3,7 +3,7 @@
  *
  * 用途：测试（确定性 / 端到端）、无网络演示、浏览器里的默认兜底、Agent 评测的下限基线。
  * 策略很朴素：选增益 → 补给 → 小段迷宫（墙放在最能拉长路线的路格）→ 沿路线买塔（覆盖路格最多的位置）
- * → 升级最低级的塔 → 敌人逼近出口时放技能 → 手动模式开波 → end_turn。
+ * → 升级最低级的塔 → 手动模式开波 → end_turn。
  * 全部遍历顺序固定，无随机数：同一种子 ⇒ 同一结果。
  */
 import { ENEMIES } from '../../config/enemies';
@@ -20,19 +20,7 @@ import type { DecisionContext, DecisionOutcome, LLMProvider } from './types';
 
 type Call = (name: string, input: Record<string, unknown>) => Promise<ToolResult> | ToolResult;
 
-const PERK_PRIORITY = [
-  'promotion',
-  'sale',
-  'notes',
-  'sharpener',
-  'safe',
-  'compound',
-  'pocketmoney',
-  'quickreview',
-  'bulb',
-  'drafting',
-  'timemgmt',
-];
+const PERK_PRIORITY = ['promotion', 'sale', 'notes', 'sharpener', 'safe', 'compound', 'pocketmoney', 'bulb', 'drafting', 'timemgmt'];
 const ROTATION: TowerId[] = [
   'pencil',
   'pencil',
@@ -134,7 +122,7 @@ export async function scriptedTurn(w: IWorld, call: Call, reasons: DecisionReaso
     }
   }
   if (s.crateChoice) {
-    const pref = ['gold', 'xp', 'lives', 'caffeine', 'cooldown', 'charge'];
+    const pref = ['gold', 'xp', 'lives', 'caffeine'];
     const opt = s.crateChoice.options.slice().sort((a, b) => pref.indexOf(a.id) - pref.indexOf(b.id))[0];
     if (opt) say(t('agent.demo.crate', { pref: pref.join(' > '), pick: opt.id }));
     if (opt && (await call('choose_crate', { option: opt.id })).ok) done.push(`crate ${opt.id}`);
@@ -201,23 +189,6 @@ export async function scriptedTurn(w: IWorld, call: Call, reasons: DecisionReaso
     }
     break;
   }
-  // 技能
-  if (s.phase === 'wave' && s.enemies.length) {
-    let near = 0;
-    let front: { x: number; y: number; d: number } | null = null;
-    for (const e of s.enemies) {
-      const d = s.grid.dist[Math.floor(e.y) * s.grid.cols + Math.floor(e.x)];
-      const dd = Number.isFinite(d) ? d : 99;
-      if (dd <= 4) near++;
-      if (!front || dd < front.d) front = { x: Math.floor(e.x), y: Math.floor(e.y), d: dd };
-    }
-    const ready = (id: string) => s.skills.some((k) => k.id === id && k.ready);
-    say(t(s.bossUids.length ? 'agent.demo.skillBoss' : 'agent.demo.skill', { near }));
-    if (front && (near >= 3 || s.bossUids.length) && ready('eraser_strike')) {
-      if ((await call('cast_skill', { skill: 'eraser_strike', x: front.x, y: front.y })).ok) done.push('eraser');
-    }
-    if (near >= 6 && ready('bell') && (await call('cast_skill', { skill: 'bell' })).ok) done.push('bell');
-  }
   const manual = s.phase === 'build' && !(s.autoWave.enabled && s.autoWave.started);
   if (manual) say(t('agent.demo.startWave'));
   if (manual && (await call('start_wave', {})).ok) done.push('start');
@@ -228,7 +199,7 @@ export async function scriptedTurn(w: IWorld, call: Call, reasons: DecisionReaso
 }
 
 /**
- * 意图版脚本策略（确定性）：像模型那样每个决策点只发一次 act，用高层意图（anti_air / spend / 技能），
+ * 意图版脚本策略（确定性）：像模型那样每个决策点只发一次 act，用高层意图（anti_air / spend），
  * 选位与迷宫全部交给规划器。用于离线评测规划器本身（scripts/agent-eval.ts 的 scripted-intents 变体）。
  */
 export async function scriptedIntentTurn(
@@ -252,7 +223,7 @@ export async function scriptedIntentTurn(
     actions.push({ do: 'choose_perk', id: c.id });
   }
   if (s.crateChoice) {
-    const pref = ['gold', 'xp', 'lives', 'caffeine', 'cooldown', 'charge'];
+    const pref = ['gold', 'xp', 'lives', 'caffeine'];
     const opt = s.crateChoice.options.slice().sort((a, b) => pref.indexOf(a.id) - pref.indexOf(b.id))[0];
     if (opt) actions.push({ do: 'choose_crate', option: opt.id });
   }
@@ -275,20 +246,6 @@ export async function scriptedIntentTurn(
     if (s.wave >= 2 && s.wave <= 8 && s.lives === s.maxLives) actions.push({ do: 'economy' });
   }
   if (!next) actions.push({ do: 'spend', reserve: 0 });
-  if (s.phase === 'wave' && s.enemies.length) {
-    let near = 0;
-    let front: { x: number; y: number; d: number } | null = null;
-    for (const e of s.enemies) {
-      const d = s.grid.dist[Math.floor(e.y) * s.grid.cols + Math.floor(e.x)];
-      const dd = Number.isFinite(d) ? d : 99;
-      if (dd <= 4) near++;
-      if (!front || dd < front.d) front = { x: Math.floor(e.x), y: Math.floor(e.y), d: dd };
-    }
-    const ready = (id: string) => s.skills.some((k) => k.id === id && k.ready);
-    if (front && (near >= 3 || s.bossUids.length) && ready('eraser_strike'))
-      actions.push({ do: 'cast_skill', skill: 'eraser_strike', x: front.x, y: front.y });
-    if (near >= 6 && ready('bell')) actions.push({ do: 'cast_skill', skill: 'bell' });
-  }
   if (s.phase === 'build' && !(s.autoWave.enabled && s.autoWave.started)) actions.push({ do: 'start_wave' });
   say(
     t('agent.demo.intent', {
@@ -325,19 +282,13 @@ const rank = (id: string): number => {
  * 一次性指令全部执行；长期方针只执行持续性的（防空 / 存钱 / 范围 / 别动某边……，不含开波 / 拆墙 / 集火）。
  */
 export async function scriptedInstructionTurn(
-  w: IWorld,
+  _w: IWorld,
   call: Call,
   once: readonly InstructionRef[],
   standing: readonly InstructionRef[],
   think?: (line: string) => void,
 ): Promise<{ hold: boolean; ack: string }> {
-  const s = w.state;
   const say = (line: string): void => think?.(`${line}\n`);
-  const bossCells = s.bossUids
-    .map((u) => s.enemies.find((e) => e.uid === u))
-    .filter((e): e is NonNullable<typeof e> => !!e)
-    .map((e) => ({ x: Math.floor(e.x), y: Math.floor(e.y) }));
-  const skill = s.skills.find((k) => k.ready && k.target === 'circle')?.id;
   const actions: Record<string, unknown>[] = [];
   /** 每条一次性指令对应的动作下标 */
   const owned = new Map<number, number[]>();
@@ -345,7 +296,7 @@ export async function scriptedInstructionTurn(
   let hold = false;
   const ONCE_ONLY = ['start_wave', 'reclaim', 'boss', 'maze', 'upgrade'];
   for (const x of [...once, ...standing]) {
-    const intents = instructionIntents(x.text, { bossCells, skill });
+    const intents = instructionIntents(x.text);
     keys.set(
       x.id,
       intents.map((i) => i.key),
@@ -388,16 +339,9 @@ export async function scriptedInstructionTurn(
       continue;
     }
     if (!idx.length) {
-      // 限制类（存钱 / 别动）或没有 Boss 可集火
+      // 限制类（存钱 / 别动）
       // 回应给玩家看：按界面语言（"ok" 不翻译，findAck / 面板据此判断成败）
-      const cannot = t('agent.dock.demoAck.cannot');
-      const why =
-        k.includes('boss') && !bossCells.length
-          ? `${cannot}: ${t('agent.dock.demoAck.noBoss')}`
-          : k.includes('boss') && !skill
-            ? `${cannot}: ${t('agent.dock.demoAck.noAoe')}`
-            : `ok: ${t('agent.dock.demoAck.hold')}`;
-      acks.push(`P${x.id} ${why}`);
+      acks.push(`P${x.id} ok: ${t('agent.dock.demoAck.hold')}`);
       continue;
     }
     const res = idx.map((j) => lines.find((l) => l.startsWith(`${j + 1} `)) ?? '');

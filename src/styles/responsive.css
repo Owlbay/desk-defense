@@ -205,10 +205,6 @@ body {
     padding: 8px;
     gap: 6px;
   }
-  .game[data-layout='landscape']:not([data-compact]) .skill-btn {
-    width: 48px;
-    height: 48px;
-  }
   .game[data-layout='landscape']:not([data-compact]) .side > .g-info {
     min-height: 104px;
     padding: 8px;
@@ -253,13 +249,6 @@ body {
   .game[data-layout='landscape']:not([data-compact]) .info-desc {
     font-size: 15px;
   }
-  .game[data-layout='landscape']:not([data-compact]) .skill-btn:not(.ability-btn) {
-    width: 62px;
-    height: 62px;
-  }
-  .game[data-layout='landscape']:not([data-compact]) .skill-name {
-    font-size: 12px;
-  }
   .game[data-layout='landscape']:not([data-compact]) .start-btn,
   .game[data-layout='landscape']:not([data-compact]) .speed-btn {
     min-height: 54px;
@@ -268,18 +257,18 @@ body {
 
 /* ═════════════════════════════ 2. 紧凑横屏（横置手机） ═════════════════════════════ */
 .game[data-layout='landscape'][data-compact] {
-  --strip-w: 58px;
-  --side-w: clamp(236px, calc(100vw - 100vh * 0.857 - var(--strip-w)), 460px);
-  --side-w: clamp(236px, calc(100cqw - 100cqh * 0.857 - var(--strip-w)), 460px);
-  grid-template-columns: var(--strip-w) minmax(0, 1fr) var(--side-w);
+  --strip-w: 0px;
+  --side-w: clamp(236px, calc(100vw - 100vh * 0.857), 460px);
+  --side-w: clamp(236px, calc(100cqw - 100cqh * 0.857), 460px);
+  grid-template-columns: minmax(0, 1fr) var(--side-w);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'skills board top'
-    'skills board build'
-    'skills board wave';
+    'board top'
+    'board build'
+    'board wave';
   /* 放大后的桌面窗口（很宽很矮）：整组居中 */
-  max-width: calc(100vh * 0.857 + var(--strip-w) + 460px + 48px);
-  max-width: calc(100cqh * 0.857 + var(--strip-w) + 460px + 48px);
+  max-width: calc(100vh * 0.857 + 460px + 48px);
+  max-width: calc(100cqh * 0.857 + 460px + 48px);
   margin-inline: auto;
 }
 
@@ -474,43 +463,6 @@ body {
 }
 
 /* —— 技能：棋盘左侧的竖条 —— */
-.game[data-layout='landscape'][data-compact] .g-skills {
-  grid-area: skills;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: safe center;
-  gap: 8px;
-  min-height: 0;
-  padding: 10px 0 6px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  background: var(--surface-2);
-  border-right: var(--bw) solid var(--border);
-}
-
-.game[data-layout='landscape'][data-compact] .g-skills::-webkit-scrollbar {
-  display: none;
-}
-
-.game[data-layout='landscape'][data-compact] .skill-name {
-  display: none;
-}
-
-.game[data-layout='landscape'][data-compact] .skill-btn {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-}
-
-.game[data-layout='landscape'][data-compact] .axis-btn {
-  top: -8px;
-  right: -5px;
-  width: 26px;
-  height: 26px;
-}
 
 /* —— 操作行：波次预览 + 开波 + 倍速，固定在右下 —— */
 .game[data-layout='landscape'][data-compact] .g-wave {
@@ -738,17 +690,6 @@ body {
 
 /* 较高的紧凑横屏（小平板横放、缩放后的桌面窗口）：控件放大一档 */
 @container gamescreen (min-height: 500px) {
-  .game[data-layout='landscape'][data-compact] {
-    --strip-w: 70px;
-  }
-  .game[data-layout='landscape'][data-compact] .skill-btn:not(.ability-btn) {
-    width: 54px;
-    height: 54px;
-    border-radius: 14px;
-  }
-  .game[data-layout='landscape'][data-compact] .g-skills {
-    gap: 12px;
-  }
   .game[data-layout='landscape'][data-compact] .g-top {
     padding: 8px 10px 4px 12px;
   }
@@ -800,7 +741,6 @@ body {
 /* —— 魔境配色 —— */
 .game[data-difficulty='abyss'][data-layout='landscape'][data-compact] .g-top,
 .game[data-difficulty='abyss'][data-layout='landscape'][data-compact] .g-build,
-.game[data-difficulty='abyss'][data-layout='landscape'][data-compact] .g-skills,
 .game[data-difficulty='abyss'][data-layout='landscape'][data-compact] .g-wave {
   background: var(--abyss-bg);
   color: var(--abyss-text);
@@ -829,15 +769,6 @@ body {
 .game[data-layout='portrait'] .preview-list,
 .game[data-layout='portrait'] .upcoming {
   overscroll-behavior: contain;
-}
-
-.game[data-layout='portrait'] .g-skills {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.game[data-layout='portrait'] .g-skills::-webkit-scrollbar {
-  display: none;
 }
 
 .game[data-layout='portrait'] .g-wave {
@@ -907,13 +838,6 @@ body {
   .game[data-layout='portrait'] .build-info > .muted.small {
     display: none;
   }
-  .game[data-layout='portrait'] .g-skills {
-    padding-top: 4px;
-  }
-  .game[data-layout='portrait'] .skill-btn:not(.ability-btn) {
-    width: 46px;
-    height: 46px;
-  }
   .game[data-layout='portrait'] .g-wave {
     padding: 5px 10px 6px;
   }
@@ -933,21 +857,17 @@ body {
     min-width: 52px;
     padding: 0 6px;
   }
-  .game[data-layout='portrait'] .skillbar {
-    gap: 8px;
-  }
 }
 
 /* —— 3b. 宽竖屏（平板竖放）：底部两栏 —— */
 @container gamescreen (min-width: 700px) {
   .game[data-layout='portrait'] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'top top'
       'board board'
       'info build'
-      'info skills'
       'info wave';
   }
   .game[data-layout='portrait'] .g-top {
@@ -970,7 +890,6 @@ body {
     border-radius: var(--radius);
   }
   .game[data-layout='portrait'] .g-build,
-  .game[data-layout='portrait'] .g-skills,
   .game[data-layout='portrait'] .g-wave {
     background: none;
     border: 0;
@@ -989,13 +908,6 @@ body {
   .game[data-layout='portrait'] .build-btn {
     width: auto;
     min-height: 64px;
-  }
-  .game[data-layout='portrait'] .g-skills {
-    padding: 6px 12px 0;
-  }
-  .game[data-layout='portrait'] .skill-btn:not(.ability-btn) {
-    width: 54px;
-    height: 54px;
   }
   .game[data-layout='portrait'] .g-wave {
     padding: 8px 12px 12px;
@@ -1029,9 +941,6 @@ body {
     width: 44px;
     min-width: 44px;
     min-height: 44px;
-  }
-  .axis-btn::before {
-    inset: -9px;
   }
   .mini {
     min-height: 44px;

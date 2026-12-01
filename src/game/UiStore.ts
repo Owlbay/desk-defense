@@ -1,4 +1,4 @@
-import type { SkillId, TowerId } from '../core/types';
+import type { TowerId } from '../core/types';
 
 /**
  * 界面交互状态（render 与 ui 共享）。
@@ -10,12 +10,6 @@ export interface UiState {
   build: TowerId | null;
   /** 选中的已有塔 */
   selected: number | null;
-  /** 正在瞄准的技能 */
-  aiming: SkillId | null;
-  /** 横扫尺的方向 */
-  aimAxis: 'row' | 'col';
-  /** 搬家技能：已选中要搬的塔 uid，接下来选目标格 */
-  relocateFrom: number | null;
   /** 增益"传奇在望"需要选塔时的增益 id */
   perkTargeting: string | null;
   /** 当前指针所在格（电脑悬停 / 手机首次点击的预览格） */
@@ -56,9 +50,6 @@ class Store {
   state: UiState = {
     build: null,
     selected: null,
-    aiming: null,
-    aimAxis: 'row',
-    relocateFrom: null,
     perkTargeting: null,
     hover: null,
     pending: null,
@@ -89,8 +80,6 @@ class Store {
     this.set({
       build: null,
       selected: null,
-      aiming: null,
-      relocateFrom: null,
       perkTargeting: null,
       pending: null,
       spawnerSelected: null,

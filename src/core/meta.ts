@@ -4,21 +4,9 @@ import { RANDOM_EVENTS } from '../config/events';
 import { ABILITIES } from '../config/evolution';
 import { MAPS } from '../config/maps';
 import { PERKS } from '../config/perks';
-import { SKILLS } from '../config/skills';
 import { TALENTS } from '../config/talents';
 import { TOWERS } from '../config/towers';
-import type {
-  AffixId,
-  DifficultyId,
-  DifficultyParams,
-  EnemyId,
-  MapId,
-  RandomEventId,
-  SkillId,
-  SkillState,
-  TalentId,
-  TowerId,
-} from './types';
+import type { AffixId, DifficultyId, DifficultyParams, EnemyId, MapId, RandomEventId, TalentId, TowerId } from './types';
 import type { Rarity } from './types';
 
 export const DIFFICULTY_PRESETS: Record<Exclude<DifficultyId, 'abyss'>, DifficultyParams> = PRESETS;
@@ -49,11 +37,6 @@ export const ENEMY_META: Record<EnemyId, { name: string; desc: string; flying: b
 ] as const);
 
 export const AFFIX_META: Record<AffixId, { name: string; desc: string }> = viewAll(Object.values(AFFIXES), ['name', 'desc'] as const);
-
-export const SKILL_META: Record<
-  SkillId,
-  { name: string; desc: string; cd: number; unlock: string; target: SkillState['target']; radius?: number }
-> = viewAll(Object.values(SKILLS), ['name', 'desc', 'cd', 'unlock', 'target', 'radius'] as const);
 
 export const TALENT_META: Record<TalentId, { name: string; desc: string; max: number; star: number; ink: number }> = viewAll(
   Object.values(TALENTS),

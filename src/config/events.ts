@@ -147,11 +147,4 @@ export const DROP = {
 const crate = (id: string) => localize({ id }, `data.crate.${id}`, ['name', 'desc'] as const);
 
 /** 补给箱选项池 */
-export const CRATE_OPTIONS: { id: string; name: string; desc: string }[] = [
-  crate('gold'),
-  crate('lives'),
-  crate('cooldown'),
-  crate('xp'),
-  crate('caffeine'),
-  crate('charge'),
-];
+export const CRATE_OPTIONS: { id: string; name: string; desc: string }[] = [crate('gold'), crate('lives'), crate('xp'), crate('caffeine')];

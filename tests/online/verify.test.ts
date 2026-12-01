@@ -27,13 +27,11 @@ import { type PlayedRun, playRun } from './helpers';
 const ORIGIN = 'https://desk-defense.pages.dev';
 const NOW = Date.parse('2026-11-20T04:00:00Z');
 const TOKEN = 'test-admin-token';
-const SKILLS: RunOptions['skills'] = ['eraser_strike', 'bell', 'whiteout_zone'];
 const dev = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const cache = new Map<string, PlayedRun>();
 function played(seed: string): PlayedRun {
-  if (!cache.has(seed))
-    cache.set(seed, playRun({ mode: 'endless', map: 'ch2', difficulty: 'normal', seed, skills: SKILLS, autoWave: true }));
+  if (!cache.has(seed)) cache.set(seed, playRun({ mode: 'endless', map: 'ch2', difficulty: 'normal', seed, autoWave: true }));
   return cache.get(seed)!;
 }
 
@@ -41,7 +39,7 @@ const input = (r: PlayedRun) => ({ opts: r.opts, seed: r.opts.seed!, log: r.log,
 
 /** 带造塔 / 升级 / 选增益的一局（手动开波，每个建造阶段花钱），直到失败或 maxTicks */
 function playBuilt(seed: string, maxTicks = 60 * 60 * 12) {
-  const opts: RunOptions = { mode: 'endless', map: 'ch1', difficulty: 'normal', seed, skills: SKILLS, autoWave: false };
+  const opts: RunOptions = { mode: 'endless', map: 'ch1', difficulty: 'normal', seed, autoWave: false };
   const w = createWorld(opts);
   const { cols, rows } = w.state.grid;
   const spend = () => {

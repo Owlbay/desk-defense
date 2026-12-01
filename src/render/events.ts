@@ -279,9 +279,6 @@ export class EventFx {
       case 'waveStart':
         for (const s of st.grid.spawns) fx.ring(P(s.x + 0.5), P(s.y + 0.5), 4, 30, C.bad, 0.5, 3);
         break;
-      case 'skill':
-        this.skill(ev);
-        break;
       // ── 文档 09 ──
       case 'spawnerDrop':
       case 'pickup':
@@ -321,119 +318,6 @@ export class EventFx {
         break;
       default:
         break;
-    }
-  }
-
-  private skill(ev: Extract<GameEvent, { type: 'skill' }>): void {
-    const fx = this.ctx.fx;
-    const st = this.ctx.session.world.state;
-    const P = (v: number) => v * CELL;
-    switch (ev.skill) {
-      case 'eraser_strike': {
-        const x = P(ev.x ?? (ev.cx ?? 0) + 0.5),
-          y = P(ev.y ?? (ev.cy ?? 0) + 0.5),
-          r = P(ev.r ?? 1.5);
-        fx.eraserDrop(x, y, r);
-        // 落地冲击
-        fx.ring(x, y, r * 0.3, r, C.pink, 0.4, 6, false, 0.17);
-        fx.ring(x, y, r * 0.5, r * 1.25, C.white, 0.4, 2, false, 0.2);
-        this.ctx.scene.time.delayedCall(170, () => {
-          fx.shatter(x, y, C.pink, 10, 4);
-          fx.dust(x, y + 6, r * 0.8, C.paper);
-          this.shake(220, 0.1, 'thud');
-        });
-        break;
-      }
-      case 'bell': {
-        const x = BOARD_W / 2,
-          y = BOARD_H / 2;
-        for (let i = 0; i < 3; i++) fx.ring(x, y, 10, Math.hypot(BOARD_W, BOARD_H) * 0.55, C.goldLight, 0.9, 5 - i, false, i * 0.15);
-        this.shake(220, 0.06);
-        for (const e of st.enemies) if (!e.flying) fx.sparkle(P(e.x), P(e.y) - 12, C.goldLight, 2, 10);
-        break;
-      }
-      case 'whiteout_zone': {
-        const cx = ev.cx ?? Math.floor((ev.x ?? 1) - 1),
-          cy = ev.cy ?? Math.floor((ev.y ?? 1) - 1);
-        fx.rectFlash(P(cx), P(cy), CELL * 2, CELL * 2, 0xf7f7f7, 0.45);
-        for (let i = 0; i < 12; i++)
-          fx.mote(P(cx + 1) + (Math.random() - 0.5) * CELL * 2, P(cy + 1) + (Math.random() - 0.5) * CELL * 2, 0xffffff, -30, 0.5, 3, false);
-        break;
-      }
-      case 'caffeine': {
-        for (const t of st.towers.values()) {
-          if (t.id === 'wall') continue;
-          fx.ring(P(t.cx + 0.5), P(t.cy + 0.5), 4, 24, C.coffee, 0.45, 3);
-          for (let i = 0; i < 2; i++) fx.mote(P(t.cx + 0.5) + (Math.random() - 0.5) * 16, P(t.cy + 0.3), C.paper, -24, 1, 3, false);
-        }
-        break;
-      }
-      case 'ruler_sweep': {
-        const row = (ev.axis ?? 'row') === 'row';
-        if (row) {
-          const cy = ev.cy ?? Math.floor(ev.y ?? 0);
-          const y = P(cy + 0.5);
-          fx.sweepLine(0, y, BOARD_W, y, true, CELL * 1.3);
-          fx.cell(0, P(cy), BOARD_W, CELL, C.ruler, 0.5, 0.35);
-        } else {
-          const cx = ev.cx ?? Math.floor(ev.x ?? 0);
-          const x = P(cx + 0.5);
-          fx.sweepLine(x, 0, x, BOARD_H, false, CELL * 1.3);
-          fx.cell(P(cx), 0, CELL, BOARD_H, C.ruler, 0.5, 0.35);
-        }
-        this.shake(140, 0.05);
-        break;
-      }
-      case 'scholarship': {
-        const x = BOARD_W / 2,
-          y = BOARD_H / 2;
-        fx.ring(x, y, 10, 120, C.goldLight, 0.6, 5);
-        for (let i = 0; i < 20; i++) {
-          const a = Math.random() * Math.PI * 2,
-            d = Math.random() * 60;
-          fx.sparkle(x + Math.cos(a) * d, y + Math.sin(a) * d, C.goldLight, 1, 4);
-        }
-        fx.shatter(x, y, C.gold, 10, 5);
-        break;
-      }
-      case 'relocate': {
-        const t = ev.uid !== undefined ? st.towers.get(ev.uid) : undefined;
-        if (t) fx.sparkle(P(t.cx + 0.5), P(t.cy + 0.5), C.paper, 6, 24);
-        break;
-      }
-      case 'inspiration': {
-        const t = ev.uid !== undefined ? st.towers.get(ev.uid) : undefined;
-        if (t) {
-          const x = P(t.cx + 0.5),
-            y = P(t.cy + 0.5);
-          fx.ring(x, y, 30, 6, C.goldLight, 0.4, 4);
-          fx.sparkle(x, y - 6, C.goldLight, 10, 30);
-          fx.text(x, y - 24, tr('ui.render.inspiration'), 'level');
-        }
-        break;
-      }
-      case 'seal_tape': {
-        // 封箱胶带：在纸箱上贴一个大叉
-        const sp = st.spawners?.find((q) => q.kind === 'drop' && q.cells.some((c) => c.x === ev.cx && c.y === ev.cy));
-        const cells = sp?.cells ?? (ev.cx !== undefined && ev.cy !== undefined ? [{ x: ev.cx, y: ev.cy }] : []);
-        if (!cells.length && ev.x !== undefined && ev.y !== undefined) cells.push({ x: Math.floor(ev.x), y: Math.floor(ev.y) });
-        for (const c of cells) {
-          const x = P(c.x + 0.5),
-            y = P(c.y + 0.5);
-          fx.stroke(x - 18, y - 18, x + 18, y + 18, C.tapeTan, 10, 0.6);
-          fx.stroke(x + 18, y - 18, x - 18, y + 18, C.tapeTan, 10, 0.6);
-          fx.dust(x, y, 18, C.tapeTan);
-        }
-        break;
-      }
-      case 'magnifier': {
-        const x = P(ev.x ?? (ev.cx ?? 0) + 0.5),
-          y = P(ev.y ?? (ev.cy ?? 0) + 0.5),
-          r = P(ev.r ?? 2);
-        fx.ring(x, y, r * 1.4, r, C.gold, 0.4, 4);
-        fx.sparkle(x, y, C.white, 6, r);
-        break;
-      }
     }
   }
 }

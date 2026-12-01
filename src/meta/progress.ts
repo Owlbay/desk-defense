@@ -1,5 +1,5 @@
 import { localize } from '../config/text';
-import type { DifficultyId, MapId, ModeId, RunOptions, SkillId, TalentId } from '../core/types';
+import type { DifficultyId, MapId, ModeId, RunOptions, TalentId } from '../core/types';
 import { t } from '../i18n';
 import { starsFor as sharedStarsFor } from '../shared/leaderboard';
 import type { LeaderEntry, Profile } from './profile';
@@ -51,10 +51,10 @@ export function allDiffKeys(): string[] {
 }
 
 /**
- * 排行榜键：难度键 + ':pure'（纯净）+ ':auto'（自动开波）。
- * 旧版本没有自动开波，所以不带后缀的旧记录都是手动开波成绩。
+ * 本地排行榜键：难度键 + ':auto'（自动开波）。
+ * 旧版本没有自动开波，所以不带后缀的旧记录都是手动开波成绩；旧的 ':pure' 榜在读档时并入普通榜。
  */
-export const leaderKey = (dk: string, pure: boolean, auto = false): string => `${dk}${pure ? ':pure' : ''}${auto ? ':auto' : ''}`;
+export const leaderKey = (dk: string, auto = false): string => `${dk}${auto ? ':auto' : ''}`;
 
 /** 自动开波的默认值（文档 09 §4）：简单难度和新手引导（未通关的第一章）为手动，其余为自动 */
 export function defaultAutoWave(p: Profile, mode: ModeId, map: MapId, d: DifficultyId): boolean {
@@ -173,61 +173,6 @@ export function inkFor(mode: ModeId, d: DifficultyId, wavesSurvived: number): nu
   return Math.floor(Math.max(0, wavesSurvived) * INK_FACTOR[d]);
 }
 
-// ───────────── 技能 ─────────────
-
-/** 解析解锁条件字符串（如 '1-10'、'c1-10'、'战役 1-10'）；无法解析视为默认解锁 */
-export function parseUnlock(unlock: string | undefined): { chapter: number; wave: number } | null {
-  if (!unlock) return null;
-  const m = /(\d+)\s*-\s*(\d+)/.exec(unlock);
-  if (!m) return null;
-  return { chapter: Number(m[1]), wave: Number(m[2]) };
-}
-
-export function unlockReached(p: Profile, unlock: string | undefined): boolean {
-  const u = parseUnlock(unlock);
-  if (!u) return true;
-  const map = `ch${u.chapter}`;
-  const reached = p.campaignWave[map] ?? 0;
-  // 到达第 w 波视为解锁（撑过 w-1 波即开始第 w 波；以撑过 w 波为准更稳妥）
-  return reached >= u.wave || chapterCleared(p, map as MapId);
-}
-
-export function unlockText(unlock: string | undefined): string {
-  const u = parseUnlock(unlock);
-  return u ? t('core.unlock.campaign', { c: u.chapter, w: u.wave }) : t('core.unlock.default');
-}
-
-export const SKILL_MAX_LEVEL = 3;
-/** 技能升级价格（墨水）：Lv1→2 100，Lv2→3 250 */
-export function skillUpgradeCost(level: number): number | null {
-  if (level >= SKILL_MAX_LEVEL) return null;
-  return level <= 1 ? 100 : 250;
-}
-
-export const skillLevel = (p: Profile, id: SkillId): number => Math.max(1, Math.min(SKILL_MAX_LEVEL, p.skills.levels[id] ?? 1));
-
-export function upgradeSkill(p: Profile, id: SkillId): boolean {
-  const lv = skillLevel(p, id);
-  const cost = skillUpgradeCost(lv);
-  if (cost === null || p.currency.ink < cost) return false;
-  p.currency.ink -= cost;
-  p.skills.levels[id] = lv + 1;
-  return true;
-}
-
-export const skillSlots = (p: Profile): number => ((p.talents.bigbag ?? 0) > 0 ? 4 : 3);
-
-/** 整理带入的技能：去掉未解锁/重复，超出槽位截断，不足时用已解锁技能补齐 */
-export function resolveLoadout(p: Profile, unlocked: SkillId[], pure = false): SkillId[] {
-  // 纯净模式关闭天赋，大书包的第 4 槽也不生效
-  const slots = pure ? 3 : skillSlots(p);
-  const out: SkillId[] = [];
-  for (const s of p.skills.loadout) if (unlocked.includes(s) && !out.includes(s) && out.length < slots) out.push(s);
-  // 只有一个都没选时才自动补默认技能；否则尊重玩家的选择（允许少带，取消后不会被自动补回）
-  if (out.length === 0) for (const s of unlocked) if (out.length < slots) out.push(s);
-  return out;
-}
-
 // ───────────── 天赋 ─────────────
 
 export interface TalentPrice {
@@ -317,7 +262,7 @@ export function settleRun(p: Profile, opts: RunOptions, r: RunResult, date = tod
     p.currency.ink += res.ink;
     if (opts.mode === 'endless') {
       const auto = r.autoWave ?? runAutoWave(opts);
-      const k = leaderKey(diffKey(opts.difficulty, opts.abyssLevel ?? 1), !!opts.pure, auto);
+      const k = leaderKey(diffKey(opts.difficulty, opts.abyssLevel ?? 1), auto);
       res.rank = insertLeader(p, k, {
         auto,
         wave: r.wavesSurvived,

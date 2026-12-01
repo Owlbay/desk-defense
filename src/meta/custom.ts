@@ -55,7 +55,6 @@ export const CUSTOM_FIELDS: CustomField[] = [
   field({ key: 'eliteCap', min: 0, max: 0.9, step: 0.01, fmt: pct(0) }),
   field({ key: 'maxAffix', min: 0, max: 4, step: 1, fmt: int }),
   field({ key: 'bossHpMul', min: 0.3, max: 5, step: 0.05, fmt: x(2) }),
-  field({ key: 'skillCdMul', min: 0.4, max: 2.5, step: 0.02, fmt: x(2) }),
   field({ key: 'interestCap', min: 0, max: 80, step: 1, fmt: int }),
   field({ key: 'scoreMul', min: 0, max: 6, step: 0.1, fmt: x(1) }),
   // ── 文档 09：动态战场 ──

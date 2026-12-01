@@ -32,7 +32,7 @@ Besides playing it yourself, you can plug in a large language model: let the AI 
 
 - **3 modes**: Campaign (3 chapters), Endless (Easy, Normal, Hard, Nightmare, Abyss I–X), Custom; plus a Daily Challenge.
 - **12 towers, 16 enemies and bosses, 9 elite affixes**: towers level from Lv1 to Lv10, pick legend branch A or B at Lv10, then buy three specializations in any order (two traits plus a mythic ability that casts itself).
-- **10 active skills, 20 in-run perks, permanent talents**, and combos between adjacent towers.
+- **18 in-run perks, permanent talents**, and combos between adjacent towers. Every chapter, map, difficulty and tower is unlocked from the start.
 - **Dynamic battlefield**: multiple spawn points, air drops, random events and random clutter layouts, so no two runs share the same map.
 - **Global leaderboards**: Endless, Daily and Campaign, plus an AI board and an AI vs AI board. The core logic is fully deterministic and every score carries its full command log, so runs can be replayed and verified.
 - **Four languages**: Simplified Chinese, Traditional Chinese, English, Japanese; light and dark themes.
@@ -120,8 +120,8 @@ The native apps (iOS / Android / desktop) wrap the same `dist/`; see [doc 07 §2
 
 | Directory | Contents |
 |---|---|
-| `src/core/` | Pure game logic (no browser APIs, fully deterministic): world state, pathfinding, combat, waves, skills, perks |
-| `src/config/` | All tuning data: towers, enemies, affixes, skills, perks, talents, difficulty, maps, campaign |
+| `src/core/` | Pure game logic (no browser APIs, fully deterministic): world state, pathfinding, combat, waves, perks |
+| `src/config/` | All tuning data: towers, enemies, affixes, perks, talents, difficulty, maps, campaign |
 | `src/render/` | Phaser board rendering, effects, touch and mouse input on the board |
 | `src/ui/` | HTML interface: menus, in-run HUD, codex, AI side panel, music |
 | `src/agent/` | AI play: observations, intent planner, tools, core strategy, provider adapters |
@@ -137,7 +137,7 @@ Tech stack: TypeScript, Phaser 3, Vite, Vitest; Cloudflare Pages + D1; Capacitor
 
 ## Design docs
 
-The design docs and the player guide are written in Chinese. The [docs/](docs/) folder covers gameplay, towers, enemies, modes and difficulty, skills, art, architecture, the dynamic battlefield, AI play, legend evolution and the leaderboard. The in-game codex is available in all four languages.
+The design docs and the player guide are written in Chinese. The [docs/](docs/) folder covers gameplay, towers, enemies, modes and difficulty, perks and talents, art, architecture, the dynamic battlefield, AI play, legend evolution and the leaderboard. The in-game codex is available in all four languages.
 
 ## Feedback
 

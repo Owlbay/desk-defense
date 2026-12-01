@@ -15,8 +15,8 @@ import { aiTab } from './tabs/ai';
 import { comboTab } from './tabs/combos';
 import { enemyTab } from './tabs/enemies';
 import { faqTab } from './tabs/faq';
+import { perkTab } from './tabs/perks';
 import { playTab } from './tabs/play';
-import { skillTab } from './tabs/skills';
 import { towerTab } from './tabs/towers';
 
 const TABS: Record<TabId, TabModule> = {
@@ -24,7 +24,7 @@ const TABS: Record<TabId, TabModule> = {
   tower: towerTab,
   enemy: enemyTab,
   affix: affixTab,
-  skill: skillTab,
+  perk: perkTab,
   combo: comboTab,
   ai: aiTab,
   faq: faqTab,

@@ -22,7 +22,6 @@ export type Route =
   | { name: 'campaign' }
   | { name: 'endless' }
   | { name: 'custom' }
-  | { name: 'skills'; from?: Route }
   | { name: 'talents' }
   | { name: 'leaderboard' }
   | { name: 'settings' }
@@ -51,7 +50,7 @@ export function applySettings(s: Settings): void {
 }
 
 /** 页面层级：数字变大 = 前进（新页面从右侧进入），变小 = 返回（当前页面向右退出） */
-const DEPTH: Record<string, number> = { menu: 0, skills: 2, aiAssistant: 2, game: 3 };
+const DEPTH: Record<string, number> = { menu: 0, aiAssistant: 2, game: 3 };
 const depthOf = (name: string): number => DEPTH[name] ?? 1;
 
 const MAX_TOASTS = 4;

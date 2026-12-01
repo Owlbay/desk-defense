@@ -32,7 +32,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'agent-test',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 };
 
@@ -53,7 +52,6 @@ describe('observation', () => {
       'towers',
       'enemies',
       'next',
-      'skills',
       'events',
       'spawners',
       'pickups',
@@ -62,7 +60,6 @@ describe('observation', () => {
     ]) {
       expect(o).toHaveProperty(k);
     }
-    expect(o.skills.length).toBe(3);
     const map = asciiMap(w);
     expect(map.length).toBe(15);
     for (const row of map.slice(1)) expect(row.length).toBe(3 + 12);
@@ -118,7 +115,6 @@ describe('tools', () => {
     specialize_tower: [{ uid: 1, track: 2 }, 'specialize'],
     sell_tower: [{ uid: 1 }, 'sell'],
     set_target_mode: [{ uid: 1, mode: 'strong' }, 'setTarget'],
-    cast_skill: [{ skill: 'eraser_strike', x: 4, y: 6 }, 'cast'],
     choose_perk: [{ id: 'legend', uid: 3, branch: 'A' }, 'choosePerk'],
     reroll_perks: [{}, 'rerollPerks'],
     collect_pickup: [{ uid: 7 }, 'collect'],
@@ -146,42 +142,6 @@ describe('tools', () => {
     expect(toCommand(w, 'place_tower', { tower: 'glue', x: 1, y: 2 })).toEqual({ type: 'place', tower: 'glue', cx: 1, cy: 2 });
   });
 
-  it('cast_skill picks the right target fields per skill', () => {
-    const w = createWorld(OPTS);
-    expect(toCommand(w, 'cast_skill', { skill: 'eraser_strike', x: 4, y: 6 })).toEqual({
-      type: 'cast',
-      skill: 'eraser_strike',
-      x: 4.5,
-      y: 6.5,
-    });
-    expect(toCommand(w, 'cast_skill', { skill: 'whiteout_zone', x: 4, y: 6 })).toEqual({
-      type: 'cast',
-      skill: 'whiteout_zone',
-      cx: 4,
-      cy: 6,
-    });
-    expect(toCommand(w, 'cast_skill', { skill: 'bell' })).toEqual({ type: 'cast', skill: 'bell' });
-    expect(toCommand(null, 'cast_skill', { skill: 'ruler_sweep', axis: 'col', index: 3 })).toEqual({
-      type: 'cast',
-      skill: 'ruler_sweep',
-      axis: 'col',
-      cx: 3,
-    });
-    expect(toCommand(null, 'cast_skill', { skill: 'relocate', uid: 2, x: 1, y: 1 })).toEqual({
-      type: 'cast',
-      skill: 'relocate',
-      uid: 2,
-      cx: 1,
-      cy: 1,
-    });
-    expect(toCommand(null, 'cast_skill', { skill: 'seal_tape', spawner: 'drop-2' })).toEqual({
-      type: 'cast',
-      skill: 'seal_tape',
-      spawner: 'drop-2',
-    });
-    expect(toCommand(w, 'cast_skill', { skill: 'eraser_strike' })).toHaveProperty('error');
-  });
-
   it('executes against the world and reports errors readably', () => {
     const w = createWorld(OPTS);
     const ctx = { world: w, role: 'player' as const };
@@ -201,12 +161,12 @@ describe('tools', () => {
     expect(dup.text).toMatch(/^REJECTED/);
     expect(executeTool(ctx, 'sell_tower', { uid: 999 }).text).toMatch(/REJECTED/);
     expect(executeTool(ctx, 'choose_perk', { id: 'sale' }).ok).toBe(false);
-    expect(executeTool(ctx, 'cast_skill', { skill: 'caffeine' }).text).toMatch(/REJECTED|没有携带/);
+    expect(executeTool(ctx, 'cast_skill', { skill: 'caffeine' }).ok).toBe(false);
     // 只读工具不下指令
     const n = w.log.length;
     expect(executeTool(ctx, 'preview_placement', { tower: 'wall', x: 5, y: 5 }).text).toMatch(/place|cannot/);
     expect(executeTool(ctx, 'get_state', { detail: 'full' }).ok).toBe(true);
-    expect(executeTool(ctx, 'get_catalog', { section: 'skills' }).text).toMatch(/eraser_strike/);
+    expect(executeTool(ctx, 'get_catalog', { section: 'towers' }).text).toMatch(/pencil/);
     expect(executeTool(ctx, 'get_tower', { uid: 1 }).ok).toBe(true);
     expect(w.log.length).toBe(n);
     // end_turn

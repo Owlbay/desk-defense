@@ -33,7 +33,6 @@ const opts = (o: Partial<RunOptions> = {}, c: RunOptions['custom'] = {}): RunOpt
   map: 'ch1',
   difficulty: 'normal',
   seed: 'monster',
-  skills: ['eraser_strike', 'bell', 'seal_tape'],
   fixedLayout: true,
   custom: { lives: 100000, startGold: 2000, eventRate: 0, ...c },
   ...o,

@@ -12,13 +12,11 @@ export type PerkId =
   | 'staples'
   | 'compound'
   | 'sale'
-  | 'quickreview'
   | 'safe'
   | 'drafting'
   | 'inkplenty'
   | 'promotion'
   | 'scholaraura'
-  | 'pocket'
   | 'timemgmt'
   | 'tradein'
   | 'legend';
@@ -47,13 +45,11 @@ export const PERKS: PerkDef[] = [
   perk({ id: 'staples', rarity: 'rare' }),
   perk({ id: 'compound', rarity: 'rare' }),
   perk({ id: 'sale', rarity: 'rare' }),
-  perk({ id: 'quickreview', rarity: 'rare' }),
   perk({ id: 'safe', rarity: 'rare' }),
   perk({ id: 'drafting', rarity: 'rare' }),
   perk({ id: 'inkplenty', rarity: 'rare' }),
   perk({ id: 'promotion', rarity: 'epic' }),
   perk({ id: 'scholaraura', rarity: 'epic' }),
-  perk({ id: 'pocket', rarity: 'epic' }),
   perk({ id: 'timemgmt', rarity: 'epic' }),
   perk({ id: 'tradein', rarity: 'epic' }),
   perk({ id: 'legend', rarity: 'epic', needsTower: true }),

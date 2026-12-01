@@ -19,12 +19,8 @@ import {
   leaderKey,
   maxAbyssLevel,
   recordCampaignClear,
-  resolveLoadout,
   settleRun,
-  skillSlots,
   starsFor,
-  unlockReached,
-  upgradeSkill,
 } from '../../src/meta/progress';
 import { type KV, memoryStorage } from '../../src/meta/storage';
 
@@ -45,7 +41,6 @@ const NORMAL: DifficultyParams = {
   eliteCap: 0.15,
   maxAffix: 1,
   bossHpMul: 1,
-  skillCdMul: 1,
   interestCap: 20,
   scoreMul: 1,
   spawnMode: 'roundRobin',
@@ -62,7 +57,6 @@ const endlessOpts = (over: Partial<RunOptions> = {}): RunOptions => ({
   mode: 'endless',
   map: 'ch1',
   difficulty: 'normal',
-  skills: ['bell'],
   ...over,
 });
 
@@ -163,39 +157,6 @@ describe('progress rules', () => {
     expect(inkFor('campaign', 'abyss', 10)).toBe(0);
   });
 
-  it('skill unlock strings', () => {
-    const p = defaultProfile();
-    expect(unlockReached(p, 'default')).toBe(true);
-    expect(unlockReached(p, '1-10')).toBe(false);
-    p.campaignWave.ch1 = 10;
-    expect(unlockReached(p, '1-10')).toBe(true);
-    expect(unlockReached(p, '2-5')).toBe(false);
-  });
-
-  it('loadout respects slots and unlocks', () => {
-    const p = defaultProfile();
-    p.skills.loadout = ['caffeine', 'bell', 'bell'];
-    // 去掉未解锁和重复的；玩家选了的不自动补满（可以取消带入）
-    expect(resolveLoadout(p, ['eraser_strike', 'bell', 'whiteout_zone'])).toEqual(['bell']);
-    // 一个都没选时才补默认
-    p.skills.loadout = [];
-    expect(resolveLoadout(p, ['eraser_strike', 'bell', 'whiteout_zone'])).toEqual(['eraser_strike', 'bell', 'whiteout_zone']);
-    expect(skillSlots(p)).toBe(3);
-    p.talents.bigbag = 1;
-    expect(skillSlots(p)).toBe(4);
-  });
-
-  it('skill upgrade with ink up to Lv3', () => {
-    const p = defaultProfile();
-    expect(upgradeSkill(p, 'bell')).toBe(false);
-    p.currency.ink = 400;
-    expect(upgradeSkill(p, 'bell')).toBe(true);
-    expect(upgradeSkill(p, 'bell')).toBe(true);
-    expect(upgradeSkill(p, 'bell')).toBe(false);
-    expect(p.skills.levels.bell).toBe(3);
-    expect(p.currency.ink).toBe(50);
-  });
-
   it('talents with star or ink', () => {
     const p = defaultProfile();
     const price = { max: 2, star: 2, ink: 40 };
@@ -220,7 +181,7 @@ describe('progress rules', () => {
     expect(insertLeader(p, 'normal', { wave: 0, score: 1000, seed: '', date: '', map: 'ch1', perks: [], kills: 0 })).toBe(1);
   });
 
-  it('settleRun: endless awards ink, leaderboard (pure separate), clears midRun', () => {
+  it('settleRun: endless awards ink, leaderboard (no pure split), clears midRun', () => {
     const p = defaultProfile();
     p.midRun = { v: 1, opts: endlessOpts(), tick: 1, log: [], wave: 1, savedAt: 0 };
     const r = settleRun(
@@ -231,8 +192,8 @@ describe('progress rules', () => {
     );
     expect(r.ink).toBe(18);
     expect(r.rank).toBe(1);
-    expect(p.leaderboard['hard:pure']).toHaveLength(1);
-    expect(p.leaderboard.hard).toBeUndefined();
+    expect(p.leaderboard.hard).toHaveLength(1);
+    expect(p.leaderboard['hard:pure']).toBeUndefined();
     expect(p.bestWave.hard).toBe(12);
     expect(p.midRun).toBeNull();
   });
@@ -241,7 +202,7 @@ describe('progress rules', () => {
     const p = defaultProfile();
     const r = settleRun(
       p,
-      { mode: 'campaign', map: 'ch2', difficulty: 'normal', skills: [] },
+      { mode: 'campaign', map: 'ch2', difficulty: 'normal' },
       { won: true, wavesSurvived: 20, score: 1, kills: 1, lives: 19, maxLives: 20, seed: 's', perks: [] },
     );
     expect(r.stars).toBe(3);
@@ -337,14 +298,15 @@ describe('auto-wave leaderboard split (doc 09 §4)', () => {
     const p = defaultProfile();
     settleRun(p, endlessOpts({ autoWave: true }), res, '2026-11-19');
     settleRun(p, endlessOpts({ autoWave: false }), { ...res, score: 100 }, '2026-11-19');
-    settleRun(p, endlessOpts({ pure: true }), { ...res, autoWave: true }, '2026-11-19');
-    expect(p.leaderboard['normal:auto']).toHaveLength(1);
-    expect(p.leaderboard['normal:auto'][0].auto).toBe(true);
+    settleRun(p, endlessOpts({ pure: true, autoWave: true }), { ...res, score: 50 }, '2026-11-19');
+    expect(p.leaderboard['normal:auto']).toHaveLength(2);
+    expect(p.leaderboard['normal:auto'].every((e) => e.auto)).toBe(true);
     expect(p.leaderboard.normal).toHaveLength(1);
     expect(p.leaderboard.normal[0].auto).toBe(false);
-    expect(p.leaderboard['normal:pure:auto']).toHaveLength(1);
-    expect(leaderKey('hard', false, true)).toBe('hard:auto');
-    expect(leaderKey('hard', true)).toBe('hard:pure');
+    // pure（无天赋）不再单独成榜：和普通自动开波成绩进同一个榜
+    expect(p.leaderboard['normal:pure:auto']).toBeUndefined();
+    expect(leaderKey('hard', true)).toBe('hard:auto');
+    expect(leaderKey('hard')).toBe('hard');
   });
 
   it('auto flag survives save/load; default auto-wave per difficulty', () => {
@@ -419,7 +381,6 @@ describe('mid-run replay with real core', () => {
       mode: 'endless',
       map: 'ch1',
       difficulty: 'normal',
-      skills: ['eraser_strike', 'bell', 'whiteout_zone'],
       seed: 'replay-test',
     };
     const a = core.createWorld(opts);
@@ -459,7 +420,6 @@ describe('mid-run replay with auto waves, events and pickups (doc 09)', () => {
       map: 'ch1',
       difficulty: 'normal',
       custom: { eventRate: 3, eventHostile: 0.3, waveGap: 4, waveMax: 25 },
-      skills: ['eraser_strike', 'bell', 'whiteout_zone'],
       seed: 'auto-replay',
       autoWave: true,
     };
@@ -501,13 +461,70 @@ describe('mid-run replay with auto waves, events and pickups (doc 09)', () => {
   });
 });
 
-describe('pure mode loadout', () => {
-  it('drops the 4th slot when pure', () => {
-    const p = defaultProfile();
-    p.talents.bigbag = 1;
-    p.skills.loadout = ['eraser_strike', 'bell', 'whiteout_zone', 'caffeine'];
-    const unlocked = ['eraser_strike', 'bell', 'whiteout_zone', 'caffeine'] as const;
-    expect(resolveLoadout(p, [...unlocked])).toHaveLength(4);
-    expect(resolveLoadout(p, [...unlocked], true)).toEqual(['eraser_strike', 'bell', 'whiteout_zone']);
+describe('profile migration: removed skills / pure mode (v0.3.10)', () => {
+  const entry = (score: number, seed: string) => ({ wave: 10, score, seed, date: '2026-11-01', map: 'ch1', perks: [], kills: 0 });
+
+  it('refunds ink for upgraded skills: Lv2 = 100, Lv3 = 350', () => {
+    const p = normalizeProfile({
+      currency: { star: 0, ink: 5 },
+      skills: { loadout: ['bell'], levels: { bell: 3, eraser_strike: 2, whiteout_zone: 1, caffeine: 3 } },
+    });
+    expect(p.currency.ink).toBe(5 + 350 + 100 + 0 + 350);
+    expect(p).not.toHaveProperty('skills');
+  });
+
+  it('refunds removed talents alarm (2★/Lv) and bigbag (6★/Lv) and deletes them', () => {
+    const p = normalizeProfile({ currency: { star: 1, ink: 0 }, talents: { alarm: 2, bigbag: 1, wallet: 2 } });
+    expect(p.currency.star).toBe(1 + 2 * 2 + 6);
+    expect(p.talents).toEqual({ wallet: 2 });
+  });
+
+  it("merges old ':pure' local boards into the same key without ':pure'", () => {
+    const p = normalizeProfile({
+      leaderboard: {
+        normal: [entry(500, 'a')],
+        'normal:pure': [entry(900, 'b')],
+        'hard:pure:auto': [entry(300, 'c')],
+      },
+    });
+    expect(Object.keys(p.leaderboard).sort()).toEqual(['hard:auto', 'normal']);
+    expect(p.leaderboard.normal.map((e) => e.score).sort((x, y) => y - x)).toEqual([900, 500]);
+    expect(p.leaderboard['hard:auto'].map((e) => e.seed)).toEqual(['c']);
+  });
+
+  it('merged boards stay sorted by score', () => {
+    const p = normalizeProfile({ leaderboard: { normal: [entry(500, 'a'), entry(100, 'b')], 'normal:pure': [entry(900, 'c')] } });
+    expect(p.leaderboard.normal.map((e) => e.score)).toEqual([900, 500, 100]);
+  });
+
+  it('does not refund twice: normalize → save → load is stable', () => {
+    const raw = {
+      currency: { star: 0, ink: 0 },
+      talents: { alarm: 1, bigbag: 1 },
+      skills: { loadout: [], levels: { bell: 3 } },
+      leaderboard: { 'normal:pure': [entry(900, 'b')] },
+    };
+    const once = normalizeProfile(raw);
+    expect(once.currency).toEqual({ star: 8, ink: 350 });
+    const twice = normalizeProfile(JSON.parse(JSON.stringify(once)));
+    expect(twice.currency).toEqual({ star: 8, ink: 350 });
+    expect(twice).toEqual(once);
+    const kv = memoryStorage();
+    saveProfile(kv, once);
+    expect(loadProfile(kv)).toEqual(once);
+  });
+
+  it('drops removed skill fields from a saved mid-run', () => {
+    const p = normalizeProfile({
+      midRun: {
+        v: 1,
+        opts: { ...endlessOpts({ seed: 'm' }), skills: ['bell'], skillLevels: { bell: 2 } },
+        tick: 1,
+        log: [],
+        wave: 0,
+        savedAt: 0,
+      },
+    });
+    expect(p.midRun?.opts).toEqual(endlessOpts({ seed: 'm' }));
   });
 });

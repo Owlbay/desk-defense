@@ -14,7 +14,7 @@ export default {
   'guide.retry': '再試行',
   'guide.tabs.label': '図鑑のカテゴリ',
   'guide.search.label': '図鑑を検索',
-  'guide.search.placeholder': 'タワー、敵、スキル、質問を検索…',
+  'guide.search.placeholder': 'タワー、敵、パーク、質問を検索…',
   'guide.search.clear': '検索をクリア',
   'guide.search.count': '{n} 件見つかりました',
   'guide.search.empty': '「{q}」に関する内容は見つかりませんでした',
@@ -25,15 +25,13 @@ export default {
   'guide.no': '不可',
   'guide.none': '—',
   'guide.wave': 'ウェーブ {n}',
-  'guide.unlock.default': '最初から使用可能',
-  'guide.unlock.campaign': 'キャンペーン {c}-{w}',
   'guide.about.link': 'ゲーム紹介ページ',
 
   'guide.tab.play': '遊び方',
   'guide.tab.tower': 'タワー',
   'guide.tab.enemy': '敵とボス',
   'guide.tab.affix': 'アフィックス',
-  'guide.tab.skill': 'スキル / パーク / タレント',
+  'guide.tab.perk': 'パーク / タレント',
   'guide.tab.combo': 'コンボとビルド',
   'guide.tab.ai': 'AI 参戦',
   'guide.tab.faq': 'よくある質問',
@@ -64,7 +62,8 @@ export default {
     '急いでゴールドで強化せず、まずは経験値をためましょう。Lv9 で経験値が満タンなら、伝説への強化が半額になります。',
   'guide.play.start.tips.3': '毎回かならず対空を用意しましょう。迷路では飛行する敵を止められません。',
   'guide.play.start.tips.4': '余裕があるときは所持ゴールドを 400 前後に保ってから使うと、毎ウェーブ 20 ゴールドの利息がもらえます。',
-  'guide.play.start.tips.5': 'ボスウェーブの前にスキルを温存しましょう。コーヒーのしみが分裂した直後の「大きな消しゴム」が一番お得です。',
+  'guide.play.start.tips.5':
+    'ボスウェーブの前に主力タワーを強化しましょう。コーヒーのシミが分裂したら、範囲ダメージ（ホッチキス、コンパス）が一番効きます。',
   'guide.play.maze.title': '迷路の作り方',
   'guide.play.maze.intro':
     'いちばんお得なのは**蛇行迷路**です。壁の列で盤面をいくつかの通路に区切り、隙間を左右交互に空けます。下は幅10マスの例：壁がなければ敵は7マスで着きますが、この配置だと25マス（約×3.6）歩きます。',
@@ -99,9 +98,6 @@ export default {
   'guide.play.controls.upgrade.a': '強化 / 売却',
   'guide.play.controls.upgrade.d': 'ボタン、または U / S',
   'guide.play.controls.upgrade.t': 'ボタン。売却は 2 回タップ',
-  'guide.play.controls.skill.a': 'スキルを使う',
-  'guide.play.controls.skill.d': 'Q W E R で照準モード、盤面をクリックで発動',
-  'guide.play.controls.skill.t': 'スキルをタップ、盤面をタップでプレビュー、もう一度タップで確定',
   'guide.play.controls.wave.a': 'ウェーブ開始 / 早めに呼ぶ',
   'guide.play.controls.wave.d': 'Space',
   'guide.play.controls.wave.t': 'ウェーブ開始ボタンをタップ',
@@ -123,7 +119,7 @@ export default {
     '3 つのモードとデイリーチャレンジがあり、すべて最初から遊べます。キャンペーンの全章、エンドレスとカスタムの全マップに解放条件はありません。',
   'guide.play.modes.campaign.name': 'キャンペーン',
   'guide.play.modes.campaign.desc':
-    '全 3 章。各章にマップが 1 つと、手作りの 20 ウェーブがあり、ふつうかむずかしいを選べます。残りライフに応じて星 1～3 個で評価され、星で永続タレントを購入できます。新しいタワーとスキルは進行に応じて解放されます。',
+    '全 3 章。各章に専用マップと手作りの 20 ウェーブがあり、ふつうかむずかしいを選べます。残りライフで星 1～3 個が付き、星は永続タレントに使えます。すべてのタワーは最初から建てられます。',
   'guide.play.modes.endless.name': 'エンドレス',
   'guide.play.modes.endless.desc':
     'クリア済みのマップでどこまでも戦い続けます。難易度はかんたん、ふつう、むずかしい、悪夢、そして魔境 I～X。10 ウェーブごとにボスが現れてパークを 1 つ選び、7 ウェーブごとに空襲、5 ウェーブごとに突撃が来ます。終了時にインクを獲得し、スコアはランキングに登録されます。',
@@ -187,7 +183,7 @@ export default {
   'guide.play.field.3':
     '**空中投下の箱**：予告の数秒後に着地し、新しい障害物と出現地点になります。その後 2～4 ウェーブの間、敵の 25%～40% がここから出てきます。',
   'guide.play.field.4':
-    '**箱への対処**：着地後にタップして撤去する（40 + 5 × ウェーブ数 ゴールド）か、スキル「ガムテープ」で直接封じます（予告中でも可）。迷路の後半に落ちた箱は敵の近道になるので、優先して対処しましょう。',
+    '**段ボールの処理**：着地したらタップして撤去できます（40 + 5 × ウェーブ数 ゴールド）。迷路の後半に落ちた段ボールは敵の近道になるので、優先して処理しましょう。',
   'guide.play.field.5':
     '**落下地点のルール**：箱が落ちるのは、宿題ノートから 7 マス以上離れ、周囲 1 マスにタワーがない空きマスだけです。迷路が詰まっているほど、落ちる場所は少なくなります。',
   'guide.play.field.6':
@@ -229,7 +225,6 @@ export default {
   'guide.tower.cost': '設置コスト',
   'guide.tower.ground': '対地',
   'guide.tower.air': '対空',
-  'guide.tower.unlock': 'キャンペーンで解放',
   'guide.tower.forms': '形態',
   'guide.tower.forms.wall': '3 つのレベル',
   'guide.tower.stats': '数値',
@@ -298,8 +293,7 @@ export default {
     '群れで素早く突っ込んできます。ライフは減りませんが、宿題ノートにたどり着いた 1 匹ごとに 5 ゴールド以上（または所持ゴールドの 3%）を盗まれます。',
   'guide.enemy.ant.counter': 'ホッチキスやコンパスなどの範囲ダメージ。貯金箱の B 分岐なら、アリにゴールドを盗まれなくなります。',
   'guide.enemy.invisink.behavior': 'ステルス。普段はターゲットにできず、タワーの 1.2 マス以内に近づくと姿を現します。',
-  'guide.enemy.invisink.counter':
-    'デスクライトは見破れます。ホッチキスとコンパスの範囲ダメージは狙いをつける必要がありません。スキルの修正ペンと虫めがねでも姿を暴けます。',
+  'guide.enemy.invisink.counter': 'デスクライトで探知できます。ホッチキスとコンパスの範囲ダメージは狙う必要がありません。',
   'guide.enemy.tape.behavior': '高 HP でアーマー持ち、通すとライフが 2 減ります。さらにスロー、スタン、拘束、ノックバックが効きません。',
   'guide.enemy.tape.counter':
     'ダメージで押しきるしかありません。デスクライト、アーマーを削ったうえでのホッチキスと鉛筆、継続ダメージが有効です。',
@@ -310,7 +304,7 @@ export default {
   'guide.enemy.boss_coffee.behavior':
     '8 秒ごとに、周囲 1.5 マス以内のタワーを 2 秒間麻痺させます。HP が半分になると、2 体の小さなコーヒーのしみに分裂します。',
   'guide.enemy.boss_coffee.counter':
-    '火力を同じ区間に固めず、遠距離タワーはルートから 2 マス以上離して置きましょう。分裂直後は 2 体がくっついているので、「大きな消しゴム」の使いどころです。',
+    '火力を同じ区間に固めず、遠距離タワーはルートから 2 マス以上離して置きましょう。分裂直後は 2 体がくっついているので、ホッチキスやコンパスの範囲ダメージがよく効きます。',
   'guide.enemy.boss_coffee_small.behavior': 'コーヒーのしみが分裂したもの。同じようにタワーを麻痺させます。',
   'guide.enemy.boss_coffee_small.counter': '分裂直後のくっついているうちに、範囲ダメージを当てましょう。',
   'guide.enemy.boss_shredder.behavior': 'アーマーが 6 もあり、5 秒ごとに後ろへ消しカスを 2 体吐き出します。',
@@ -326,7 +320,7 @@ export default {
     '迷路は十分な長さにしましょう。スローとデスクライトで集中攻撃し、凍結や緊急ロックなどの神話アビリティはピンチのときに自動発動します。',
 
   'guide.enemy.rules.armor':
-    '**アーマー**：受けるダメージは毎回アーマーの分だけ減り、最低でも 1 は通ります。デスクライトの光線、すべての継続ダメージ、スキル「大きな消しゴム」はアーマーを無視します。',
+    '**装甲**：受けるダメージから毎回装甲分が引かれ、最低 1 は残ります。デスクライトの光線と継続ダメージは装甲を無視します。',
   'guide.enemy.rules.shield':
     '**シールド**：HP より先にシールドが減ります。シールドにアーマーは適用されません。消しゴムはシールドに 3 倍のダメージを与えます。',
   'guide.enemy.rules.air':
@@ -354,17 +348,8 @@ export default {
   'guide.affix.note.3': '消しゴムの神話アビリティは、ボス以外のエリート 1 体のアフィックスをすべて消し去ります。',
 
   // ───────────── スキル / パーク / タレント ─────────────
-  'guide.skill.section.skills': 'アクティブスキル',
-  'guide.skill.section.perks': 'プレイ中のパーク',
-  'guide.skill.section.talents': '永続タレント',
-  'guide.skill.intro':
-    'スキルは 3 つ持ち込めます（タレント「大きなランドセル」で 4 つ目が解放）。スキルにゴールドはかからず、クールダウンで管理されます。',
-  'guide.skill.rules.1': '開始時はすべて使用可能です。クールダウンは**戦闘中だけ進み**、ウェーブの合間は進みません。',
-  'guide.skill.rules.2': '「スキル」画面でインクを使って強化でき、最大 Lv3 です。1 レベルごとにクールダウン −8%、効果 +15%。',
-  'guide.skill.rules.3': '難易度が高いほどクールダウンは長くなります（かんたん ×0.8、魔境 X で約 ×1.38）。',
-  'guide.skill.rules.4': '大きな消しゴムと定規なぎ払いのダメージはウェーブ数に応じて上がるので、後半でも役立ちます。',
-  'guide.skill.cd': 'クールダウン {n} 秒',
-  'guide.skill.charge': 'チャージ制',
+  'guide.perk.section.perks': 'プレイ中のパーク',
+  'guide.perk.section.talents': '永続タレント',
   'guide.perk.intro':
     'エンドレスとカスタムでは 10 ウェーブごとに 1 回、キャンペーンではウェーブ 10 のあとに 1 回選びます。3 つから 1 つを選び、50 ゴールドで引き直せます。同じパークは 1 プレイにつき 1 回しか取れません（重複可能なものを除く）。',
   'guide.perk.rarity.common': 'コモン',
@@ -375,10 +360,7 @@ export default {
     'メインメニューの「カバン」で購入でき、効果は永続します。どのレベルも星かインクで購入できます。星はキャンペーンの評価（最大 18 個）、インクはエンドレスとカスタムのリザルトで手に入ります。',
   'guide.talent.max': '最大 Lv{n}',
   'guide.talent.price': '1 レベルにつき星 {star} 個またはインク {ink}',
-  'guide.talent.tip':
-    '星は 1 レベルで完結する大物（大きなランドセル、文房具コレクター、おみくじ）に優先して使い、複数レベルの小さな強化はインクで少しずつ埋めましょう。',
-  'guide.talent.pure':
-    '**ピュアモード**：エンドレスの開始時にすべてのタレントをオフにできます（デイリーチャレンジは常にピュア）。スコアは他のエンドレスと同じエンドレスランキングに登録されます。',
+  'guide.talent.tip': '星は 1 レベルだけの大物（コレクター、おみくじ）を優先し、複数レベルの小さなボーナスはインクで少しずつ買いましょう。',
 
   // ───────────── コンボとビルド ─────────────
   'guide.combo.section.combos': 'コンボ',
@@ -389,7 +371,7 @@ export default {
   'guide.combo.wall.2': 'Lv3 の本の壁は、さらに隣接する攻撃タワーのダメージを +5% します。',
   'guide.combo.wall.3': '主力タワーを壁の列に埋め込めば、上下 2 本の道がどちらも射程に入ります。',
   'guide.combo.vuln':
-    '**被ダメージ増加は重ねがけできる**：デスクライト B、万年筆 B、消しゴム A、スキルの虫めがねなどによる「被ダメージ増加」は加算され、防衛ライン全体が強くなります。',
+    '**被ダメージ増加は重なる**：デスクライト B、ペン B、消しゴム A などの「受けるダメージ増加」は合算され、防衛線全体が強くなります。',
   'guide.arch.core': '中心',
   'guide.arch.how': '戦い方',
   'guide.arch.weak': '弱点',
@@ -399,7 +381,7 @@ export default {
     '壁で机を往復する横道に区切り、ホッチキスとコンパスを壁の列に埋め込んで上下 2 本の道を同時に攻撃します。のりはホッチキスの隣に置きます。',
   'guide.arch.maze.weak': '空襲ウェーブ、側面の入口からの近道、スローが効かない妨害無効の敵。',
   'guide.arch.grow.name': '育成ビルド · 少数精鋭',
-  'guide.arch.grow.core': '電卓（B 分岐）と主力タワー 3～4 基、スキルはひらめき。',
+  'guide.arch.grow.core': '電卓（B 分岐）と主力タワー 3～4 基。',
   'guide.arch.grow.how':
     '急いでゴールドを使わず、経験値でタワーを育てます。強化は毎回経験値バーが半分を超えるまで待ち、Lv9 で経験値が満タンになったら半額で伝説にします。',
   'guide.arch.grow.weak': '序盤の火力不足。タワーが少ないので、麻痺させられると一帯が沈黙します。',
@@ -482,8 +464,6 @@ export default {
   'guide.faq.idle.q': 'タワーが急に攻撃しなくなったのはなぜですか？',
   'guide.faq.idle.a':
     '麻痺している（ボスのコーヒーのしみ、またはイベント「コーヒーをこぼした」）、「デスクライト停電」が起きている、あるいはターゲットがステルス中、ジャンプ中の輪ゴム、射程外である可能性があります。',
-  'guide.faq.cooldown.q': 'スキルのクールダウンが進まないのはなぜですか？',
-  'guide.faq.cooldown.a': 'スキルと神話アビリティのクールダウンは戦闘中だけ進みます。ウェーブの合間の準備時間には進みません。',
   'guide.faq.branch.q': '伝説の分岐を選び間違えました。変更できますか？',
   'guide.faq.branch.a':
     'できません。変えるには売却して作り直すしかなく、Lv10 の返還率は 25% です。選ぶ前に、この図鑑で 2 つの分岐の説明を確認できます。',
@@ -501,8 +481,6 @@ export default {
   'guide.faq.shortcuts.col.key': 'キー',
   'guide.faq.shortcuts.col.action': '機能',
   'guide.faq.shortcuts.build': '{name}を選択',
-  'guide.faq.shortcuts.skills': '1～4 番目のスキル',
-  'guide.faq.shortcuts.axis': '定規なぎ払いの横 / 縦を切り替え',
   'guide.faq.shortcuts.space': '次のウェーブを開始 / 早めに呼ぶ',
   'guide.faq.shortcuts.speed': '速度 1× / 2× / 3× を切り替え',
   'guide.faq.shortcuts.pause': '一時停止 / 再開',
@@ -575,7 +553,7 @@ export default {
   'guide.about.how.3.title': 'タワーを育てる',
   'guide.about.how.3.desc': 'タワーは敵を攻撃して経験値をため、たまっているほど強化が安くなります。伝説になるときに分岐を選びます。',
   'guide.about.how.4.title': 'より高い難易度に挑む',
-  'guide.about.how.4.desc': '星とインクでタレントとスキルを解放し、エンドレスの魔境とランキングを目指しましょう。',
+  'guide.about.how.4.desc': '星とインクでタレントを解放し、魔境とランキングに挑みましょう。',
   'guide.about.board.alt': 'イメージ図：本の壁が敵のルートをジグザグに曲げている',
   'guide.about.board.caption': 'タワーは壁になる：ルートが長いほど、どのタワーもたくさん攻撃できます。',
   'guide.about.faq.title': 'よくある質問',
@@ -603,8 +581,7 @@ export default {
   'guide.about.footer.note': 'デスクディフェンス Desk Defense、ブラウザで遊べるタワーディフェンスゲーム。',
   'guide.enemy.goldbag.behavior':
     'ルートをすばやく駆け抜け、2 秒攻撃されないと急速に回復します。倒すと硬貨を大量にばらまき（自動で回収）、逃すとライフは減りませんが大量のゴールドを盗まれます。',
-  'guide.enemy.goldbag.counter':
-    '集中砲火や大きな消しゴムなどの瞬間火力スキルで一気に倒しましょう。減速や拘束で攻撃を当て続け、回復の隙を与えないこと。',
+  'guide.enemy.goldbag.counter': '火力を集中して一気に倒しましょう。減速やスタンで長く攻撃を当て、回復する隙を与えないこと。',
   'guide.affix.golden.counter':
     '黄金エリートは頑丈ですが、倒すと硬貨を大量に落とします。優先して集中攻撃しましょう。硬貨は自動で回収されます。',
 } satisfies Dict;

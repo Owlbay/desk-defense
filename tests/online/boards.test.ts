@@ -34,7 +34,6 @@ import { type PlayedRun, playRun } from './helpers';
 
 const ORIGIN = 'https://desk-defense.pages.dev';
 const NOW = Date.parse('2026-11-20T04:00:00Z');
-const SKILLS: RunOptions['skills'] = ['eraser_strike', 'bell', 'whiteout_zone'];
 const dev = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const AGENT: AgentMeta = {
   provider: 'claude-native',
@@ -49,8 +48,7 @@ const AGENT: AgentMeta = {
 const cache = new Map<string, PlayedRun>();
 function played(seed: string, extra: Partial<RunOptions> = {}): PlayedRun {
   const k = seed + JSON.stringify(extra);
-  if (!cache.has(k))
-    cache.set(k, playRun({ mode: 'endless', map: 'ch1', difficulty: 'normal', seed, skills: SKILLS, autoWave: true, ...extra }));
+  if (!cache.has(k)) cache.set(k, playRun({ mode: 'endless', map: 'ch1', difficulty: 'normal', seed, autoWave: true, ...extra }));
   return cache.get(k)!;
 }
 
@@ -97,7 +95,7 @@ const submit = async (b: SubmitBody): Promise<{ status: number; data: SubmitResp
 function campaignRun(map: RunOptions['map'], difficulty: 'normal' | 'hard', lives: number, maxLives: number, gold = 300): Sub {
   const r = { wave: 20, kills: 800, lives, gold, won: true, ticks: 60 * 60 * 25, cleared: 20, bonus: 0, maxLives };
   return {
-    opts: { mode: 'campaign', map, difficulty, seed: `c-${map}-${difficulty}-${lives}-${gold}`, skills: SKILLS },
+    opts: { mode: 'campaign', map, difficulty, seed: `c-${map}-${difficulty}-${lives}-${gold}` },
     log: [{ tick: 0, cmd: { type: 'startWave' } }],
     result: { ...r, score: computeScore(r, scoreMul(difficulty)) },
   };
@@ -227,7 +225,7 @@ describe('战役榜', () => {
     await submit(await body(hard1, { device: 1, nickname: '一星' }));
     await submit(await body(normal3, { device: 2, nickname: '普通三星' }));
     await submit(await body(hard3, { device: 3, nickname: '困难三星' }));
-    const lost = playRun({ mode: 'campaign', map: 'ch1', difficulty: 'normal', seed: 'camp-lost', skills: SKILLS });
+    const lost = playRun({ mode: 'campaign', map: 'ch1', difficulty: 'normal', seed: 'camp-lost' });
     expect((await submit(await body(lost, { device: 4, nickname: '失败' }))).status).toBe(201);
     const r = await lb('board=campaign:ch1');
     expect(r.rows.map((x) => x.nickname)).toEqual(

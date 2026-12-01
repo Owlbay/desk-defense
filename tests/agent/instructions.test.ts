@@ -34,7 +34,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'instr',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 };
 
@@ -248,9 +247,7 @@ describe('scripted (offline demo) mapping', () => {
     expect(keys('下一波前开波')).toEqual(['start_wave']);
     expect(keys('Start the next wave')).toEqual(['start_wave']);
     expect(keys('别动右半边')).toEqual(['hold_right']);
-    expect(instructionIntents('集火 Boss', { bossCells: [{ x: 3, y: 4 }] })[0].actions).toEqual([
-      { do: 'cast_skill', skill: 'eraser_strike', x: 3, y: 4 },
-    ]);
+    expect(instructionIntents('集火 Boss')[0].actions).toEqual([{ do: 'build_near', purpose: 'boss' }]);
     expect(instructionIntents('换成范围伤害')[0].actions).toEqual([{ do: 'build_near', purpose: 'aoe' }]);
     expect(keys('今天天气不错')).toEqual([]);
   });

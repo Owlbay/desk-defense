@@ -192,8 +192,7 @@ kbd {
 .btn:focus-visible,
 .seg:focus-visible,
 .menu-btn:focus-visible,
-.build-btn:focus-visible,
-.skill-btn:focus-visible {
+.build-btn:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -997,42 +996,6 @@ textarea.input.code {
   color: var(--ink-muted);
 }
 
-.loadout-strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  flex-wrap: wrap;
-}
-
-.strip-label {
-  font-weight: 800;
-}
-
-.strip-skills {
-  display: flex;
-  gap: 8px;
-  flex: 1;
-}
-
-.strip-skill {
-  position: relative;
-  width: 44px;
-  height: 44px;
-}
-
-.strip-skill small {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  font-size: 10px;
-  font-weight: 800;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 6px;
-  padding: 0 3px;
-}
-
 .start-bar {
   position: sticky;
   bottom: 0;
@@ -1288,14 +1251,12 @@ textarea.input.code {
   color: var(--ink-muted);
 }
 
-.skill-grid,
 .talent-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 14px;
 }
 
-.skill-card,
 .talent-card {
   padding: 14px;
   display: grid;
@@ -1303,48 +1264,16 @@ textarea.input.code {
   align-content: start;
 }
 
-.skill-card.picked {
-  outline: 3px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.skill-card.locked {
-  background: var(--surface-2);
-}
-
-.skill-card.locked .skill-ico {
-  filter: grayscale(1) opacity(0.5);
-}
-
-.skill-card-head,
 .talent-head {
   display: flex;
   gap: 12px;
   align-items: center;
 }
 
-.skill-ico {
-  width: 56px;
-  height: 56px;
-  flex: none;
-}
-
-.skill-card h3,
 .talent-card h3 {
   font-size: 17px;
   font-weight: 900;
   margin-bottom: 4px;
-}
-
-.skill-desc {
-  font-size: 13px;
-  min-height: 2.8em;
-}
-
-.skill-tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
 }
 
 .lock-line {
@@ -1589,10 +1518,6 @@ textarea.input.code {
   grid-area: info;
 }
 
-.g-skills {
-  grid-area: skills;
-}
-
 .g-wave {
   grid-area: wave;
 }
@@ -1600,8 +1525,8 @@ textarea.input.code {
 /* —— 竖屏 —— */
 .game[data-layout='portrait'] {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
-  grid-template-areas: 'top' 'board' 'info' 'build' 'skills' 'wave';
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'top' 'board' 'info' 'build' 'wave';
 }
 
 .game[data-layout='portrait'] .side {
@@ -1664,15 +1589,6 @@ textarea.input.code {
 
 .game[data-layout='portrait'] .build-btn .b-name {
   font-size: 11px;
-}
-
-.game[data-layout='portrait'] .g-skills {
-  padding: 6px 10px 0;
-  background: var(--surface-2);
-}
-
-.game[data-layout='portrait'] .skill-name {
-  display: none;
 }
 
 .game[data-layout='portrait'] .g-wave {
@@ -2573,56 +2489,6 @@ textarea.input.code {
 }
 
 /* 技能栏 */
-.skillbar {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.game[data-layout='landscape'] .skillbar {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-
-.skill-wrap {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-}
-
-.skill-name {
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.skill-btn {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: var(--bw) solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 3px 0 var(--shadow-color);
-  overflow: hidden;
-  transition: transform 0.08s;
-}
-
-.game[data-layout='portrait'] .skill-btn {
-  width: 50px;
-  height: 50px;
-}
-
-.skill-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--shadow-color);
-}
-
-.skill-btn .ico {
-  position: absolute;
-  inset: 0;
-}
 
 .cd-sweep {
   --cd: 0deg;
@@ -2630,10 +2496,6 @@ textarea.input.code {
   inset: 0;
   background: conic-gradient(from 0deg, transparent calc(360deg - var(--cd)), rgb(var(--shadow-rgb) / 0.62) 0);
   pointer-events: none;
-}
-
-.skill-btn.cooling .ico {
-  filter: grayscale(0.7);
 }
 
 .cd-secs {
@@ -2661,68 +2523,6 @@ textarea.input.code {
   border-radius: 6px;
   background: var(--surface);
   border: 1.5px solid var(--border);
-}
-
-.skill-lv {
-  position: absolute;
-  left: 2px;
-  bottom: 2px;
-  font-size: 9px;
-  font-weight: 900;
-  min-width: 14px;
-  padding: 0 3px;
-  border-radius: 6px;
-  background: var(--gold-l);
-  border: 1.5px solid var(--border);
-}
-
-.skill-btn .key-hint {
-  top: 3px;
-  left: 4px;
-  color: var(--on-color);
-  text-shadow: 0 0 2px var(--outline-ink);
-  z-index: 1;
-}
-
-.skill-btn.aiming {
-  box-shadow:
-    0 0 0 3px var(--surface),
-    0 0 0 6px var(--red);
-  animation: aim-pulse 0.9s ease-in-out infinite;
-}
-
-.skill-btn.ping {
-  animation: ready-ping 0.6s ease;
-}
-
-.axis-btn {
-  display: none;
-  position: absolute;
-  top: -10px;
-  right: -14px;
-  width: 30px;
-  height: 30px;
-  padding: 3px;
-  border: var(--bw) solid var(--border);
-  border-radius: 50%;
-  background: var(--sky);
-  z-index: 2;
-}
-
-.axis-btn::before {
-  content: '';
-  position: absolute;
-  inset: -8px;
-}
-
-.axis-btn.show {
-  display: grid;
-  place-items: center;
-}
-
-.axis-btn .gi {
-  width: 20px;
-  height: 20px;
 }
 
 /* 波次面板 */
@@ -3644,15 +3444,13 @@ textarea.input.code {
 .game[data-difficulty='abyss'][data-layout='landscape'] .side,
 .game[data-difficulty='abyss'][data-layout='portrait'] .g-top,
 .game[data-difficulty='abyss'][data-layout='portrait'] .g-build,
-.game[data-difficulty='abyss'][data-layout='portrait'] .g-skills,
 .game[data-difficulty='abyss'][data-layout='portrait'] .g-wave {
   background: var(--abyss-bg);
   color: var(--abyss-text);
   border-color: var(--abyss-line);
 }
 
-.game[data-difficulty='abyss'] .preview-title,
-.game[data-difficulty='abyss'] .skill-name {
+.game[data-difficulty='abyss'] .preview-title {
   color: var(--abyss-text);
 }
 
@@ -3854,10 +3652,6 @@ textarea.input.code {
   .game[data-layout='landscape'] .build-btn .b-ico {
     width: 30px;
     height: 30px;
-  }
-  .skill-btn {
-    width: 48px;
-    height: 48px;
   }
   .menu-hero {
     margin-top: 0;
@@ -4788,10 +4582,6 @@ kbd.key-hint.inline {
 }
 
 /* —— 技能栏 —— */
-.skill-list {
-  display: contents;
-}
-
 /* —— 暂停菜单：事件记录 —— */
 .pause-history {
   display: grid;
@@ -4851,133 +4641,8 @@ kbd.key-hint.inline {
  * 所以把文字 / 图标 / 纸面 / 描边相关的变量在它们内部改回浅色主题的取值（里面嵌套的按钮、徽章也跟着用浅色那套）。
  * 新增亮底元素时把选择器加进来，或直接给元素加 class="on-bright"。
  */
-:is(
-  .on-bright,
-  .btn.primary,
-  .btn.on,
-  .seg.on,
-  .logo-en,
-  .menu-btn.primary,
-  .tab.on,
-  .is-paused .pause-btn,
-  .build-btn.on,
-  .t3 .tier-badge,
-  .t4.br-A .tier-badge,
-  .t5 .tier-badge,
-  .btn.upgrade .disc,
-  .spec-disc,
-  .btn.sell.undo,
-  .skill-lv,
-  .axis-btn,
-  .wave-tag.air,
-  .banner.win,
-  .board-hint,
-  .go-reward,
-  .coach,
-  .coach-arrow,
-  .evo-traits .trait-lv,
-  .ai-model-chip.on,
-  .stat-pop,
-  .badge.today
-) {
-  color-scheme: light;
-  --surface: #fbf8f1;
-  --surface-2: #f4eddf;
-  --surface-hi: #ffffff;
-  --surface-rgb: 251 248 241;
-  --border: var(--ink-fixed);
-  --shadow-color: var(--ink-fixed);
-  --shadow-rgb: 59 47 42;
-  --inverse: var(--ink-fixed);
-  --on-inverse: #fbf8f1;
-  --hi-rgb: 255 255 255;
-  --hi-k: 1;
-  --ink: var(--ink-fixed);
-  --ink-rgb: 59 47 42;
-  --ink-muted: rgba(59, 47, 42, 0.75);
-  --ink-faint: rgba(59, 47, 42, 0.18);
-  --border-soft: rgba(59, 47, 42, 0.62);
-  --border-faint: rgba(59, 47, 42, 0.18);
-  --icon-line: var(--ink-fixed);
-  --art-halo: none;
-  --good-text: #17786c;
-  --good-text-strong: #17786c;
-  --bad-text: #b3202c;
-  --bad-text-strong: #b3202c;
-  --warn-text: #7a3e00;
-  --info-text: #2e4a7d;
-  --purple-text: #5a4a69;
-  --gold-text: #6e5510;
-}
 
 /* 深色主题下，亮色块里没有自己写 color 的元素要改用深色字（特异性压到最低，只盖过 button{color:inherit}） */
-html:where([data-theme='dark'])
-  :where(
-    .on-bright,
-    .btn.primary,
-    .btn.on,
-    .seg.on,
-    .logo-en,
-    .menu-btn.primary,
-    .tab.on,
-    .is-paused .pause-btn,
-    .build-btn.on,
-    .t3 .tier-badge,
-    .t4.br-A .tier-badge,
-    .t5 .tier-badge,
-    .btn.upgrade .disc,
-    .spec-disc,
-    .btn.sell.undo,
-    .skill-lv,
-    .axis-btn,
-    .wave-tag.air,
-    .banner.win,
-    .board-hint,
-    .go-reward,
-    .coach,
-    .coach-arrow,
-    .evo-traits .trait-lv,
-    .ai-model-chip.on,
-    .stat-pop,
-    .badge.today
-  ) {
-  color: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  html:where(:not([data-theme='light']))
-    :where(
-      .on-bright,
-      .btn.primary,
-      .btn.on,
-      .seg.on,
-      .logo-en,
-      .menu-btn.primary,
-      .tab.on,
-      .is-paused .pause-btn,
-      .build-btn.on,
-      .t3 .tier-badge,
-      .t4.br-A .tier-badge,
-      .t5 .tier-badge,
-      .btn.upgrade .disc,
-      .spec-disc,
-      .btn.sell.undo,
-      .skill-lv,
-      .axis-btn,
-      .wave-tag.air,
-      .banner.win,
-      .board-hint,
-      .go-reward,
-      .coach,
-      .coach-arrow,
-      .evo-traits .trait-lv,
-      .ai-model-chip.on,
-      .stat-pop,
-      .badge.today
-    ) {
-    color: var(--ink);
-  }
-}
 
 /* 内联 SVG 图标：描边写死成墨色（#3B2F2A），用 CSS 改成跟随主题（CSS 规则优先于 SVG 表现属性） */
 svg[stroke='#3B2F2A' i] {

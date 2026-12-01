@@ -60,7 +60,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'ctx-test',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 };
 const usage = (p: Partial<TokenUsage>): TokenUsage => ({ ...emptyUsage(), ...p });
@@ -976,8 +975,8 @@ describe('offline token model', () => {
     const saver = await tokenRun('saver', 'low', { waves: 6 });
     expect(before.reqPerDecision).toBe(4);
     expect(balanced.reqPerDecision).toBeLessThan(1.5);
-    // 前缀 ≈ 旧做法的一半（§19.11 加了术语表 + 打法手册后 ≈4.35k，仍在 55% 以内）
-    expect(balanced.prefixTokens).toBeLessThan(before.prefixTokens * 0.55);
+    // 前缀 ≈ 旧做法的一半（§19.11 加了术语表 + 打法手册后 ≈4.4k；移除技能后旧做法的资料表也变短了，放宽到 60%）
+    expect(balanced.prefixTokens).toBeLessThan(before.prefixTokens * 0.6);
     expect(balanced.perWaveWeighted).toBeLessThan(before.perWaveWeighted / 3);
     expect(saver.perWaveWeighted).toBeLessThanOrEqual(balanced.perWaveWeighted * 1.2);
     expect(balanced.waves).toBe(6);
@@ -997,11 +996,12 @@ describe('offline token model', () => {
 });
 
 describe('增量观测总带核心值', () => {
-  it('金币 / 生命 / 波次 / 阶段 / 技能没变也在增量里（模型不必为了它们再 observe）', () => {
-    const prev = { t: 1, ph: 'build', w: '3/∞', g: 40, hp: '20/20', sk: 'bell:R', sc: 100 };
+  it('金币 / 生命 / 波次 / 阶段没变也在增量里（模型不必为了它们再 observe）', () => {
+    const prev = { t: 1, ph: 'build', w: '3/∞', g: 40, hp: '20/20', sc: 100 };
     const next = { ...prev, t: 2 };
     const d = diffObs(prev, next);
-    for (const k of ['ph', 'w', 'g', 'hp', 'sk']) expect(d[k]).toEqual(prev[k as keyof typeof prev]);
+    for (const k of ['ph', 'w', 'g', 'hp']) expect(d[k]).toEqual(prev[k as keyof typeof prev]);
     expect(d.sc).toBeUndefined();
+    expect(d).not.toHaveProperty('sk');
   });
 });

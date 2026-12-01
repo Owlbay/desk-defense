@@ -11,7 +11,6 @@ import {
   type IWorld,
   RANDOM_EVENT_IDS,
   type RunOptions,
-  type SkillId,
   TOWER_IDS,
 } from '../../core/types';
 import type { Session } from '../../game/Session';
@@ -77,17 +76,6 @@ const world: IWorld = mock
       mode: 'endless',
       map: 'ch1',
       difficulty: 'normal',
-      skills: [
-        'eraser_strike',
-        'bell',
-        'whiteout_zone',
-        'ruler_sweep',
-        'relocate',
-        'inspiration',
-        'magnifier',
-        'caffeine',
-        'scholarship',
-      ] as SkillId[],
     });
 const dev: MockDev | null = mock ? mock.dev : null;
 if (!useMock) (world.state as { gold: number }).gold = 99999;
@@ -111,19 +99,8 @@ const sep = () => panel.appendChild(document.createElement('hr'));
 
 info.textContent = useMock ? '使用假 World（mock）' : '使用真实 core';
 TOWER_IDS.forEach((id, i) =>
-  btn(`${i < 9 ? i + 1 : (['0', '-', '='][i - 9] ?? '')} ${id}`, () =>
-    ui.set({ build: ui.state.build === id ? null : id, pending: null, aiming: null }),
-  ),
+  btn(`${i < 9 ? i + 1 : (['0', '-', '='][i - 9] ?? '')} ${id}`, () => ui.set({ build: ui.state.build === id ? null : id, pending: null })),
 );
-sep();
-for (const s of world.state.skills)
-  btn(`技能 ${s.id}`, () => {
-    if (s.target === 'none') {
-      const r = session.command({ type: 'cast', skill: s.id });
-      if (!r.ok) console.warn(r.reason);
-    } else ui.set({ aiming: ui.state.aiming === s.id ? null : s.id, build: null, pending: null, relocateFrom: null });
-  });
-btn('轴向 R', () => ui.set({ aimAxis: ui.state.aimAxis === 'row' ? 'col' : 'row' }));
 sep();
 // 文档 11：进化 / 主动能力
 function abilityKey(): void {
@@ -184,7 +161,6 @@ btn('满屏塔', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') ui.clear();
-  else if (e.key === 'r' || e.key === 'R') ui.set({ aimAxis: ui.state.aimAxis === 'row' ? 'col' : 'row' });
   else if (e.key === ' ') session.command({ type: 'startWave' });
   else if (e.key === 'p') session.paused = !session.paused;
   else if (e.key === 'f') session.speed = ((session.speed % 3) + 1) as 1 | 2 | 3;
@@ -194,14 +170,14 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 's' && ui.state.selected !== null) session.command({ type: 'sell', uid: ui.state.selected });
   else {
     const idx = '1234567890-'.indexOf(e.key);
-    if (idx >= 0) ui.set({ build: TOWER_IDS[idx], aiming: null });
+    if (idx >= 0) ui.set({ build: TOWER_IDS[idx] });
   }
 });
 
 const stat = document.getElementById('stat')!;
 setInterval(() => {
   const st = world.state;
-  stat.textContent = `wave ${st.wave} · ${st.phase} · gold ${Math.floor(st.gold)} · lives ${st.lives} · enemies ${st.enemies.length} · speed ${session.speed}× ${session.paused ? '(暂停)' : ''} · ui ${JSON.stringify({ b: ui.state.build, a: ui.state.aiming, s: ui.state.selected, ax: ui.state.aimAxis, t: ui.state.touch })}`;
+  stat.textContent = `wave ${st.wave} · ${st.phase} · gold ${Math.floor(st.gold)} · lives ${st.lives} · enemies ${st.enemies.length} · speed ${session.speed}× ${session.paused ? '(暂停)' : ''} · ui ${JSON.stringify({ b: ui.state.build, s: ui.state.selected, t: ui.state.touch })}`;
 }, 250);
 
 // ───────── 调试辅助（控制台：dd.drive(n) 手动推进帧；dd.scenario() 摆出所有敌人状态） ─────────

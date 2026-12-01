@@ -9,7 +9,6 @@ const base = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'swap-seed',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   fixedLayout: true,
   custom: { startGold: 100000 },
   ...o,

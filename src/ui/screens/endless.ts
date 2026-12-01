@@ -19,7 +19,7 @@ import { audio } from '../audio';
 import { DIFFICULTY_PRESETS, MAP_META, resolveParams } from '../coreMeta';
 import { clear, h } from '../dom';
 import { G } from '../icons';
-import { buildRunOptions, layoutPicker, loadoutStrip, randomSeed, switchRow } from './common';
+import { buildRunOptions, layoutPicker, randomSeed, switchRow } from './common';
 import { popSelected } from './motion';
 
 const DIFF_ORDER: DifficultyId[] = ['easy', 'normal', 'hard', 'nightmare', 'abyss'];
@@ -34,7 +34,6 @@ export function endlessScreen(app: App): Screen {
     map: (last && maps.includes(last.map) ? last.map : (maps[0] ?? 'ch1')) as MapId,
     diff: (last && difficultyUnlocked(p, last.difficulty, last.abyssLevel) ? last.difficulty : 'normal') as DifficultyId,
     abyss: Math.max(1, Math.min(abyssMax || 1, last?.abyssLevel ?? abyssMax ?? 1)),
-    pure: last?.pure ?? false,
     /** 布局缩略图使用的种子（未手动填写种子时） */
     layoutSeed: randomSeed(),
     rerolled: false,
@@ -129,7 +128,7 @@ export function endlessScreen(app: App): Screen {
     try {
       const params =
         state.diff === 'abyss'
-          ? resolveParams({ mode: 'endless', map: state.map, difficulty: 'abyss', abyssLevel: state.abyss, skills: [] })
+          ? resolveParams({ mode: 'endless', map: state.map, difficulty: 'abyss', abyssLevel: state.abyss })
           : DIFFICULTY_PRESETS[state.diff];
       const lines: [string, string][] = [
         [t('ui.endless.param.gold'), fmtNumber(params.startGold)],
@@ -186,12 +185,6 @@ export function endlessScreen(app: App): Screen {
   const autoSw = switchRow(t('ui.endless.autoWave'), t('ui.endless.autoWaveHint'), true, (v) => {
     app.store.update((pp) => (pp.settings.autoWave = v));
   });
-  const pureToggle = h<HTMLInputElement>('input', { attrs: { type: 'checkbox' } });
-  pureToggle.checked = state.pure;
-  pureToggle.onchange = () => {
-    state.pure = pureToggle.checked;
-    audio.play('click');
-  };
 
   const startBtn = h(
     'button.btn.primary.big',
@@ -199,7 +192,7 @@ export function endlessScreen(app: App): Screen {
       onclick: () => {
         audio.play('select');
         app.store.update((pp) => {
-          pp.lastEndless = { map: state.map, difficulty: state.diff, abyssLevel: state.abyss, pure: state.pure };
+          pp.lastEndless = { map: state.map, difficulty: state.diff, abyssLevel: state.abyss };
         });
         const typed = seedInput.value.trim();
         const seed = runSeed();
@@ -212,7 +205,6 @@ export function endlessScreen(app: App): Screen {
             difficulty: state.diff,
             abyssLevel: state.abyss,
             seed,
-            pure: state.pure,
             autoWave: autoSw.input.checked,
           }),
         });
@@ -236,15 +228,8 @@ export function endlessScreen(app: App): Screen {
         null,
         h('h3', null, t('ui.endless.options')),
         h('label.field', null, h('span', null, t('ui.endless.seed')), seedInput),
-        h(
-          'label.switch-row',
-          null,
-          h('span', null, h('b', null, t('ui.endless.pure')), h('small.muted', null, t('ui.endless.pureHint'))),
-          h('span.switch', null, pureToggle, h('span.knob')),
-        ),
         autoSw.el,
       ),
-      loadoutStrip(app, { name: 'endless' }),
       h('div.start-bar', null, startBtn),
     ),
   );

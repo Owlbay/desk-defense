@@ -19,7 +19,6 @@ const opts = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'swat',
-  skills: [],
   fixedLayout: true,
   custom: { startGold: 1e7, lives: 1e6, eventRate: 0 },
   autoWave: false,
@@ -65,11 +64,11 @@ function run(w: IWorld, n: number, on?: (e: GameEvent) => void) {
 }
 
 describe('swatter (doc 02 §2.12)', () => {
-  it('config matches the spec and is unlocked at 1-5', () => {
+  it('config matches the spec and is available from the start in campaign', () => {
     const d = TOWERS.swatter;
     expect([d.cost, d.damage, d.interval, d.range, d.hitsAir, d.hitsGround, d.unlock]).toEqual([50, 26, 1.2, 3, true, false, '1-5']);
     const camp = createWorld(opts({ mode: 'campaign' }));
-    expect(camp.state.unlockedTowers).not.toContain('swatter');
+    expect(camp.state.unlockedTowers).toContain('swatter');
   });
 
   it('hits only air, splashes 0.6 cells among flyers, moths cannot dodge', () => {
@@ -280,7 +279,6 @@ describe('swatter (doc 02 §2.12)', () => {
         map: 'ch2',
         difficulty: 'normal',
         seed: 'swat-det',
-        skills: [],
         fixedLayout: true,
         autoWave: false,
         pure: true,
@@ -328,16 +326,5 @@ describe('small fixes (doc review)', () => {
     const r0 = w.getTowerInfo(uid)!.range;
     for (const track of [0, 1, 2] as const) expect(w.command({ type: 'specialize', uid, track }).ok).toBe(true);
     expect(w.getTowerInfo(uid)!.range - r0).toBeCloseTo(3 * SPEC.range, 6);
-  });
-
-  it('二次元口袋 only grants skills reachable at this point of the run', () => {
-    const w = createWorld(opts({ mode: 'campaign', map: 'ch1', skills: ['eraser_strike', 'bell', 'whiteout_zone'], seed: 'pocket' }));
-    const apply = (w as unknown as { applyPerk(id: string): void }).applyPerk.bind(w);
-    apply('pocket');
-    // 第 1 章开局：只剩默认技能里没带的——没有了，所以不会给出第 2、3 章才解锁的技能
-    for (const k of w.state.skills) expect(['eraser_strike', 'bell', 'whiteout_zone']).toContain(k.id);
-    const w2 = createWorld(opts({ mode: 'campaign', map: 'ch1', skills: ['eraser_strike', 'bell'], seed: 'pocket2' }));
-    (w2 as unknown as { applyPerk(id: string): void }).applyPerk('pocket');
-    expect(w2.state.skills.map((k) => k.id)).toContain('whiteout_zone');
   });
 });

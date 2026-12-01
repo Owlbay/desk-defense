@@ -16,7 +16,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'ai-ui',
-  skills: ['eraser_strike', 'bell'],
   pure: true,
   autoWave: true,
 };
@@ -33,17 +32,6 @@ describe('军师动作解析', () => {
     expect(parseAction('start_wave')).toEqual({ name: 'start_wave', input: {} });
     expect(parseAction('choose_crate gold')).toEqual({ name: 'choose_crate', input: { option: 'gold' } });
     expect(parseAction('collect_pickup')).toEqual({ name: 'collect_pickup', input: {} });
-  });
-
-  it('cast_skill 按参数形状取字段', () => {
-    expect(parseAction('cast_skill eraser_strike 5,11')).toEqual({ name: 'cast_skill', input: { skill: 'eraser_strike', x: 5, y: 11 } });
-    expect(parseAction('cast_skill bell')).toEqual({ name: 'cast_skill', input: { skill: 'bell' } });
-    expect(parseAction('cast_skill ruler_sweep row 6')).toEqual({
-      name: 'cast_skill',
-      input: { skill: 'ruler_sweep', axis: 'row', index: 6 },
-    });
-    expect(parseAction('cast_skill relocate 3 4 5')).toEqual({ name: 'cast_skill', input: { skill: 'relocate', uid: 3, x: 4, y: 5 } });
-    expect(parseAction('cast_skill seal_tape drop-2')).toEqual({ name: 'cast_skill', input: { skill: 'seal_tape', spawner: 'drop-2' } });
   });
 
   it('认不出、只读工具、不合 Schema 的一律返回 null', () => {

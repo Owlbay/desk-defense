@@ -47,7 +47,7 @@ import { createProvider } from '../src/agent/factory';
 import { scriptedFallback } from '../src/agent/providers/scripted';
 import { type AgentRunReport, runAgentGame } from '../src/agent/runner';
 import { type AgentRole, budgetTokens, type DecisionMode, type FallbackPolicy, usageLine } from '../src/agent/types';
-import type { DifficultyId, IWorld, MapId, ModeId, RunOptions, SkillId } from '../src/core';
+import type { DifficultyId, IWorld, MapId, ModeId, RunOptions } from '../src/core';
 import { BOTS, StrategyBot } from './bots';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
@@ -154,8 +154,8 @@ function botFallback(name: string, m: ModeId, mp: MapId): (w: IWorld) => Fallbac
   };
 }
 
-function runOpts(seed: string, skills?: SkillId[]): RunOptions {
-  const o: RunOptions = { mode, map, difficulty, seed, skills: skills ?? ['eraser_strike', 'bell', 'whiteout_zone'], pure: true };
+function runOpts(seed: string): RunOptions {
+  const o: RunOptions = { mode, map, difficulty, seed };
   const ab = num('abyss');
   if (ab) o.abyssLevel = ab;
   return o;

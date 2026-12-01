@@ -1,11 +1,10 @@
-/** 新手：塔不多、几乎不造迷宫、沿路随手放、很少升级、技能想起来才按、增益选第一张 */
+/** 新手：塔不多、几乎不造迷宫、沿路随手放、很少升级、增益选第一张 */
 import type { MapId, ModeId } from '../../src/core';
 import type { BotParams } from './strategy';
 
 export function newbie(_ctx: { mode: ModeId; map: MapId }): BotParams {
   return {
     name: 'newbie',
-    skills: ['eraser_strike', 'bell', 'whiteout_zone'],
     mazeSegments: () => 0,
     looseWalls: (w) => Math.min(Math.floor(w / 2), 8),
     wallShare: 0.2,
@@ -14,7 +13,7 @@ export function newbie(_ctx: { mode: ModeId; map: MapId }): BotParams {
     upgrade: 'rare',
     upgradeBias: 1,
     reserve: () => 0,
-    skillUse: 'rare',
+    play: 'rare',
     perkPriority: [],
     branches: {},
     combos: false,

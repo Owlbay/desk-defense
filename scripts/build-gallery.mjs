@@ -197,7 +197,6 @@ const html = `<!doctype html>
   .join('')}</div>
 <h2>敌人与 Boss</h2><div class="grid">${grid('enemies')}</div>
 <h2>精英词缀</h2><div class="grid">${grid('affixes')}</div>
-<h2>主动技能</h2><div class="grid">${grid('skills')}</div>
 <h2>神话塔主动能力</h2><div class="grid">${grid('abilities')}</div>
 <h2>随机事件</h2><div class="grid">${grid('events')}</div>
 </main></body></html>`;

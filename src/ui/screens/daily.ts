@@ -4,7 +4,7 @@
  */
 import { fmtNumber, t } from '../../i18n';
 import { fetchDaily } from '../../meta/online';
-import { diffLabel, resolveLoadout } from '../../meta/progress';
+import { diffLabel } from '../../meta/progress';
 import { type DailyInfo, dailyInfo, dailyRunOptions, dayOf, type LeaderboardResponse } from '../../shared/leaderboard';
 import { type App, type Screen, screenHeader } from '../App';
 import { audio } from '../audio';
@@ -14,7 +14,7 @@ import { G } from '../icons';
 import { nicknameChip } from '../online/nickname';
 import { onlineBoard } from '../online/table';
 import { fmtCountdown, msUntilNextDay } from '../online/util';
-import { layoutThumb, loadoutStrip, unlockedSkills } from './common';
+import { layoutThumb } from './common';
 
 export function dailyScreen(app: App): Screen {
   let info: DailyInfo = dailyInfo(dayOf(Date.now()));
@@ -67,7 +67,6 @@ export function dailyScreen(app: App): Screen {
             null,
             h('span.badge', null, t('ui.daily.badgePure')),
             h('span.badge', null, t('ui.daily.badgeAuto')),
-            h('span.badge', null, t('ui.daily.badgeLv1')),
             h(
               'button.seed-btn',
               {
@@ -107,9 +106,7 @@ export function dailyScreen(app: App): Screen {
       attrs: { type: 'button' },
       onclick: () => {
         audio.play('select');
-        const p = app.store.get();
-        const skills = resolveLoadout(p, unlockedSkills(p), true);
-        app.go({ name: 'game', userSeed: true, opts: dailyRunOptions(info, skills) });
+        app.go({ name: 'game', userSeed: true, opts: dailyRunOptions(info) });
       },
     },
     h('span.gi', { html: G.play }),
@@ -138,7 +135,6 @@ export function dailyScreen(app: App): Screen {
         ),
         bestBox,
       ),
-      loadoutStrip(app, { name: 'daily' }),
       h('div.start-bar', null, startBtn),
       h(
         'section.card.section',

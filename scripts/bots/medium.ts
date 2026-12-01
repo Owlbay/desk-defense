@@ -1,16 +1,13 @@
 /**
  * 中等：造一段像样的蛇形迷宫（3～4 道挡板），混合塔型沿迷宫摆放，
- * 按"每金币收益"比较买塔和升级，技能冷却好就放，增益按常识挑。
+ * 按"每金币收益"比较买塔和升级，增益按常识挑。
  */
 import type { MapId, ModeId } from '../../src/core';
-import { campaignSkills } from './loadout';
 import type { BotParams } from './strategy';
 
-export function medium(ctx: { mode: ModeId; map: MapId }): BotParams {
+export function medium(_ctx: { mode: ModeId; map: MapId }): BotParams {
   return {
     name: 'medium',
-    skills: ctx.mode === 'campaign' ? campaignSkills(ctx.map).slice(0, 3) : ['eraser_strike', 'bell', 'whiteout_zone'],
-    extraSkill: 'caffeine',
     mazeSegments: (w) => (w < 3 ? 2 : w < 8 ? 3 : w < 14 ? 4 : 99),
     wallShare: 0.4,
     rotation: [
@@ -35,7 +32,7 @@ export function medium(ctx: { mode: ModeId; map: MapId }): BotParams {
     upgrade: 'value',
     upgradeBias: 1,
     reserve: () => 0,
-    skillUse: 'cooldown',
+    play: 'normal',
     perkPriority: [
       'promotion',
       'legend',
@@ -46,7 +43,6 @@ export function medium(ctx: { mode: ModeId; map: MapId }): BotParams {
       'timemgmt',
       'compound',
       'pocketmoney',
-      'quickreview',
       'bulb',
       'drafting',
       'quickglue',
@@ -55,7 +51,6 @@ export function medium(ctx: { mode: ModeId; map: MapId }): BotParams {
       'earlybird',
       'thickcover',
       'scholaraura',
-      'pocket',
       'tradein',
     ],
     branches: {

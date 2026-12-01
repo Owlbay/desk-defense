@@ -227,7 +227,7 @@ const KW: { key: InstructionIntent['key']; re: RegExp }[] = [
 ];
 
 /** 识别一条指令里的意图（可能多个；按关键词表顺序）。识别不了返回 [] */
-export function instructionIntents(text: string, w?: { bossCells?: { x: number; y: number }[]; skill?: string }): InstructionIntent[] {
+export function instructionIntents(text: string): InstructionIntent[] {
   const out: InstructionIntent[] = [];
   for (const k of KW) {
     if (!k.re.test(text)) continue;
@@ -247,11 +247,9 @@ export function instructionIntents(text: string, w?: { bossCells?: { x: number; 
       case 'reclaim':
         out.push({ key: k.key, actions: [{ do: 'reclaim', target: 'useless_walls', max: 3 }] });
         break;
-      case 'boss': {
-        const c = w?.bossCells?.[0];
-        out.push({ key: k.key, actions: c ? [{ do: 'cast_skill', skill: w?.skill ?? 'eraser_strike', x: c.x, y: c.y }] : [] });
+      case 'boss':
+        out.push({ key: k.key, actions: [{ do: 'build_near', purpose: 'boss' }] });
         break;
-      }
       case 'aoe':
         out.push({ key: k.key, actions: [{ do: 'build_near', purpose: 'aoe' }] });
         break;

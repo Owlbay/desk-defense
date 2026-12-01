@@ -16,7 +16,6 @@ import {
   RANDOM_EVENT_META,
   rawUpgradeCost,
   type RunOptions,
-  SKILL_META,
   SPEC,
   stateHash,
   type TowerId,
@@ -30,7 +29,6 @@ const opts = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'dyn',
-  skills: ['eraser_strike', 'bell', 'seal_tape'],
   fixedLayout: true,
   ...o,
 });
@@ -253,7 +251,6 @@ describe('replay determinism with auto waves and events', () => {
           seed,
           map: 'ch2',
           fixedLayout: false,
-          skills: ['eraser_strike', 'seal_tape', 'relocate'],
         },
       ),
     ) as World;
@@ -275,10 +272,7 @@ describe('replay determinism with auto waves and events', () => {
       if (s.crateChoice) w.command({ type: 'chooseCrate', option: s.crateChoice.options[tick % s.crateChoice.options.length].id });
       if (tick % 300 === 0) {
         const drop = s.spawners.find((k) => k.kind === 'drop');
-        if (drop) {
-          if (s.skills.find((k) => k.id === 'seal_tape')!.ready) w.command({ type: 'cast', skill: 'seal_tape', spawner: drop.id });
-          else if (drop.active) w.command({ type: 'demolishSpawner', id: drop.id });
-        }
+        if (drop?.active) w.command({ type: 'demolishSpawner', id: drop.id });
       }
       w.step();
       w.drainEvents();
@@ -377,17 +371,13 @@ describe('drop spawners (doc 09 §2)', () => {
       }
       run(w, 60 * 20);
       expectAllReachable(w);
-      // 拆除 / 封箱胶带
+      // 拆除
       const drops = w.state.spawners.filter((s) => s.kind === 'drop' && s.active);
       expect(drops.length).toBeGreaterThan(0);
       const g0 = w.state.gold;
       const cost = 40 + 5 * w.state.wave;
       expect(w.command({ type: 'demolishSpawner', id: drops[0].id }).ok).toBe(true);
       expect(g0 - w.state.gold).toBe(cost);
-      if (drops[1]) {
-        expect(w.command({ type: 'cast', skill: 'seal_tape', spawner: drops[1].id }).ok).toBe(true);
-        expect(w.state.spawners.some((s) => s.id === drops[1].id)).toBe(false);
-      }
       expectAllReachable(w);
     }
     expect(landed).toBeGreaterThanOrEqual(24);
@@ -421,8 +411,6 @@ describe('drop spawners (doc 09 §2)', () => {
     expect(fromDrop).toBeGreaterThan(0);
     expect(w.state.spawners.includes(sp)).toBe(false);
     expect(w.state.grid.cells[sp.cells[0].y * 12 + sp.cells[0].x]).toBe(CellKind.Empty);
-    expect(SKILL_META.seal_tape.target).toBe('spawner');
-    expect(SKILL_META.seal_tape.unlock).toBe('2-1');
   });
 });
 

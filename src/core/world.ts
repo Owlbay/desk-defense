@@ -7,7 +7,6 @@ import { ABILITIES, ABILITY_FX, evoBranch, SPEC } from '../config/evolution';
 import { spawnerName } from '../config/maps';
 import { type MapDef, MAPS, spawnerOpenWave } from '../config/maps';
 import { EPIC_LATE_WAVE, EPIC_WEIGHT_LATE, PERK_REROLL_COST, type PerkId, PERKS, RARITY_WEIGHT } from '../config/perks';
-import { RELOCATE_CHARGES, RELOCATE_RECOVER_WAVES, SKILL_IDS, SKILL_LEVEL, SKILLS } from '../config/skills';
 import { liveText } from '../config/text';
 import { BRANCH, COMBOS, GROWTH, LAMP, PIGGY_MAX, SWATTER, TIER_NAMES, TOWERS, UNDO_SECONDS, WALL_UPGRADE_COST } from '../config/towers';
 import { type Params, t as tr } from '../i18n';
@@ -25,7 +24,6 @@ import {
   F_IGNORE_ARMOR,
   F_SHIELD2,
   F_SHIELD3,
-  F_SKILL,
   F_TRUE,
   type Proj,
   type Tower,
@@ -57,8 +55,6 @@ import {
   type RandomEventId,
   type RandomEventState,
   type RunOptions,
-  type SkillId,
-  type SkillState,
   type SpawnerState,
   type SpecLine,
   type TargetMode,
@@ -154,11 +150,9 @@ export class World implements IWorld {
   private waveOverrides = new Map<number, { plan: WavePlan; cost: number; budget: number }>();
   private clearedWaves = 0;
   private lastCleared = 0;
-  private wavesSinceRecharge = 0;
   private perkOffers = 0;
   private perkRerolls = 0;
   private freeRerolls = 0;
-  private skillLevels: Partial<Record<SkillId, number>>;
   private talents: Partial<Record<string, number>>;
   private mapDef: MapDef;
   private campaign: boolean;
@@ -238,11 +232,6 @@ export class World implements IWorld {
     const lives = params.lives + tl('bandaid');
     this.xpGlobalMul = 1 + 0.05 * tl('study');
 
-    const maxSkills = tl('bigbag') > 0 ? 4 : 3;
-    const skillIds: SkillId[] = [];
-    for (const s of opts.skills ?? []) if (SKILLS[s] && !skillIds.includes(s) && skillIds.length < maxSkills) skillIds.push(s);
-    this.skillLevels = { ...(opts.skillLevels ?? {}) };
-
     this.state = {
       opts: { ...opts, seed },
       params,
@@ -271,7 +260,6 @@ export class World implements IWorld {
       enemies: [],
       projectiles: [],
       zones: [],
-      skills: [],
       perks: [],
       perkChoices: null,
       perkRerollCost: PERK_REROLL_COST,
@@ -291,11 +279,10 @@ export class World implements IWorld {
         blocked: false,
       },
       bossUids: [],
-      stats: { kills: 0, leaks: 0, goldEarned: 0, goldSpent: 0, towersBuilt: 0, skillsCast: 0, cleared: 0, bonus: 0 },
+      stats: { kills: 0, leaks: 0, goldEarned: 0, goldSpent: 0, towersBuilt: 0, cleared: 0, bonus: 0 },
     };
     this.nextEventWave = this.rollEventGap(0);
-    for (const id of skillIds) this.state.skills.push(this.makeSkill(id));
-    this.updateUnlocks(false);
+    this.updateUnlocks();
     this.updatePreview();
     this.updateScore();
   }
@@ -409,7 +396,6 @@ export class World implements IWorld {
     s.time += DT;
     this.ensureStats();
     if (s.phase === 'wave') {
-      this.tickSkills(DT);
       this.tickAbilities(DT);
       this.autoCastAbilities();
     }
@@ -456,8 +442,6 @@ export class World implements IWorld {
       }
       case 'startWave':
         return this.cmdStartWave();
-      case 'cast':
-        return this.cmdCast(cmd);
       case 'choosePerk':
         return this.cmdChoosePerk(cmd.id, cmd.uid, cmd.branch);
       case 'rerollPerks':
@@ -582,158 +566,7 @@ export class World implements IWorld {
       this.autoLastSecond = 99;
     }
     this.scheduleEvents(next);
-    this.updateUnlocks(true);
-    return { ok: true };
-  }
-
-  private cmdCast(cmd: Extract<Command, { type: 'cast' }>): CommandResult {
-    const s = this.state;
-    if (s.phase === 'perk') return fail('perkPending');
-    const sk = s.skills.find((k) => k.id === cmd.skill);
-    if (!sk) return fail('skillNotEquipped');
-    if (sk.id === 'relocate') {
-      if ((sk.charges ?? 0) <= 0) return fail('noCharge');
-    } else if (sk.cd > 0) return fail('skillCd');
-    const eff = 1 + SKILL_LEVEL.effectPerLevel * (sk.level - 1);
-    const scale = hpScale(s.params, this.currentEffWave());
-    const ev: GameEvent = { type: 'skill', skill: sk.id };
-    switch (sk.id) {
-      case 'eraser_strike': {
-        if (cmd.x === undefined || cmd.y === undefined) return fail('pickCell');
-        const r = 1.5;
-        const dmg = 120 * scale * eff;
-        const n = this.queryAll(cmd.x, cmd.y, r, this.qC, true);
-        for (let i = 0; i < n; i++) {
-          const e = this.qC[i];
-          e.revealUntil = Math.max(e.revealUntil, s.time + 3);
-          this.damage(e, dmg, null, F_SKILL | F_TRUE);
-        }
-        Object.assign(ev, { x: cmd.x, y: cmd.y, r });
-        this.emit({ type: 'pulse', x: cmd.x, y: cmd.y, r, color: 'magenta' });
-        break;
-      }
-      case 'bell': {
-        const dur = 2.5 * eff;
-        for (const e0 of s.enemies) {
-          const e = e0 as Enemy;
-          if (e.dead || e.flying) continue;
-          if (e.boss || e.unstoppable) this.forceSlow(e, 0.5, dur);
-          else this.applyStun(e, dur, true);
-        }
-        this.emit({ type: 'pulse', x: 6, y: 7, r: 9, color: 'cyan' });
-        break;
-      }
-      case 'whiteout_zone': {
-        let x0: number;
-        let y0: number;
-        if (cmd.cx !== undefined && cmd.cy !== undefined) {
-          x0 = cmd.cx;
-          y0 = cmd.cy;
-        } else if (cmd.x !== undefined && cmd.y !== undefined) {
-          x0 = Math.floor(cmd.x - 0.5);
-          y0 = Math.floor(cmd.y - 0.5);
-        } else return fail('pickCell');
-        x0 = Math.max(0, Math.min(s.grid.cols - 2, x0));
-        y0 = Math.max(0, Math.min(s.grid.rows - 2, y0));
-        this.addZone('whiteout', 'rect', x0, y0, { w: 2, h: 2, until: s.time + 8 * eff, slow: 0.6, reveal: true });
-        Object.assign(ev, { cx: x0, cy: y0, x: x0 + 1, y: y0 + 1 });
-        break;
-      }
-      case 'caffeine':
-        s.caffeineUntil = s.time + 8 * eff;
-        break;
-      case 'ruler_sweep': {
-        const axis = cmd.axis ?? 'row';
-        let line: number;
-        if (axis === 'row') line = cmd.cy ?? (cmd.y !== undefined ? Math.floor(cmd.y) : -1);
-        else line = cmd.cx ?? (cmd.x !== undefined ? Math.floor(cmd.x) : -1);
-        if (line < 0) return fail('pickLine');
-        const dmg = 80 * scale * eff;
-        const list: Enemy[] = [];
-        for (const e0 of s.enemies) {
-          const e = e0 as Enemy;
-          if (e.dead) continue;
-          const v = axis === 'row' ? e.y : e.x;
-          if (v >= line - e.radius && v <= line + 1 + e.radius) list.push(e);
-        }
-        for (const e of list) {
-          this.damage(e, dmg, null, F_SKILL);
-          if (!e.dead && !e.flying) this.knockback(e, 1);
-        }
-        Object.assign(ev, axis === 'row' ? { cy: line, axis } : { cx: line, axis });
-        break;
-      }
-      case 'scholarship': {
-        const g = Math.round((30 + 5 * Math.max(1, s.wave)) * eff);
-        this.addGold(g, 'skill');
-        break;
-      }
-      case 'relocate': {
-        const t = cmd.uid !== undefined ? (s.towers.get(cmd.uid) as Tower | undefined) : undefined;
-        if (!t) return fail('pickTowerToMove');
-        if (cmd.cx === undefined || cmd.cy === undefined) return fail('pickTargetCell');
-        const from = t.cy * s.grid.cols + t.cx;
-        const chk = this.placeGeom(cmd.cx, cmd.cy, from);
-        if (!chk.ok) return chk;
-        const ox = t.cx;
-        const oy = t.cy;
-        this.moveTowerTo(t, cmd.cx, cmd.cy);
-        t.undoUntil = 0;
-        this.terrainChanged();
-        sk.charges = (sk.charges ?? 1) - 1;
-        Object.assign(ev, { uid: t.uid, cx: cmd.cx, cy: cmd.cy, x: ox + 0.5, y: oy + 0.5 });
-        break;
-      }
-      case 'inspiration': {
-        const t = cmd.uid !== undefined ? (s.towers.get(cmd.uid) as Tower | undefined) : undefined;
-        if (!t) return fail('pickTower');
-        if (t.id === 'wall') return fail('wallNoXp');
-        if (t.level >= 10) {
-          if (t.evoXpNext <= 0 || t.evoXp >= t.evoXpNext) return fail('xpFull');
-          t.evoXp += 0.5 * eff * xpForLevel(9);
-          this.processEvoXp(t);
-        } else {
-          if (t.level === 9 && t.xp >= t.xpNext) return fail('xpFull');
-          t.xp += 0.5 * eff * t.xpNext;
-          this.processXpLevels(t);
-        }
-        Object.assign(ev, { uid: t.uid, x: t.cx + 0.5, y: t.cy + 0.5 });
-        break;
-      }
-      case 'magnifier': {
-        if (cmd.x === undefined || cmd.y === undefined) return fail('pickCell');
-        this.addZone('magnifier', 'circle', cmd.x, cmd.y, { r: 2, until: s.time + 6 * eff, vuln: 0.25, reveal: true, air: true });
-        Object.assign(ev, { x: cmd.x, y: cmd.y, r: 2 });
-        break;
-      }
-      case 'seal_tape': {
-        let sp = cmd.spawner ? s.spawners.find((k) => k.id === cmd.spawner) : undefined;
-        if (!sp && cmd.x !== undefined && cmd.y !== undefined) {
-          let bd = 2.25;
-          for (const k of s.spawners) {
-            if (k.kind !== 'drop') continue;
-            const dx = k.cells[0].x + 0.5 - cmd.x;
-            const dy = k.cells[0].y + 0.5 - cmd.y;
-            if (dx * dx + dy * dy < bd) {
-              bd = dx * dx + dy * dy;
-              sp = k;
-            }
-          }
-        }
-        if (!sp || sp.kind !== 'drop') return fail('pickDrop');
-        const c = sp.cells[0];
-        this.closeDrop(sp, 'demolish');
-        Object.assign(ev, { x: c.x + 0.5, y: c.y + 0.5, cx: c.x, cy: c.y });
-        this.toast('core.toast.dropSealed', 'good');
-        break;
-      }
-    }
-    if (sk.id !== 'relocate') {
-      sk.cd = sk.cdMax;
-      sk.ready = false;
-    } else sk.ready = (sk.charges ?? 0) > 0;
-    s.stats.skillsCast++;
-    this.emit(ev);
+    this.updateUnlocks();
     return { ok: true };
   }
 
@@ -1657,17 +1490,6 @@ export class World implements IWorld {
     else s.nextWave.earlyBonus = this.earlyAllowed() ? this.earlyBonus(s.nextWave.wave) : 0;
   }
 
-  private currentEffWave(): number {
-    const s = this.state;
-    const w = Math.max(1, s.wave);
-    if (this.active.length) return this.active[this.active.length - 1].plan.effWave;
-    if (s.opts.mode === 'campaign') {
-      const p = this.getPlan(Math.min(CAMPAIGN_WAVES, w));
-      return p.effWave;
-    }
-    return w;
-  }
-
   private processSpawns(): void {
     const s = this.state;
     for (const aw of this.active) {
@@ -1959,17 +1781,6 @@ export class World implements IWorld {
       if (sp.kind === 'drop' && sp.active) this.closeDrop(sp, 'close');
       else if (sp.kind === 'hidden' && sp.active) this.closeHidden(sp);
     }
-    // 搬家充能
-    this.wavesSinceRecharge++;
-    if (this.wavesSinceRecharge >= RELOCATE_RECOVER_WAVES) {
-      this.wavesSinceRecharge = 0;
-      for (const sk of s.skills) {
-        if (sk.id === 'relocate' && (sk.charges ?? 0) < (sk.maxCharges ?? 2)) {
-          sk.charges = (sk.charges ?? 0) + 1;
-          sk.ready = true;
-        }
-      }
-    }
     // 增益
     const offer = s.opts.mode === 'campaign' ? w === 10 : w % 10 === 0;
     if (offer && s.lives > 0) this.offerPerks();
@@ -1985,22 +1796,9 @@ export class World implements IWorld {
     }
   }
 
-  private updateUnlocks(announce: boolean): void {
-    const s = this.state;
-    const prev = s.unlockedTowers.slice();
-    if (s.opts.mode !== 'campaign') {
-      s.unlockedTowers = TOWER_IDS.slice();
-    } else {
-      const ch = MAPS[s.opts.map]?.chapter ?? 1;
-      const w = Math.min(CAMPAIGN_WAVES, s.wave + 1);
-      s.unlockedTowers = TOWER_IDS.filter((id) => {
-        const [c, ww] = TOWERS[id].unlock.split('-').map(Number);
-        return c < ch || (c === ch && ww <= w);
-      });
-    }
-    if (announce) {
-      for (const id of s.unlockedTowers) if (!prev.includes(id)) this.toast('core.toast.towerUnlocked', 'good', { name: TOWERS[id].name });
-    }
+  /** 所有塔开局即可建造（战役不再按波次解锁） */
+  private updateUnlocks(): void {
+    if (this.state.unlockedTowers.length !== TOWER_IDS.length) this.state.unlockedTowers = TOWER_IDS.slice();
   }
 
   // ───────────────────────── 增益 ─────────────────────────
@@ -2025,11 +1823,9 @@ export class World implements IWorld {
     const s = this.state;
     const rng = new Rng(`${s.seed}|perk|${this.perkOffers}|${this.perkRerolls}`);
     const n = (this.talents.collector ?? 0) > 0 ? 4 : 3;
-    const carried = new Set(s.skills.map((k) => k.id));
     const cands = PERKS.filter((p) => {
       if (!p.repeatable && s.perks.includes(p.id)) return false;
       if (p.id === 'legend') return this.towerList.some((t) => t.id !== 'wall' && t.level >= 7 && t.level < 10);
-      if (p.id === 'pocket') return SKILL_IDS.some((k) => !carried.has(k) && this.skillReachable(k));
       return true;
     });
     const epicW = s.wave > EPIC_LATE_WAVE ? EPIC_WEIGHT_LATE : RARITY_WEIGHT.epic;
@@ -2063,14 +1859,6 @@ export class World implements IWorld {
         s.lives += 5;
         s.maxLives += 5;
         break;
-      case 'quickreview':
-        // 在 applyPerk 之后 perks 才包含该 id，这里先手动刷新
-        for (const sk of s.skills) {
-          if (sk.id === 'relocate') continue;
-          sk.cdMax = Math.round(sk.cdMax * 0.85 * 10) / 10;
-          sk.cd = Math.min(sk.cd, sk.cdMax) * 0.85;
-        }
-        break;
       case 'promotion':
         for (const t of this.towerList) {
           const cap = t.id === 'wall' ? 3 : 9;
@@ -2082,17 +1870,6 @@ export class World implements IWorld {
           this.emit({ type: 'levelUp', uid: t.uid, level: t.level, tier: t.tier, tierChanged: t.tier !== oldTier, byXp: false });
         }
         break;
-      case 'pocket': {
-        const carried = new Set(s.skills.map((k) => k.id));
-        const pool = SKILL_IDS.filter((k) => !carried.has(k) && this.skillReachable(k));
-        if (pool.length) {
-          const rng = new Rng(`${s.seed}|pocket|${this.perkOffers}`);
-          const pick = pool[rng.int(pool.length)];
-          s.skills.push(this.makeSkill(pick));
-          this.toast('core.toast.skillGained', 'good', { name: SKILLS[pick].name });
-        }
-        break;
-      }
       case 'legend': {
         const t = uid !== undefined ? (s.towers.get(uid) as Tower | undefined) : undefined;
         if (t) {
@@ -2124,51 +1901,6 @@ export class World implements IWorld {
         break;
     }
     this.statsDirty = true;
-  }
-
-  // ───────────────────────── 技能 ─────────────────────────
-
-  /**
-   * 二次元口袋能给的技能：RunOptions 里没有存档的解锁信息，按本局进度推断——
-   * 默认技能总可以；战役解锁 'c-w' 的技能要求 c 章在本图之前，或就是本章且已到第 w 波（战役）；
-   * 无尽 / 自定义按地图章节算（打这一章的图说明这一章已解锁）。
-   */
-  private skillReachable(id: SkillId): boolean {
-    const u = SKILLS[id].unlock;
-    if (u === 'default') return true;
-    const [c, w] = u.split('-').map(Number);
-    const ch = this.mapDef.chapter ?? 1;
-    if (this.campaign) return c < ch || (c === ch && w <= Math.max(1, this.state.wave));
-    return c <= ch;
-  }
-
-  private makeSkill(id: SkillId): SkillState {
-    const def = SKILLS[id];
-    const lvl = Math.max(1, Math.min(SKILL_LEVEL.maxLevel, Math.floor(this.skillLevels[id] ?? 1)));
-    const sk: SkillState = { id, level: lvl, cd: 0, cdMax: 0, target: def.target, ready: true };
-    if (def.radius !== undefined) sk.radius = def.radius;
-    if (id === 'relocate') {
-      sk.maxCharges = RELOCATE_CHARGES[lvl - 1];
-      sk.charges = sk.maxCharges;
-    } else {
-      let cd = def.cd * this.state.params.skillCdMul * (1 - SKILL_LEVEL.cdPerLevel * (lvl - 1)) * (1 - 0.03 * (this.talents.alarm ?? 0));
-      if (this.hasPerk('quickreview')) cd *= 0.85;
-      sk.cdMax = Math.round(cd * 10) / 10;
-    }
-    return sk;
-  }
-
-  private tickSkills(dt: number): void {
-    for (const sk of this.state.skills) {
-      if (sk.id === 'relocate') {
-        sk.ready = (sk.charges ?? 0) > 0;
-        continue;
-      }
-      if (sk.cd > 0) {
-        sk.cd = Math.max(0, sk.cd - dt);
-        sk.ready = sk.cd <= 0;
-      }
-    }
   }
 
   // ───────────────────────── 空间分桶 ─────────────────────────
@@ -5607,13 +5339,6 @@ export class World implements IWorld {
         s.lives += 2;
         s.maxLives = Math.max(s.maxLives, s.lives);
         break;
-      case 'cooldown':
-        for (const sk of s.skills) {
-          if (sk.id === 'relocate') continue;
-          sk.cd = 0;
-          sk.ready = true;
-        }
-        break;
       case 'xp':
         for (const t of this.towerList) {
           if (t.id === 'wall') continue;
@@ -5632,14 +5357,6 @@ export class World implements IWorld {
       case 'caffeine':
         s.caffeineUntil = Math.max(s.caffeineUntil, s.time + 10);
         break;
-      case 'charge': {
-        const sk = s.skills.find((k) => k.id === 'relocate');
-        if (sk) {
-          sk.charges = Math.min((sk.maxCharges ?? 2) + 1, (sk.charges ?? 0) + 1);
-          sk.ready = true;
-        } else this.addGold(30, 'pickup');
-        break;
-      }
     }
     s.crateChoice = null;
     this.toast('core.toast.crate', 'good', { name: opt.name });
@@ -6291,10 +6008,6 @@ export function stateHash(w: IWorld): string {
   for (const p of s.projectiles) {
     mix(p.x);
     mix(p.y);
-  }
-  for (const k of s.skills) {
-    mix(k.cd);
-    mix(k.charges ?? 0);
   }
   for (const t of s.towers.values()) {
     mix(t.stars);

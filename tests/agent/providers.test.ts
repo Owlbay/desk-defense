@@ -25,7 +25,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'prov',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 };
 
@@ -281,8 +280,9 @@ describe('MCP handlers', () => {
   it('new_game → actions → advance → replay', () => {
     const srv = new McpGameServer();
     const names = srv.listTools().map((t) => t.name);
-    for (const n of ['new_game', 'observe', 'advance', 'get_replay', 'place_tower', 'cast_skill', 'choose_perk', 'start_wave'])
+    for (const n of ['new_game', 'observe', 'advance', 'get_replay', 'place_tower', 'choose_perk', 'start_wave'])
       expect(names).toContain(n);
+    expect(names).not.toContain('cast_skill');
     expect(names).not.toContain('end_turn');
     for (const t of srv.listTools())
       if (!['new_game', 'list_sessions'].includes(t.name)) expect(t.inputSchema.required).toContain('session_id');

@@ -2,7 +2,7 @@
  * 决策门控（文档 10 §4.3）：决策点到了，但局面里没有任何值得叫模型的事 → 不调用模型，本地处理（手动开波模式下自动开波），
  * 追踪里记一条"跳过（无可行动作）"。
  *
- * 永远不跳过：开局、增益三选一、补给箱、随机事件 / 空降预警、Boss 出场、漏怪、有危险（敌人离出口 ≤3 格）时有就绪技能 / 能力。
+ * 永远不跳过：开局、增益三选一、补给箱、随机事件 / 空降预警、Boss 出场、漏怪、有危险（敌人离出口 ≤3 格）。
  * 没有预警、直接开始的怪物类事件（金币袋怪 / 金色精英 / 急救小队 / 赏金 / 狂暴 / 加练…）在「相关」时也按 event_warn 叫模型，
  * 见 eventNeedsDecision。
  * 其余（建造阶段、波次中定期检查）按激进程度判断"有没有买得起的有用动作"：
@@ -58,8 +58,8 @@ export function inDanger(w: IWorld): boolean {
 
 /**
  * 怪物类事件开始时要不要叫模型：
- *   always：金币袋怪 / 金色精英（集火、放技能）、急救小队（先打修正液）、茶歇 / 护盾补给（爆发技能）；
- *   spend：赏金 / 狂暴 / 加练——手里的钱够做一件有用的事（花在输出上）或有就绪技能时才叫。
+ *   always：金币袋怪 / 金色精英（集火）、急救小队（先打修正液）、茶歇 / 护盾补给（爆发输出）；
+ *   spend：赏金 / 狂暴 / 加练——手里的钱够做一件有用的事（花在输出上）时才叫。
  */
 export const EVENT_DECIDE: Partial<Record<RandomEventId, 'always' | 'spend'>> = {
   goldbag: 'always',
@@ -77,13 +77,7 @@ export function eventNeedsDecision(id: RandomEventId, w: IWorld): boolean {
   const k = EVENT_DECIDE[id];
   if (!k || RANDOM_EVENTS[id].warn !== 0) return false;
   if (k === 'always') return true;
-  return Math.floor(w.state.gold) >= cheapestUsefulAction(w) || readyAbility(w);
-}
-
-function readyAbility(w: IWorld): boolean {
-  if (w.state.skills.some((k) => k.ready && k.target !== 'none' && k.id !== 'relocate')) return true;
-  // 神话能力自动释放（core），不再为它叫模型
-  return false;
+  return Math.floor(w.state.gold) >= cheapestUsefulAction(w);
 }
 
 export interface GateContext {
@@ -104,7 +98,6 @@ export function gateDecision(w: IWorld, reasons: DecisionReason[], level: Gating
   if (gc.quiet && reasons.every((r) => r === 'wave_interval') && !inDanger(w)) return '预算紧张：波次中的定期检查跳过';
   if (s.spawners.some((sp) => sp.kind === 'drop' && sp.active && sp.demolishCost && s.gold >= sp.demolishCost)) return null;
   const danger = inDanger(w);
-  if (danger && readyAbility(w)) return null;
   const gold = Math.floor(s.gold);
   const min = cheapestUsefulAction(w);
   if (!Number.isFinite(min)) return danger ? null : '没有可买的东西';

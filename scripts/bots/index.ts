@@ -11,5 +11,4 @@ export type BotFactory = (ctx: { mode: ModeId; map: MapId }) => BotParams;
 
 export const BOTS: Record<string, BotFactory> = { newbie, medium, expert };
 
-export { campaignSkills } from './loadout';
 export { StrategyBot, type BotParams } from './strategy';

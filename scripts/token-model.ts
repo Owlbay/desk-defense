@@ -119,8 +119,6 @@ export async function tokenRun(
     map: o.map ?? 'ch1',
     difficulty: 'normal',
     seed: o.seed ?? 'tok-1',
-    skills: ['eraser_strike', 'bell', 'whiteout_zone'],
-    pure: true,
   };
   const legacy = mode === 'before';
   const provider = new TokenModel(legacy, OUTPUT_PER_REQUEST[thinking], opts);

@@ -33,14 +33,12 @@ import { type PlayedRun, playRun } from './helpers';
 
 const ORIGIN = 'https://desk-defense.pages.dev';
 const NOW = Date.parse('2026-11-20T04:00:00Z');
-const SKILLS: RunOptions['skills'] = ['eraser_strike', 'bell', 'whiteout_zone'];
 const dev = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const runs = new Map<string, PlayedRun>();
 function played(seed: string, extra: Partial<RunOptions> = {}): PlayedRun {
   const k = seed + JSON.stringify(extra);
-  if (!runs.has(k))
-    runs.set(k, playRun({ mode: 'endless', map: 'ch2', difficulty: 'normal', seed, skills: SKILLS, autoWave: true, ...extra }));
+  if (!runs.has(k)) runs.set(k, playRun({ mode: 'endless', map: 'ch2', difficulty: 'normal', seed, autoWave: true, ...extra }));
   return runs.get(k)!;
 }
 
@@ -248,7 +246,7 @@ describe('POST /api/runs', () => {
 
   it('每日挑战', async () => {
     const info = dailyInfo('2026-11-20');
-    const run = playRun(dailyRunOptions(info, SKILLS));
+    const run = playRun(dailyRunOptions(info));
     const res = await handleSubmit(post(await body(run, { board: info.board })), deps);
     expect(res.status).toBe(201);
     const row = db.sqlite.prepare('SELECT day, board, pure, auto_wave FROM runs').get() as Record<string, unknown>;

@@ -16,12 +16,10 @@ const talent = (d: Omit<TalentDef, 'name' | 'desc'>): TalentDef => localize(d, `
 export const TALENTS: Record<TalentId, TalentDef> = {
   wallet: talent({ id: 'wallet', max: 5, star: 2, ink: 40 }),
   bandaid: talent({ id: 'bandaid', max: 3, star: 3, ink: 60 }),
-  alarm: talent({ id: 'alarm', max: 5, star: 2, ink: 50 }),
   study: talent({ id: 'study', max: 5, star: 2, ink: 50 }),
   secondhand: talent({ id: 'secondhand', max: 3, star: 3, ink: 60 }),
-  bigbag: talent({ id: 'bigbag', max: 1, star: 6, ink: 200 }),
   luckydraw: talent({ id: 'luckydraw', max: 1, star: 4, ink: 120 }),
   collector: talent({ id: 'collector', max: 1, star: 8, ink: 300 }),
 };
 
-export const TALENT_IDS: TalentId[] = ['wallet', 'bandaid', 'alarm', 'study', 'secondhand', 'bigbag', 'luckydraw', 'collector'];
+export const TALENT_IDS: TalentId[] = ['wallet', 'bandaid', 'study', 'secondhand', 'luckydraw', 'collector'];

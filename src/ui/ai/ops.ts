@@ -18,7 +18,6 @@ export type OpKind =
   | 'upgrade'
   | 'branch'
   | 'evolve'
-  | 'cast'
   | 'ability'
   | 'target'
   | 'perk'
@@ -54,7 +53,6 @@ export interface Op {
   /** 传奇专精：哪条线（0 特性一 / 1 特性二 / 2 神话能力）与点到的等级 */
   track?: number;
   level?: number;
-  skill?: string;
   ability?: string;
   perk?: string;
   option?: string;
@@ -153,7 +151,6 @@ const RELEVANT = new Set<GameEvent['type']>([
   'levelUp',
   'evolve',
   'towerAbility',
-  'skill',
   'perkChosen',
   'spawnerDrop',
   'pickup',
@@ -182,8 +179,6 @@ function eventOf(c: Command, e: GameEvent): boolean {
       return e.type === 'evolve' && e.uid === c.uid;
     case 'towerAbility':
       return e.type === 'towerAbility' && e.uid === c.uid;
-    case 'cast':
-      return e.type === 'skill' && e.skill === c.skill;
     case 'choosePerk':
       return e.type === 'perkChosen';
     case 'startWave':
@@ -276,15 +271,6 @@ export function opOfCommand(c: CapturedCmd, w?: OpsWorld): Op {
       };
     case 'setTarget':
       return { ...base, k: 'target', tower: pre.tower?.id, uid: cmd.uid, cells: preCell, from: pre.tower?.targetMode, to: cmd.mode };
-    case 'cast': {
-      let cells: Cell[] | undefined;
-      if (cmd.axis) cells = lineCells(w, cmd.axis, (cmd.axis === 'row' ? cmd.cy : cmd.cx) ?? 0);
-      else if (cmd.cx !== undefined && cmd.cy !== undefined) cells = [{ x: cmd.cx, y: cmd.cy }];
-      else if (cmd.x !== undefined && cmd.y !== undefined) cells = cellOf(cmd.x, cmd.y);
-      else if (preCell) cells = preCell;
-      else if (pre.spawnerCells) cells = pre.spawnerCells;
-      return { ...base, k: 'cast', skill: cmd.skill, uid: cmd.uid, spawner: cmd.spawner, cells: cells?.length ? cells : undefined };
-    }
     case 'towerAbility': {
       const cells =
         cmd.axis !== undefined && cmd.index !== undefined ? lineCells(w, cmd.axis, cmd.index) : (cellOf(cmd.x, cmd.y) ?? preCell);
@@ -353,14 +339,6 @@ export function opOfEvent(e: GameEvent, w?: OpsWorld): Op | null {
         level: e.level,
       };
     // 神话能力现在自动释放（towerAbility 事件不是谁的决策），不算作操作
-    case 'skill':
-      return {
-        k: 'cast',
-        ok: true,
-        src: 'event',
-        skill: e.skill,
-        cells: e.cx !== undefined && e.cy !== undefined ? [{ x: e.cx, y: e.cy }] : cellOf(e.x, e.y),
-      };
     case 'perkChosen':
       return { k: 'perk', ok: true, src: 'event', perk: e.id };
     case 'spawnerDrop':
@@ -393,7 +371,6 @@ const LOW: Record<string, Command['type']> = {
   specialize: 'specialize',
   sell: 'sell',
   target: 'setTarget',
-  cast_skill: 'cast',
   tower_ability: 'towerAbility',
   collect: 'collect',
   choose_perk: 'choosePerk',
@@ -411,7 +388,6 @@ const LOW_KIND: Record<string, OpKind> = {
   specialize: 'evolve',
   sell: 'sell',
   target: 'target',
-  cast_skill: 'cast',
   tower_ability: 'ability',
   collect: 'collect',
   choose_perk: 'perk',
@@ -429,7 +405,6 @@ const LEGACY_KIND: Record<string, OpKind> = {
   specialize_tower: 'evolve',
   sell_tower: 'sell',
   set_target_mode: 'target',
-  cast_skill: 'cast',
   tower_ability: 'ability',
   collect_pickup: 'collect',
   choose_perk: 'perk',
@@ -460,8 +435,6 @@ function exact(a: Record<string, unknown>, c: Command): boolean {
       return c.uid === num(a.uid) && (num(a.track) === undefined || c.track === num(a.track));
     case 'collect':
       return num(a.uid) === undefined || c.uid === num(a.uid);
-    case 'cast':
-      return c.skill === a.skill;
     case 'choosePerk':
       return c.id === a.id;
     case 'chooseCrate':
@@ -513,7 +486,6 @@ function invalidOp(kind: OpKind, a: Record<string, unknown>, reason: string): Op
     reason: reason.trim().slice(0, 200),
     tower: str(a.tower),
     uid: num(a.uid),
-    skill: str(a.skill),
     perk: kind === 'perk' ? str(a.id) : undefined,
     option: str(a.option),
     spawner: kind === 'demolish' ? (str(a.id) ?? str(a.spawner)) : undefined,
@@ -812,7 +784,7 @@ export class OpsRecorder implements OpsSource {
     const st = w?.state;
     const uid = 'uid' in cmd && typeof cmd.uid === 'number' ? cmd.uid : undefined;
     const t = uid !== undefined ? st?.towers.get(uid) : undefined;
-    const spId = cmd.type === 'demolishSpawner' ? cmd.id : cmd.type === 'cast' ? cmd.spawner : undefined;
+    const spId = cmd.type === 'demolishSpawner' ? cmd.id : undefined;
     const sp = spId ? st?.spawners?.find((s) => s.id === spId) : undefined;
     const pre: Pre = {
       gold: st?.gold ?? 0,
@@ -907,7 +879,7 @@ export function opsTotals(list: readonly DecisionOps[]): OpsTotals {
         if (op.k === 'place') t.build++;
         else if (op.k === 'sell' || op.k === 'demolish') t.sell++;
         else if (op.k === 'upgrade' || op.k === 'branch' || op.k === 'evolve') t.upgrade++;
-        else if (op.k === 'cast' || op.k === 'ability') t.skill++;
+        else if (op.k === 'ability') t.skill++;
         if (op.gold && op.gold < 0) t.spent -= op.gold;
         else if (op.gold && op.gold > 0 && (op.k === 'sell' || op.k === 'demolish')) t.refunded += op.gold;
       }

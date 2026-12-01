@@ -5,7 +5,7 @@ import { t } from '../../../i18n';
 import { abilityIcon, towerIcon } from '../../assets';
 import { h } from '../../dom';
 import { G } from '../../icons';
-import { type Entry, icon, rich, section, stat, type TabContext, table, type TabModule, tag, unlockLabel, yesNo } from '../kit';
+import { type Entry, icon, rich, section, stat, type TabContext, table, type TabModule, tag, yesNo } from '../kit';
 import { type TowerSheet, towerSheet } from '../towerData';
 
 const BRANCHES: Branch[] = ['A', 'B'];
@@ -192,7 +192,6 @@ function detail(ctx: TabContext, id: TowerId): HTMLElement {
         stat(t('guide.tower.cost'), String(m.cost)),
         stat(t('guide.tower.ground'), yesNo(m.hitsGround)),
         stat(t('guide.tower.air'), yesNo(m.hitsAir)),
-        stat(t('guide.tower.unlock'), unlockLabel(m.unlock)),
       ),
     ),
   );

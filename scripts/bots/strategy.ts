@@ -2,20 +2,11 @@
  * 可配置的策略机器人。newbie / medium / expert 只是不同的参数组合（见同目录各文件）。
  *
  * 每个决策点（建造阶段每次开波前，以及波次进行中每 decisionTicks 步）依次：
- *   选增益 → 维护迷宫 → 买塔 / 升级 / 专精 → 放技能 → （高手）安全时提前开波（神话能力由 core 自动释放）
+ *   选增益 → 维护迷宫 → 买塔 / 升级 / 专精 → （高手）安全时提前开波（神话能力由 core 自动释放）
  */
 import { specGain } from '../../src/agent/planner';
 import { COMBOS, TOWERS } from '../../src/config/towers';
-import {
-  type Branch,
-  CellKind,
-  generateWave,
-  type IWorld,
-  type PerkCard,
-  type SkillId,
-  type TowerId,
-  type TowerState,
-} from '../../src/core';
+import { type Branch, CellKind, generateWave, type IWorld, type PerkCard, type TowerId, type TowerState } from '../../src/core';
 import { rawUpgradeCost } from '../../src/core/scaling';
 import { airSamples, coverage, groundSamples, type MazePlan, planMaze, type Sample, spawnerKey, targetCells } from './maze';
 
@@ -29,9 +20,6 @@ interface UpPick {
 
 export interface BotParams {
   name: string;
-  skills: SkillId[];
-  /** 有第 4 技能槽（天赋"大书包"）时带的技能 */
-  extraSkill?: SkillId;
   /** 迷宫：允许建到第几段（随波数），0 = 不建 */
   mazeSegments: (wave: number) => number;
   /** 每波最多为迷宫花多少比例的现金（墙） */
@@ -46,8 +34,8 @@ export interface BotParams {
   upgradeBias: number;
   /** 保留金币（不花） */
   reserve: (wave: number) => number;
-  /** 'rare'：偶尔放；'cooldown'：冷却好且场上有怪就放；'smart'：挑时机 */
-  skillUse: 'rare' | 'cooldown' | 'smart';
+  /** 操作水平：'rare' 新手（不调目标、少顾飞行）；'normal' 常规；'smart' 高手（金色升级直接选分支） */
+  play: 'rare' | 'normal' | 'smart';
   /** 增益优先级（越靠前越优先），未列出的排最后 */
   perkPriority: string[];
   /** 传奇分支选择 */
@@ -187,13 +175,7 @@ export class StrategyBot {
     }
     this.spend();
     this.maybeDemolish();
-    if (phase === 'wave') {
-      this.useSkills();
-      if (this.p.earlyStart) this.maybeEarlyStart();
-    } else if (this.p.skillUse !== 'rare') {
-      // 开波前就能用的：奖学金、灵感
-      this.castEconomy();
-    }
+    if (phase === 'wave' && this.p.earlyStart) this.maybeEarlyStart();
     if (this.p.earlyStart && phase === 'build' && s.autoWave.enabled && s.autoWave.started) this.maybeEarlyStart();
   }
 
@@ -207,7 +189,7 @@ export class StrategyBot {
       }
     }
     if (s.crateChoice) {
-      const pref = ['gold', 'xp', 'lives', 'caffeine', 'cooldown', 'charge'];
+      const pref = ['gold', 'xp', 'lives', 'caffeine'];
       const opts = s.crateChoice.options.slice().sort((a, b) => pref.indexOf(a.id) - pref.indexOf(b.id));
       this.w.command({ type: 'chooseCrate', option: opts[0].id });
     }
@@ -343,7 +325,7 @@ export class StrategyBot {
 
   /** 飞行路线的权重：有过飞行漏怪就加重 */
   private airWeight(): number {
-    return this.p.skillUse === 'rare' ? 0.3 : 1 + Math.min(1, this.airLeaks * 0.1);
+    return this.p.play === 'rare' ? 0.3 : 1 + Math.min(1, this.airLeaks * 0.1);
   }
 
   private adjacent(sl: { cx: number; cy: number }, id: TowerId): boolean {
@@ -390,8 +372,7 @@ export class StrategyBot {
     if (r.ok) this.otherSpent += g0 - w.state.gold;
     if (!r.ok && sl.wallUid) w.command({ type: 'place', tower: 'wall', cx: sl.cx, cy: sl.cy });
     if (r.ok && id === 'pencil' && this.p.xpProbe && !this.probeUid) this.probeUid = w.state.grid.towerAt[sl.i];
-    if (r.ok && id === 'lamp' && this.p.skillUse !== 'rare')
-      w.command({ type: 'setTarget', uid: w.state.grid.towerAt[sl.i], mode: 'strong' });
+    if (r.ok && id === 'lamp' && this.p.play !== 'rare') w.command({ type: 'setTarget', uid: w.state.grid.towerAt[sl.i], mode: 'strong' });
     return r.ok;
   }
 
@@ -709,7 +690,7 @@ export class StrategyBot {
         const br = this.p.branches[cand.id] ?? 'A';
         const halfCost = Math.round(rawUpgradeCost(TOWERS[cand.id].cost, 9) * 0.5 * (s.perks.includes('sale') ? 0.9 : 1));
         // 高手（smart）直接选分支进 Lv10；其余只拿 Lv9 + 半价
-        const withBranch = this.p.skillUse === 'smart' && s.gold >= halfCost;
+        const withBranch = this.p.play === 'smart' && s.gold >= halfCost;
         const r = this.w.command({ type: 'choosePerk', id: c.id, uid: cand.uid, branch: withBranch ? br : undefined });
         if (r.ok) {
           this.goldUpgraded.add(cand.uid);
@@ -718,137 +699,6 @@ export class StrategyBot {
         continue;
       }
       if (this.w.command({ type: 'choosePerk', id: c.id }).ok) return;
-    }
-  }
-
-  // ───────────── 技能 ─────────────
-  private densest(r: number, air: boolean): { x: number; y: number; v: number; n: number } | null {
-    const en = this.w.state.enemies.filter((e) => air || !e.flying);
-    let best: { x: number; y: number; v: number; n: number } | null = null;
-    for (const a of en) {
-      let v = 0;
-      let n = 0;
-      for (const b of en) {
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        if (dx * dx + dy * dy <= r * r) {
-          v += b.hp + b.shield;
-          n++;
-        }
-      }
-      if (!best || v > best.v) best = { x: a.x, y: a.y, v, n };
-    }
-    return best;
-  }
-
-  /** 场上生命最多的 Boss */
-  private bossTarget(): { x: number; y: number } | null {
-    let best: { x: number; y: number; hp: number } | null = null;
-    for (const e of this.w.state.enemies) if (e.boss && !e.hidden && (!best || e.hp > best.hp)) best = { x: e.x, y: e.y, hp: e.hp };
-    return best;
-  }
-
-  private castEconomy(): void {
-    const s = this.w.state;
-    for (const sk of s.skills) {
-      if (!sk.ready) continue;
-      if (sk.id === 'scholarship') this.w.command({ type: 'cast', skill: sk.id });
-      if (sk.id === 'inspiration') {
-        const t = this.attackers()
-          .filter((t) => t.level < 9)
-          .sort((a, b) => b.level - a.level || b.damage - a.damage)[0];
-        if (t) this.w.command({ type: 'cast', skill: sk.id, uid: t.uid });
-      }
-    }
-  }
-
-  private useSkills(): void {
-    const s = this.w.state;
-    const en = s.enemies;
-    if (en.length === 0) return;
-    const mode = this.p.skillUse;
-    if (mode === 'rare') {
-      // 新手：只有怪快到终点、而且很多时才想起来按
-      const close = en.filter((e) => e.y > 10).length;
-      if (close < 6) return;
-    }
-    const maxLife = s.maxLives;
-    const danger = en.some((e) => !e.flying && e.y > 9.5) || s.lives < maxLife * 0.6;
-    const boss = s.bossUids.length > 0;
-    const totalHp = en.reduce((a, e) => a + e.hp + e.shield, 0);
-    for (const sk of s.skills) {
-      if (!sk.ready) continue;
-      switch (sk.id) {
-        case 'scholarship':
-          this.w.command({ type: 'cast', skill: sk.id });
-          break;
-        case 'inspiration': {
-          const t = this.attackers()
-            .filter((t) => t.level < 9)
-            .sort((a, b) => b.level - a.level || b.damage - a.damage)[0];
-          if (t) this.w.command({ type: 'cast', skill: sk.id, uid: t.uid });
-          break;
-        }
-        case 'eraser_strike':
-        case 'magnifier': {
-          const bossE = this.bossTarget();
-          if (bossE && mode !== 'rare') {
-            this.w.command({ type: 'cast', skill: sk.id, x: bossE.x, y: bossE.y });
-            break;
-          }
-          const c = this.densest(sk.radius ?? 1.5, true);
-          if (!c) break;
-          if (mode === 'smart' && !(c.v >= totalHp * 0.3 || danger || boss || c.n >= 6)) break;
-          if (mode === 'cooldown' && c.n < 3 && !boss) break;
-          this.w.command({ type: 'cast', skill: sk.id, x: c.x, y: c.y });
-          break;
-        }
-        case 'whiteout_zone': {
-          const c = this.densest(1.2, false);
-          if (!c) break;
-          if (mode === 'smart' && !(c.n >= 5 || danger || boss)) break;
-          if (mode === 'cooldown' && c.n < 3) break;
-          // 放在敌群前方一点
-          this.w.command({ type: 'cast', skill: sk.id, x: c.x, y: c.y });
-          break;
-        }
-        case 'bell': {
-          const ground = en.filter((e) => !e.flying).length;
-          const bossE = this.bossTarget();
-          if (bossE && mode !== 'rare' && bossE.y > 6) {
-            this.w.command({ type: 'cast', skill: sk.id });
-            break;
-          }
-          if (mode === 'smart' && !(danger && ground >= 4) && !(boss && ground >= 6)) break;
-          if (mode !== 'smart' && ground < 8) break;
-          this.w.command({ type: 'cast', skill: sk.id });
-          break;
-        }
-        case 'caffeine': {
-          if (mode === 'smart' && !(en.length >= 12 || boss || danger)) break;
-          if (mode !== 'smart' && en.length < 8) break;
-          this.w.command({ type: 'cast', skill: sk.id });
-          break;
-        }
-        case 'ruler_sweep': {
-          // 选敌人生命最多的一行
-          const rows = new Map<number, number>();
-          for (const e of en) rows.set(Math.floor(e.y), (rows.get(Math.floor(e.y)) ?? 0) + e.hp);
-          let br = -1;
-          let bv = 0;
-          for (const [r, v] of rows)
-            if (v > bv) {
-              bv = v;
-              br = r;
-            }
-          if (br < 0) break;
-          if (mode === 'smart' && bv < totalHp * 0.25 && !danger) break;
-          this.w.command({ type: 'cast', skill: sk.id, cy: br, axis: 'row' });
-          break;
-        }
-        default:
-          break;
-      }
     }
   }
 

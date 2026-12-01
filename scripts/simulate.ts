@@ -8,7 +8,7 @@
  *   --bot newbie|medium|expert                    custom 场景用
  *   --mode endless|campaign                       custom 场景用
  *   --diff easy|normal|hard|nightmare|abyss1..10  custom 场景用
- *   --talents none|max                            custom 场景用：纯净 / 满天赋（含技能 2 级、第 4 技能槽）
+ *   --talents none|max                            custom 场景用：无天赋 / 满天赋
  *   --maps ch1,ch2,ch3                            地图（默认三张都跑）
  *   --seeds N                                     每个场景每张图的种子数（默认 8）
  *   --max-wave W                                  无尽模式封顶波数（默认 120）
@@ -62,7 +62,7 @@ export interface Scenario {
   diff: DifficultyId;
   abyssLevel?: number;
   maps: MapId[];
-  /** 永久天赋：none = 纯净模式；max = 全部满级 + 技能 2 级 + 第 4 技能槽 */
+  /** 永久天赋：none = 无天赋；max = 全部满级 */
   talents?: 'none' | 'max';
   /** 目标说明（报告里显示） */
   target: string;
@@ -265,17 +265,13 @@ function runOne(sc: Scenario, map: MapId, seed: string): RunResult {
   // 调试：BOT_OVERRIDE='{"wallShare":0.3}' 覆盖机器人参数（仅 JSON 可表示的字段）
   if (process.env.BOT_OVERRIDE) Object.assign(params, JSON.parse(process.env.BOT_OVERRIDE));
   const maxT = sc.talents === 'max';
-  const skills = maxT && params.extraSkill ? [...params.skills, params.extraSkill] : params.skills;
   const opts: RunOptions = {
     mode: sc.mode,
     map,
     difficulty: sc.diff,
     abyssLevel: sc.abyssLevel,
     seed,
-    skills,
-    pure: !maxT,
-    talents: maxT ? { wallet: 5, bandaid: 3, alarm: 5, study: 5, secondhand: 3, bigbag: 1, luckydraw: 1, collector: 1 } : undefined,
-    skillLevels: maxT ? Object.fromEntries(skills.map((k) => [k, 2])) : undefined,
+    talents: maxT ? { wallet: 5, bandaid: 3, study: 5, secondhand: 3, luckydraw: 1, collector: 1 } : undefined,
   };
   if (process.env.SIM_OPTS) Object.assign(opts, JSON.parse(process.env.SIM_OPTS));
   const w = createWorld(opts);

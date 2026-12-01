@@ -10,7 +10,6 @@ const opts = (o: Partial<RunOptions> = {}): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'lamp',
-  skills: [],
   fixedLayout: true,
   custom: { startGold: 1e7, lives: 1e6, eventRate: 0 },
   autoWave: false,

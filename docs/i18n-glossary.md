@@ -38,7 +38,6 @@
 | 精英 | 菁英 | elite | エリート |
 | 词缀 | 詞綴 | affix | アフィックス |
 | Boss | Boss | Boss | ボス |
-| 技能 | 技能 | skill | スキル |
 | 增益（局内三选一） | 增益 | perk | パーク |
 | 天赋（局外永久） | 天賦 | talent | タレント |
 | 组合 | 組合 | combo | コンボ |
@@ -51,7 +50,6 @@
 | 充能 | 充能 | charge | チャージ |
 | 自动开波 / 手动开波 | 自動開波 / 手動開波 | auto waves / manual waves | オートウェーブ / 手動ウェーブ |
 | 提前开波 | 提前開波 | call the wave early | 早期ウェーブ開始 |
-| 纯净（模式） | 純淨 | Pure (mode) | ピュア（モード） |
 | 利息 | 利息 | interest | 利息 |
 | 分享码 | 分享碼 | share code | 共有コード |
 | 排行榜 / AI 榜 | 排行榜 / AI 榜 | leaderboard / AI board | ランキング / AI ランキング |
@@ -127,20 +125,13 @@
 | boss_inkbottle | 墨水瓶 | 墨水瓶 | Ink Bottle | インク瓶 |
 | boss_alarm | 闹钟 | 鬧鐘 | Alarm Clock | 目覚まし時計 |
 
-## 技能（玩家主动技能）
+## 随机事件（与旧技能同名的）
+
+主动技能已在 v0.3.10 移除，原来的技能名（大橡皮、下课铃、涂改液……）不再出现在游戏里。同名的随机事件仍然保留：
 
 | id | zh-CN | zh-TW | en | ja |
 |---|---|---|---|---|
-| eraser_strike | 大橡皮 | 大橡皮 | Big Eraser | 大きな消しゴム |
-| bell | 下课铃 | 下課鐘 | School Bell | 終業チャイム |
-| whiteout_zone | 涂改液 | 立可白 | White-Out | 修正ペン |
-| caffeine | 咖啡因 | 咖啡因 | Caffeine | カフェイン |
-| ruler_sweep | 横扫尺 | 橫掃尺 | Ruler Sweep | 定規なぎ払い |
-| scholarship | 奖学金 | 獎學金 | Scholarship | 奨学金 |
-| relocate | 搬家 | 搬家 | Relocate | お引っ越し |
-| inspiration | 灵感闪现 | 靈光一閃 | Inspiration | ひらめき |
-| magnifier | 放大镜 | 放大鏡 | Magnifier | 虫めがね |
-| seal_tape | 封箱胶带 | 封箱膠帶 | Packing Tape | ガムテープ |
+| inspiration（事件） | 灵感闪现 | 靈光一閃 | Inspiration | ひらめき |
 
 ## 其他固定名称
 

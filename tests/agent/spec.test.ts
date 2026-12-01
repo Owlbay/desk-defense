@@ -15,7 +15,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'spec-test',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
   autoWave: false,
   custom: { lives: 100, startGold: 1e5, interestCap: 0, eventRate: 0 },

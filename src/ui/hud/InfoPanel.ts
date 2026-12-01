@@ -3,10 +3,10 @@ import { ui } from '../../game/UiStore';
 import { getLocale, t } from '../../i18n';
 import { enemyIcon, svgUrl, towerIcon } from '../assets';
 import { audio } from '../audio';
-import { ENEMY_META, SKILL_META, spawnerName } from '../coreMeta';
+import { ENEMY_META, spawnerName } from '../coreMeta';
 import { fmtNum, h, img, setText, toggle } from '../dom';
 import { G } from '../icons';
-import { BUILD_KEYS, fmtSec, type GameCtx, TARGET_NAME } from './context';
+import { BUILD_KEYS, type GameCtx, TARGET_NAME } from './context';
 import { reduced, replay, sparkle } from './motion';
 import { abilityStatus, nextSpecTrack, specView, specXpText } from './spec';
 import { executeSwap, planSwap } from './swap';
@@ -82,7 +82,6 @@ interface SpawnerRefs {
   status: HTMLElement;
   demolish: HTMLButtonElement | null;
   demolishSub: HTMLElement | null;
-  seal: HTMLButtonElement | null;
 }
 
 const TIER_CLS = ['', 't1', 't2', 't3', 't4', 't5'];
@@ -101,7 +100,7 @@ export class InfoPanel {
   /** 换塔两步确认：第一次点（或 Shift+数字）预览净花费，期限内再点同一个执行 */
   private swapArmed: { uid: number; to: TowerId; until: number } | null = null;
   /** 「再放一个」：交给塔栏选中同种塔（GameScreen 注入，沿用塔栏的解锁 / 上限提示） */
-  onBuild: (id: TowerId) => void = (id) => ui.set({ build: id, selected: null, aiming: null, relocateFrom: null, pending: null });
+  onBuild: (id: TowerId) => void = (id) => ui.set({ build: id, selected: null, pending: null });
   /** 当前显示内容的「身份」：变了才播放切换动画（同一座塔升级重建不算） */
   private ident = '';
   /** 最近一次花钱升级 / 专精成功的时间（用来区分经验升级） */
@@ -199,18 +198,6 @@ export class InfoPanel {
       );
       return;
     }
-    if (ui.state.aiming) {
-      const spawnerAim = SKILL_META[ui.state.aiming]?.target === 'spawner' || ui.state.aiming === 'seal_tape';
-      return this.setSimple(
-        `aim:${spawnerAim}`,
-        h(
-          'div.info-hint',
-          null,
-          h('span.gi', { html: G.target }),
-          spawnerAim ? t('ui.info.aimSpawner') : ui.state.touch ? t('ui.info.aimTouch') : t('ui.info.aimMouse'),
-        ),
-      );
-    }
     this.setSimple('hint', h('div.info-hint.muted', null, t('ui.info.idle')));
   }
 
@@ -259,9 +246,8 @@ export class InfoPanel {
   // ───────────── 出生点 ─────────────
 
   private showSpawner(st: WorldState, sp: SpawnerState): void {
-    const hasSeal = st.skills.some((s) => s.id === 'seal_tape');
-    const key = `sp:${sp.id}:${sp.kind}:${sp.demolishCost ?? -1}:${sp.icon ?? ''}:${hasSeal}`;
-    if (!this.spRefs || this.spRefs.key !== key || this.mode !== 'spawner') this.buildSpawner(st, sp, key, hasSeal);
+    const key = `sp:${sp.id}:${sp.kind}:${sp.demolishCost ?? -1}:${sp.icon ?? ''}`;
+    if (!this.spRefs || this.spRefs.key !== key || this.mode !== 'spawner') this.buildSpawner(st, sp, key);
     const r = this.spRefs;
     if (!r) return;
     // 状态行
@@ -280,24 +266,15 @@ export class InfoPanel {
     if (r.demolish && sp.demolishCost !== undefined) {
       toggle(r.demolish, 'poor', st.gold < sp.demolishCost);
     }
-    if (r.seal) {
-      const sk = st.skills.find((s) => s.id === 'seal_tape');
-      r.seal.disabled = !sk?.ready;
-      setText(
-        r.seal.querySelector('.act-sub') ?? r.seal,
-        sk?.ready ? t('ui.info.sp.sealNow') : t('ui.info.cooldownSec', { s: fmtSec(sk?.cd ?? 0) }),
-      );
-    }
   }
 
-  private buildSpawner(st: WorldState, sp: SpawnerState, key: string, hasSeal: boolean): void {
+  private buildSpawner(st: WorldState, sp: SpawnerState, key: string): void {
     this.mode = 'spawner';
     const drop = sp.kind === 'drop';
     const status = h('p.sp-status');
     const kindName = t(drop ? 'ui.info.sp.drop' : sp.kind === 'hidden' ? 'ui.info.sp.hidden' : 'ui.info.sp.edge');
     let demolish: HTMLButtonElement | null = null;
     let demolishSub: HTMLElement | null = null;
-    let seal: HTMLButtonElement | null = null;
     if (drop && sp.demolishCost !== undefined) {
       demolishSub = h('span.act-sub', null, t('ui.info.gold', { n: fmtNum(sp.demolishCost) }));
       demolish = h<HTMLButtonElement>(
@@ -310,24 +287,6 @@ export class InfoPanel {
         },
         h('span.gi', { html: G.hammer }),
         h('span.act-text', null, h('span.act-label', null, t('ui.info.sp.demolish')), demolishSub),
-      );
-    }
-    if (drop && hasSeal) {
-      seal = h<HTMLButtonElement>(
-        'button.btn.act.seal',
-        {
-          onclick: () => {
-            const r = this.ctx.cmd({ type: 'cast', skill: 'seal_tape', spawner: sp.id });
-            if (r.ok) ui.set({ spawnerSelected: null, aiming: null });
-          },
-        },
-        h('span.gi', { html: G.tape }),
-        h(
-          'span.act-text',
-          null,
-          h('span.act-label', null, SKILL_META.seal_tape?.name ?? t('ui.info.sp.seal')),
-          h('span.act-sub', null, ''),
-        ),
       );
     }
     const icon = sp.icon ? img(enemyIcon(sp.icon), 'ico') : img(svgUrl(drop ? G.parachute : G.warn), 'ico');
@@ -352,14 +311,11 @@ export class InfoPanel {
         ),
       ),
       sp.icon ? h('p.muted.small', null, t('ui.info.sp.boxIcon', { name: ENEMY_META[sp.icon]?.name ?? sp.icon })) : null,
-      demolish || seal ? h('div.actions', null, demolish, seal) : null,
-      drop && !hasSeal
-        ? h('p.muted.small', null, t('ui.info.sp.sealTip', { skill: SKILL_META.seal_tape?.name ?? t('ui.info.sp.seal') }))
-        : null,
+      demolish ? h('div.actions', null, demolish) : null,
       !drop ? h('p.muted.small', null, t('ui.info.sp.edgeFixed')) : null,
     );
     this.swap(node, `sp:${sp.id}`);
-    this.spRefs = { key, status, demolish, demolishSub, seal };
+    this.spRefs = { key, status, demolish, demolishSub };
   }
 
   // ───────────── 塔 ─────────────

@@ -2,7 +2,7 @@
  * 操作解读的文案（当前语言；名称在读取时翻译）：一条操作 → 一行人话，意图组 → 组头 + 结果摘要。
  */
 import { TOWERS } from '../../config/towers';
-import { ABILITY_META, PERK_META, SKILL_META, TOWER_META } from '../../core';
+import { ABILITY_META, PERK_META, TOWER_META } from '../../core';
 import type { TowerId } from '../../core/types';
 import { fmtNumber, t, tOr } from '../../i18n';
 import { spawnerName } from '../coreMeta';
@@ -11,7 +11,6 @@ import type { Op, OpGroup, OpKind, OpsTotals } from './ops';
 const towerName = (id: string | undefined): string => (id ? (TOWER_META[id as TowerId]?.name ?? id) : t('agent.ops.aTower'));
 const towerRef = (op: Op): string =>
   op.uid !== undefined ? t('agent.ops.towerRef', { name: towerName(op.tower), uid: op.uid }) : towerName(op.tower);
-const skillName = (id: string | undefined): string => (id ? (SKILL_META[id as keyof typeof SKILL_META]?.name ?? id) : '?');
 const perkName = (id: string | undefined): string => (id ? (PERK_META.find((p) => p.id === id)?.name ?? id) : '?');
 const abilityName = (op: Op): string => {
   if (op.ability && ABILITY_META[op.ability]) return ABILITY_META[op.ability].name;
@@ -23,7 +22,7 @@ const branchName = (tower: string | undefined, b: string | undefined): string =>
   return n ?? '';
 };
 const TARGETS = new Set(['first', 'last', 'strong', 'weak', 'close', 'air']);
-const CRATES = new Set(['gold', 'lives', 'cooldown', 'xp', 'caffeine', 'charge']);
+const CRATES = new Set(['gold', 'lives', 'xp', 'caffeine']);
 const targetName = (m: unknown): string => (typeof m === 'string' && TARGETS.has(m) ? t(`agent.actions.target.${m}`) : String(m ?? '?'));
 const crateName = (o: string | undefined): string => (o && CRATES.has(o) ? t(`agent.actions.crate.${o}`) : (o ?? '?'));
 
@@ -70,10 +69,6 @@ export function opWhat(op: Op): string {
       return op.mythic
         ? t('agent.ops.evolveMythic', { tower: towerRef(op), stars: op.stars })
         : t('agent.ops.evolveStars', { tower: towerRef(op), stars: op.stars });
-    case 'cast':
-      return op.spawner && !op.cells?.length
-        ? t('agent.ops.castOn', { skill: skillName(op.skill), target: spawnerName(op.spawner) })
-        : t('agent.ops.cast', { skill: skillName(op.skill), at });
     case 'ability':
       return t('agent.ops.ability', { ability: abilityName(op), at });
     case 'target':
@@ -130,7 +125,6 @@ const ICON: Record<OpKind, string> = {
   upgrade: 'up',
   branch: 'crown',
   evolve: 'star',
-  cast: 'sparkle',
   ability: 'bolt',
   target: 'target',
   perk: 'gift',

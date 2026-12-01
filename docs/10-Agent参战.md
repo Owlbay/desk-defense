@@ -4,6 +4,8 @@
 > 读状态、用工具下指令、在决策点思考。同一套代码跑在 CLI 评测、MCP 服务、本机桥接器和（之后的）网页 AI 模式里。
 >
 > 状态：已全部实现——核心（`src/agent/`）、CLI、MCP 服务、桥接器、网页 AI 模式（全局 AI 侧栏、思路与请求、操作解读、玩家指令）和测试。
+>
+> v0.3.10 起玩家主动技能已移除：观测里不再有技能（`skills` / `sk`），`cast_skill` 工具和 `act` 的 `cast_skill` 动作、`new_game` 的 `skills` 参数、资料表的 `skills` 分区都已删除。下文实验记录里提到技能的地方保留原样，作为当时的记录。
 
 ---
 
@@ -27,7 +29,7 @@
 
 | 角色 | 能做什么 | 工具 | 实现状态 |
 |---|---|---|---|
-| **AI 玩家** `player` | 建塔、升级、技能、选增益、开波…… | 读取 + 全部动作 + `end_turn` | ✅ |
+| **AI 玩家** `player` | 建塔、升级、选增益、开波…… | 读取 + 全部动作 + `end_turn` | ✅ |
 | **AI 军师** `advisor` | 只读 + `suggest(text, actions[])` | 读取 + `suggest` + `end_turn` | ✅（无头模式下由兜底机器人代替"真人"执行，用于测试建议质量） |
 | **AI 进攻方** `attacker` | 用预算编排下一波敌人 | `attack_plan` + 读取 + `end_turn` | ✅（出题人模式：真人防守；无头模式下由兜底机器人防守） |
 | **AI 对战** 进攻方 + 防守方 | 两个模型同局：进攻方改写下一波，防守方按 `player` 防守 | 两边各用自己角色的工具 | ✅（网页「AI 参战」页 → AI 对战；CLI `--attacker`；不参与排行） |
@@ -161,7 +163,7 @@
 
 > **已更新**：模型实际收到的是 §17.4 的紧凑观测 v2（短键 + 进攻路线 + 增量）。下面的旧格式仍用于 `get_state` / MCP `observe` / `observe {detail:'full'}`。
 
-每个决策点发给模型：开局信息（模式 / 地图 / 种子 / 技能 / 解锁的塔）+ 决策原因 + 观测。观测 = 一行紧凑 JSON + ASCII 地图：
+每个决策点发给模型：开局信息（模式 / 地图 / 种子）+ 决策原因 + 观测。观测 = 一行紧凑 JSON + ASCII 地图：
 
 ```text
 {"t":131.2,"tick":7873,"phase":"wave","wave":6,"totalWaves":0,"gold":8,"lives":"20/20","score":1555,
@@ -170,7 +172,6 @@
  "enemies":{"alive":7,"groups":[{"type":"crumb","n":5,"hp":0.62,"band":[2,2,1]},{"type":"plane","n":2,"hp":1,"band":[2,0,0],"air":true}],
             "front":"crumb#412@5.5,11.2 hp6/16 d1.8"},
  "next":{"wave":7,"tags":["air"],"groups":["plane×6 from north","crumb×5 from north"],"earlyBonus":40},
- "skills":["eraser_strike:READY target=circle","bell:cd41.5 target=none","whiteout_zone:READY target=rect2"],
  "events":["fan(bad) warn in 4.0s area x3 y5 3×3"],"spawners":["north(edge)@5,0 open"],"pickups":[],
  "owned":["sale"],"build":["wall=5","pencil=20✗","stapler=45✗", …],
  "recent":"kills 12; gold +31; wave6 started","note":"plan: anti-air next"}
@@ -200,14 +201,14 @@ MAP
 
 > **已更新**：发给模型的是 §17.3 的 5～6 个精简工具（`act` 批量动作 + `observe` / `preview` / `get_catalog` / `get_tower` / `suggest`）。下面的细粒度工具保留在 `LEGACY_TOOLS`：MCP 照常开放、军师建议按它们解析、模型若调用旧名字执行器照常执行。
 
-全部工具定义在 `src/agent/tools.ts`，**strict JSON Schema**（每个 object 都 `additionalProperties: false` + `required`；可选字段不列入 required），Claude 用 `strict: true`，pi 转 TypeBox（字符串枚举用 `StringEnum`，兼容 Google）。坐标统一是**格**：`x` 列 0..11、`y` 行 0..13；圆形技能以格中心为圆心（执行器自动 +0.5）。
+全部工具定义在 `src/agent/tools.ts`，**strict JSON Schema**（每个 object 都 `additionalProperties: false` + `required`；可选字段不列入 required），Claude 用 `strict: true`，pi 转 TypeBox（字符串枚举用 `StringEnum`，兼容 Google）。坐标统一是**格**：`x` 列 0..11、`y` 行 0..13；圆形目标以格中心为圆心（执行器自动 +0.5）。
 
 ### 6.1 读取（不改变世界）
 
 | 工具 | 输入 | 输出 |
 |---|---|---|
 | `get_state` | `detail?: compact\|full` | 同 §5 |
-| `get_catalog` | `section?: all\|towers\|enemies\|skills\|perks\|abilities\|events` | 资料表文本（与系统提示里的相同） |
+| `get_catalog` | `section?: all\|towers\|enemies\|perks\|abilities\|events` | 资料表文本（与系统提示里的相同） |
 | `get_tower` | `uid` | `getTowerInfo` 精简版：属性、升级价、分支说明、进化价、出售价、能力冷却、可选目标策略 |
 | `preview_placement` | `tower, x, y` | `canPlace` + `previewPath`：能否放、价格、路线长度变化 |
 
@@ -221,7 +222,6 @@ MAP
 | `evolve_tower` | `uid` | `{type:'evolve', uid}` |
 | `sell_tower` | `uid` | `{type:'sell', uid}` |
 | `set_target_mode` | `uid, mode` | `{type:'setTarget', uid, mode}` |
-| `cast_skill` | `skill, x?, y?, uid?, axis?, index?, spawner?` | `{type:'cast', …}`：按技能目标类型取字段——circle → `x+.5,y+.5`；rect2 → `cx,cy`（左上角）；line → `axis` + `cx\|cy`；tower → `uid`；tower+cell → `uid,cx,cy`；spawner → `spawner` |
 | `tower_ability` | `uid, x?, y?, angle?, axis?, index?, target_uid?` | `{type:'towerAbility', …}` |
 | `choose_perk` | `id, uid?, branch?` | `{type:'choosePerk', …}` |
 | `reroll_perks` | — | `{type:'rerollPerks'}` |
@@ -501,7 +501,7 @@ Claude Desktop（`claude_desktop_config.json`，macOS 在 `~/Library/Application
 （部分 Desktop 版本不支持 `cwd`：改为 `"args": ["vite-node", "/path/to/desk-defense/scripts/mcp-server.ts"]`，并确保在该目录装过依赖。）
 
 工具：
-- `new_game { mode?, map?, difficulty?, abyss_level?, seed?, skills?, auto_wave?, wave_interval?, max_waves?, agent_name?, include_rules? }` → `session_id` + 规则与资料表（第一局）+ 首个观测
+- `new_game { mode?, map?, difficulty?, abyss_level?, seed?, auto_wave?, wave_interval?, max_waves?, agent_name?, include_rules? }` → `session_id` + 规则与资料表（第一局）+ 首个观测
 - `observe { session_id, detail? }`
 - 全部读取 / 动作工具（同 §6，多一个必填 `session_id`；`end_turn` 由 `advance` 代替）
 - `advance { session_id, seconds? }`：不带秒数 = 推进到下一个决策点（最多 10 分钟游戏时间）；带秒数 = 精确推进（≤120）。增益待选、手动模式未开波时会返回"blocked"提示。
@@ -563,7 +563,7 @@ ctl.trace.subscribe((ev) => panel.push(ev));      // 思路与请求（§12.1）
 
 **脱敏**（`src/agent/redact.ts`）：键名像密钥的字段（Authorization、x-api-key、x-goog-api-key、apiKey、access_token、cookie……）整值替换为 `•••`；字符串里的 `sk-ant-…` / `sk-proj-…` / `sk-…` / `AIza…` / `Bearer …` / JWT / URL 里的 `?key=` / `"x-api-key: …"` 一律替换；玩家填的真实 Key 登记到缓冲区，任何位置出现都替换。错误信息同样脱敏。
 
-**面板**：宽横屏（宿主宽 ≥ 960 且宽高比 ≥ 1.25）是棋盘右侧的一栏（可拖动改宽 280–720px、可收成 40px 细边，宽度 / 筛选记在 localStorage）；竖屏手机与紧凑横屏是盖在棋盘上的抽屉（AI 徽标旁的「思路」按钮开关；竖屏盖住棋盘、横屏盖棋盘左侧，塔栏 / 技能 / 开波始终露在外面）。内容：决策时间线（跟随最新）、每张卡片的触发原因、流式思路（蓝色竖线斜体）、回复、工具调用（参数、✓/✗、结果、实际效果；悬停时棋盘上对应格子描品红色圈）、每次请求 / 响应的用量延迟费用；可展开 观察 / 系统提示词 / 工具定义 / 请求头 / 原始请求 JSON / 原始响应 JSON（各带复制，长内容「展开全部」）；筛选（只看思路 / 只看工具 / 显示原始数据）、搜索、合计栏、「导出全部 (JSON)」（Blob 下载链接 + 复制到剪贴板兜底）。底部注明"以上内容只在你的浏览器里，不会上传"。
+**面板**：宽横屏（宿主宽 ≥ 960 且宽高比 ≥ 1.25）是棋盘右侧的一栏（可拖动改宽 280–720px、可收成 40px 细边，宽度 / 筛选记在 localStorage）；竖屏手机与紧凑横屏是盖在棋盘上的抽屉（AI 徽标旁的「思路」按钮开关；竖屏盖住棋盘、横屏盖棋盘左侧，塔栏 / 开波始终露在外面）。内容：决策时间线（跟随最新）、每张卡片的触发原因、流式思路（蓝色竖线斜体）、回复、工具调用（参数、✓/✗、结果、实际效果；悬停时棋盘上对应格子描品红色圈）、每次请求 / 响应的用量延迟费用；可展开 观察 / 系统提示词 / 工具定义 / 请求头 / 原始请求 JSON / 原始响应 JSON（各带复制，长内容「展开全部」）；筛选（只看思路 / 只看工具 / 显示原始数据）、搜索、合计栏、「导出全部 (JSON)」（Blob 下载链接 + 复制到剪贴板兜底）。底部注明"以上内容只在你的浏览器里，不会上传"。
 - **性能**：事件只改数据模型并标脏，DOM 在 `requestAnimationFrame` 里批量更新；面板收起时不碰 DOM；只有最近 30 张卡片展开，更早的折叠成一行（点开再渲染），最多 300 张；长思路只显示末尾 12k 字符；折叠段懒渲染。
 - **军师模式**同样显示；**回放**：`ctl.report().trace`（导出格式，封顶约 1.5M 字符，超出先去掉原始请求 / 响应再丢最旧的决策）随结算报告保存在内存里，「观看回放」时在旁边显示，随回放进度逐个展开决策。
 
@@ -625,7 +625,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 ## 16. 测试（`tests/agent/`，无网络）
 
 - 观测：字段齐全、地图 15 行 × 15 列、token 上限（开局 / 14 波后期 / full）、系统提示逐字节稳定且不含随局信息。
-- 工具：全部 Schema 满足 strict 约束；每个动作工具 → 正确的 Command；`cast_skill` 按目标类型取字段；非法输入（类型 / 枚举 / 缺字段 / 多余字段）与世界拒绝都返回可读错误；读取工具不写日志；军师不能下指令。
+- 工具：全部 Schema 满足 strict 约束；每个动作工具 → 正确的 Command；非法输入（类型 / 枚举 / 缺字段 / 多余字段）与世界拒绝都返回可读错误；读取工具不写日志；军师不能下指令。
 - 调度：首个决策点在第 0 帧、`game_start/build/wave_interval/perk` 都会出现、wave_interval 间隔、手动模式等待开波、realtime `elapse`。
 - 运行器：脚本策略端到端 ≥10 波、两次运行结果与日志完全一致、回放复现同一 `stateHash`；基线模式；token 预算耗尽转兜底；超时转兜底；连续错误熔断；realtime 下决策间世界前进。
 - 适配器：Claude（注入假 client：自适应思考、effort、strict、缓存、服务端回退参数、thinking 块原样回传、并行工具结果同一消息；Haiku 无回退、拒答 → 错误）；pi（faux provider：原生工具循环、TypeBox 转换、JSON 模式、`testConnection`）；桥接器（内存 socket：错误配对码、配对、工具回传、after）；MCP 处理函数（new_game → 动作 → advance → 回放）。
@@ -652,20 +652,20 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 ### 17.3 精简工具与速查表（固定前缀 ≈2.9k，原 ≈8.1k）
 | 工具 | 作用 |
 |---|---|
-| `act` | 批量动作（place / upgrade / branch / evolve / sell / target / cast_skill / tower_ability / collect / choose_perk / reroll_perks / choose_crate / demolish / start_wave / end_turn），`do` 是枚举 |
+| `act` | 批量动作（place / upgrade / branch / evolve / sell / target / tower_ability / collect / choose_perk / reroll_perks / choose_crate / demolish / start_wave / end_turn），`do` 是枚举 |
 | `observe` | 完整（非增量）观测 + 地图；`detail:'full'` 加每塔覆盖、价格、路线格、最近敌人 |
 | `preview` | 假设的放置 / 拆除（可多处）→ 合法性、每条路线的新航点与长度变化、覆盖得失、防空变化；不改世界 |
-| `get_catalog` | `section` 或 `id`（塔 / 敌人 / 技能 / 能力 / 增益 / 事件）——完整资料按需取 |
+| `get_catalog` | `section` 或 `id`（塔 / 敌人 / 能力 / 增益 / 事件）——完整资料按需取 |
 | `get_tower` | 一座塔的详细信息 |
 | `suggest` | 仅军师；发出即结束本回合 |
 
-`system[1]` 换成速查表（≈590 token）：每种塔一行（地图字符、价格、定位、对地 / 对空、Lv1 伤害 / 间隔 / 射程、传奇分支名），每种敌人一行（两字母代号、血量、速度、护甲、飞行 / Boss、克制），技能一行，词缀一行。规则 ≈930 token，工具 ≈1.3k。MCP 同时开放 `act` / `preview` 与原来的细粒度工具。
+`system[1]` 换成速查表（≈590 token）：每种塔一行（地图字符、价格、定位、对地 / 对空、Lv1 伤害 / 间隔 / 射程、传奇分支名），每种敌人一行（两字母代号、血量、速度、护甲、飞行 / Boss、克制），词缀一行。规则 ≈930 token，工具 ≈1.3k。MCP 同时开放 `act` / `preview` 与原来的细粒度工具。
 
 ### 17.4 紧凑观测 v2 与增量
-短键：`t ph w g hp sc aw T W E Ef EB nx R Rs Rp Ra sk ev sp pu perk crate own b rc pe`（图例在规则里，只随前缀发一次）。塔一行 `#uid id x,y Llevel [A|B] [★n] [x xp%] [t=mode] [up|br 价] [ev 价] [ab R|cd]`（价格向上取整到 5，减少增量抖动）；敌人按代号聚合 `cr×5 62% 2/2/1 A`；建造价与速查表相同时只写 `"b":"base"`。
+短键：`t ph w g hp sc aw T W E Ef EB nx R Rs Rp Ra ev sp pu perk crate own b rc pe`（图例在规则里，只随前缀发一次）。塔一行 `#uid id x,y Llevel [A|B] [★n] [x xp%] [t=mode] [up|br 价] [ev 价] [ab R|cd]`（价格向上取整到 5，减少增量抖动）；敌人按代号聚合 `cr×5 62% 2/2/1 A`；建造价与速查表相同时只写 `"b":"base"`。
 - **增量**：每次决策的第一次完整，之后只发变化的键（`STATE Δ`）；塔按 uid 发 `T+`（新增 / 变化的行）与 `T-`（消失的 uid），消失的键在 `_unset`。`applyObsDelta(旧, 增量)` 逐键还原新观测（测试覆盖）。模型调用 `observe` 后以它为新基线；模型出错 / 兜底后下次重发完整。
 - **地图**：均衡 / 完整在地形版本（`grid.version`，含放塔）或路线变化时重发，均衡另外每 4 次决策重发一次；省流只在"地形（不含塔）或路线"变化时重发，行用游程编码（`3.` = `...`）。地图不画敌人（敌人在 `E`），路线画成字母 `a b c…`（首行图例 `routes a=north b=west`，重叠 `+`，将要落地的空降路线 `~`）。
-- 开局信息（模式 / 地图 / 种子 / 技能）只随完整观测发送（不在前缀里，前缀逐字节稳定）。
+- 开局信息（模式 / 地图 / 种子）只随完整观测发送（不在前缀里，前缀逐字节稳定）。
 
 ### 17.5 进攻路线（`src/agent/routes.ts`）
 > §19.12 起观测里的 `R` / `Ra` 与 `nx` 的按出生点列表合并成一个 `AR` 键（每条路线 + 下一波走它的组 + 无覆盖路段）；下面的 `R` / `Ra` 格式仍用于 `observe {detail:'full'}` 的 ROUTES 行与 `preview`。
@@ -702,7 +702,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 | 均衡 `balanced`（云端默认） | 增量 | 地形变化 + 每 4 次 | 普通 | 15 s | 16k | 8192 | 8 | ≈5.5k |
 | 完整 `full` | 每次完整 | 每次 | 关 | 10 s | 40k | 16000 | 12 | ≈11k |
 
-门控（`src/agent/gating.ts`）：永不跳过开局、增益、补给、事件 / 空降预警、Boss、漏怪、有危险时有就绪技能 / 能力、钱够拆空降箱；普通 = 金币够不上最便宜的有用动作（攻击塔 / 升级 / 分支 / 进化）才跳过；激进 = 另外波次中的定期检查还要求"上次叫模型后新到手的钱 ≥ 最便宜动作"且"手里的钱 ≥ 2×最便宜动作"。跳过的决策点在追踪里记为"跳过（无可行动作）"，手动开波模式下本地自动开波，期间的事件并入下一次决策的 `rc`。
+门控（`src/agent/gating.ts`）：永不跳过开局、增益、补给、事件 / 空降预警、Boss、漏怪、有危险（敌人离出口 ≤3 格）、钱够拆空降箱；普通 = 金币够不上最便宜的有用动作（攻击塔 / 升级 / 分支 / 进化）才跳过；激进 = 另外波次中的定期检查还要求"上次叫模型后新到手的钱 ≥ 最便宜动作"且"手里的钱 ≥ 2×最便宜动作"。跳过的决策点在追踪里记为"跳过（无可行动作）"，手动开波模式下本地自动开波，期间的事件并入下一次决策的 `rc`。
 
 **思考等级**（`config.thinking`：off / low / medium / high，Claude 另有 xhigh / max；`--thinking`，`--effort` 为别名；映射在 `src/agent/thinking.ts`，追踪面板每次请求显示实际生效的设置）：
 
@@ -1016,7 +1016,7 @@ NEXT [{"do":"build_near","purpose":"dps","target":"route:west"},{"do":"maze"},{"
 | 困难 30 波 | 改前 | 2/6 | 36 | 57 | 36 | 1.10 | 7411 |
 | 困难 30 波 | 改后 | 0/6 | 54 | 40 | 18 | 1.23 | 8719 |
 
-模型确实在用 NEXT：开局几乎照抄，之后按局面取舍并在 end.note 写理由（"air coverage 28% → anti-air before w7"、"boss on route → spend on upgrades"）。代价：困难里折算 token +18%，主要是 observe 调用从 24 次（380 次决策）涨到 59 次（399 次），新输入 / 决策 1982 → 2339。**已定位并修复（v0.3.4）**：抓思路追踪，模型原话是 "gold … not stated directly in STATE Δ. Let's observe" / "sk not shown"——增量观测只发变化过的键，金币、技能没变时就不在消息里，模型拿不准当前值只好整份重拉；NEXT 让模型更常在波中出手，碰到得更多。改为增量**总带** `ph w g hp sk`（`compact.ts ALWAYS_KEYS`，每次约十几 token），术语表写明，`w` 注明「next: nx」（模型曾把 w 和 TH 的波号搞混）。复测（困难 30 波，种子 r1..r6 × ch1/ch2，各 12 局）：
+模型确实在用 NEXT：开局几乎照抄，之后按局面取舍并在 end.note 写理由（"air coverage 28% → anti-air before w7"、"boss on route → spend on upgrades"）。代价：困难里折算 token +18%，主要是 observe 调用从 24 次（380 次决策）涨到 59 次（399 次），新输入 / 决策 1982 → 2339。**已定位并修复（v0.3.4）**：抓思路追踪，模型原话是 "gold … not stated directly in STATE Δ. Let's observe" / "sk not shown"——增量观测只发变化过的键，金币、技能没变时就不在消息里，模型拿不准当前值只好整份重拉；NEXT 让模型更常在波中出手，碰到得更多。改为增量**总带** `ph w g hp sk`（`compact.ts ALWAYS_KEYS`，每次约十几 token；v0.3.10 移除技能后只剩 `ph w g hp`），术语表写明，`w` 注明「next: nx」（模型曾把 w 和 TH 的波号搞混）。复测（困难 30 波，种子 r1..r6 × ch1/ch2，各 12 局）：
 
 | 版本 | 输 | 生命% | 漏怪 | observe / 100 决策 | 新输入 / 决策 | 折算 / 波 |
 |---|---|---|---|---|---|---|

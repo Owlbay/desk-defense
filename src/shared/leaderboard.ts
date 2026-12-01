@@ -9,7 +9,7 @@
  */
 import { version as PACKAGE_VERSION } from '../../package.json';
 import { ABYSS_MAX_LEVEL, abyssParams, PRESETS } from '../config/difficulty';
-import type { Command, DifficultyId, MapId, RunOptions, SkillId, TalentId } from '../core/types';
+import type { Command, DifficultyId, MapId, RunOptions, TalentId } from '../core/types';
 import { stDef } from './text';
 
 // ───────────────────────── 版本 ─────────────────────────
@@ -20,7 +20,8 @@ import { stDef } from './text';
  * 这样第二阶段的回放校验总能用「当前代码」复现「当前版本」提交的成绩。
  */
 /** 2：传奇专精（三条线、神话能力自动释放）、后期升级更贵 */
-export const CONTENT_REVISION = 2;
+/** 3：移除主动技能（含相关天赋 / 增益 / 补给）、所有塔开局即可建造 */
+export const CONTENT_REVISION = 3;
 
 /** 例如 "0.1.0+c1" */
 export const GAME_VERSION = `${PACKAGE_VERSION}+c${CONTENT_REVISION}`;
@@ -60,35 +61,13 @@ export const LEADERBOARD_MAX_LIMIT = 100;
 
 export const MAPS = ['ch1', 'ch2', 'ch3'] as const satisfies readonly MapId[];
 export const DIFFICULTIES = ['easy', 'normal', 'hard', 'nightmare', 'abyss'] as const satisfies readonly DifficultyId[];
-export const SKILLS = [
-  'eraser_strike',
-  'bell',
-  'whiteout_zone',
-  'caffeine',
-  'ruler_sweep',
-  'scholarship',
-  'relocate',
-  'inspiration',
-  'magnifier',
-  'seal_tape',
-] as const satisfies readonly SkillId[];
-export const TALENTS = [
-  'wallet',
-  'bandaid',
-  'alarm',
-  'study',
-  'secondhand',
-  'bigbag',
-  'luckydraw',
-  'collector',
-] as const satisfies readonly TalentId[];
+export const TALENTS = ['wallet', 'bandaid', 'study', 'secondhand', 'luckydraw', 'collector'] as const satisfies readonly TalentId[];
 export const COMMAND_TYPES = [
   'place',
   'upgrade',
   'sell',
   'setTarget',
   'startWave',
-  'cast',
   'choosePerk',
   'rerollPerks',
   'collect',
@@ -103,7 +82,6 @@ export const COMMAND_TYPES = [
 type Exhaustive<T extends never> = T;
 export type _CheckMaps = Exhaustive<Exclude<MapId, (typeof MAPS)[number]>>;
 export type _CheckDiffs = Exhaustive<Exclude<DifficultyId, (typeof DIFFICULTIES)[number]>>;
-export type _CheckSkills = Exhaustive<Exclude<SkillId, (typeof SKILLS)[number]>>;
 export type _CheckTalents = Exhaustive<Exclude<TalentId, (typeof TALENTS)[number]>>;
 // overrideWave（AI 进攻方改写波次，文档 10 §2.3）故意不在白名单里：AI 出题局不参与排行，带它的记录会被拒绝
 export type _CheckCommands = Exhaustive<Exclude<Command['type'], (typeof COMMAND_TYPES)[number] | 'overrideWave'>>;
@@ -628,15 +606,14 @@ export function acceptedDailyDays(now: number): string[] {
   return yesterday === today ? [today] : [today, yesterday];
 }
 
-/** 每日挑战的开局参数：带入的技能由玩家选（最多 3 个，纯净模式没有第 4 槽） */
-export function dailyRunOptions(info: DailyInfo, skills: SkillId[]): RunOptions {
+/** 每日挑战的开局参数：不带天赋（pure），人人起点相同 */
+export function dailyRunOptions(info: DailyInfo): RunOptions {
   return {
     mode: 'endless',
     map: info.map,
     difficulty: info.difficulty,
     ...(info.abyssLevel ? { abyssLevel: info.abyssLevel } : {}),
     seed: info.seed,
-    skills: skills.slice(0, 3),
     pure: true,
     autoWave: true,
   };
@@ -730,19 +707,7 @@ export interface SubmitContext {
   acceptVersions?: readonly string[];
 }
 
-const OPTS_KNOWN = new Set([
-  'mode',
-  'map',
-  'difficulty',
-  'abyssLevel',
-  'seed',
-  'skills',
-  'skillLevels',
-  'talents',
-  'pure',
-  'autoWave',
-  'fixedLayout',
-]);
+const OPTS_KNOWN = new Set(['mode', 'map', 'difficulty', 'abyssLevel', 'seed', 'talents', 'pure', 'autoWave', 'fixedLayout']);
 
 /**
  * 只依赖请求体本身的轻量校验（schema / 版本 / 榜键与 opts 一致 / 种子规则 / 得分重算 / 结果合理性）。
@@ -800,14 +765,6 @@ export function checkSubmission(body: unknown, ctx: SubmitContext): Checked<Chec
   if (o.pure !== undefined && typeof o.pure !== 'boolean') return bad('开局参数无效（纯净）');
   if (o.autoWave !== undefined && typeof o.autoWave !== 'boolean') return bad('开局参数无效（自动开波）');
   const pure = o.pure === true;
-  if (!Array.isArray(o.skills) || o.skills.length > (pure ? 3 : 4)) return bad('技能数量无效');
-  if (new Set(o.skills).size !== o.skills.length || !o.skills.every((s) => SKILLS.includes(s as SkillId))) return bad('技能无效');
-  if (o.skillLevels !== undefined) {
-    if (!isObj(o.skillLevels)) return bad('技能等级无效');
-    for (const [k, v] of Object.entries(o.skillLevels)) {
-      if (!SKILLS.includes(k as SkillId) || !intIn(v, 1, 3)) return bad('技能等级无效');
-    }
-  }
   if (o.talents !== undefined) {
     if (!isObj(o.talents)) return bad('天赋无效');
     for (const [k, v] of Object.entries(o.talents)) {
@@ -833,9 +790,7 @@ export function checkSubmission(body: unknown, ctx: SubmitContext): Checked<Chec
     if (o.map !== info.map || difficulty !== info.difficulty || (o.abyssLevel ?? undefined) !== info.abyssLevel) {
       return bad('每日挑战的地图或难度不对');
     }
-    if (!pure || o.autoWave !== true) return bad('每日挑战需要纯净模式 + 自动开波');
-    if (o.skills.length > 3) return bad('技能数量无效');
-    if (o.skillLevels && Object.values(o.skillLevels).some((v) => v !== 1)) return bad('每日挑战的技能等级固定为 1 级');
+    if (!pure || o.autoWave !== true) return bad('每日挑战需要不带天赋 + 自动开波');
   } else if (parsedBoard.kind === 'campaign') {
     if (!campaign || parsedBoard.map !== o.map) return bad('排行榜与开局参数不一致');
   } else {

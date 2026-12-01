@@ -50,8 +50,6 @@ export default {
   'agent.dock.demoAck.cannot': 'できない',
   'agent.dock.demoAck.unknown':
     'オフラインデモが理解できるのは 対空 / ボス集中 / 貯金 / 迷路を長く / 範囲攻撃 / 壁の撤去 / 左右どちらかに触らない / ウェーブ開始 / 強化 だけです',
-  'agent.dock.demoAck.noBoss': 'いま盤面にボスはいません',
-  'agent.dock.demoAck.noAoe': '使える範囲スキルがありません',
   'agent.dock.demoAck.hold': 'このターンは新しい塔を建てません',
   'agent.dock.instrTag': 'プレイヤーの指示',
   'agent.dock.instrBadge': '指示 {n}',

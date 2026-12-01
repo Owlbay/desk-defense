@@ -422,7 +422,7 @@ export async function runEval(
   for (const map of maps)
     for (const difficulty of diffs)
       for (const seed of seeds) {
-        const opts: RunOptions = { mode, map, difficulty, seed, skills: ['eraser_strike', 'bell', 'whiteout_zone'], pure: true };
+        const opts: RunOptions = { mode, map, difficulty, seed };
         for (const v of variants) {
           jobs.push(async () => {
             const kv = v.kv;

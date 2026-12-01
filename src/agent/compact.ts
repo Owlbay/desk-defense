@@ -160,7 +160,7 @@ export function compactObservation(w: IWorld, o: CompactOptions = {}): CompactOb
       const txt = `${k}#${e.uid} ${r1(e.x)},${r1(e.y)} d${r1(d)} ${Math.round(e.hp + e.shield)}hp`;
       if (!front || d < front.d) front = { d, txt };
       if (e.boss) bosses.push(txt);
-      // 金币袋怪 / 金色精英：击杀掉硬币（事件，值得集火 / 放技能）
+      // 金币袋怪 / 金色精英：击杀掉硬币（事件，值得集火）
       if (e.id === 'goldbag' || e.affixes.includes('golden')) gold.push(txt);
     }
     obs.E = [...groups]
@@ -180,7 +180,6 @@ export function compactObservation(w: IWorld, o: CompactOptions = {}): CompactOb
   obs.AR = attackRoutes(w, code);
   if (rs.segs.length) obs.Rs = rs.segs;
   if (rs.spots.length) obs.Rp = rs.spots.join(' ');
-  obs.sk = s.skills.map((k) => `${k.id}:${k.ready ? 'R' : Math.ceil(k.cd)}${k.charges !== undefined ? `c${k.charges}` : ''}`).join(' ');
   const evs = s.events.filter((e) => e.phase !== 'done');
   if (evs.length) {
     obs.ev = evs.map(
@@ -241,8 +240,8 @@ export function terrainSig(w: IWorld): string {
 const uidOf = (line: string): number => Number(/^#(\d+)/.exec(line)?.[1] ?? NaN);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** 增量里总是带上的键（短、每次决策都用得到）：阶段、波次、金币、生命、技能冷却 */
-export const ALWAYS_KEYS = ['ph', 'w', 'g', 'hp', 'sk'] as const;
+/** 增量里总是带上的键（短、每次决策都用得到）：阶段、波次、金币、生命 */
+export const ALWAYS_KEYS = ['ph', 'w', 'g', 'hp'] as const;
 const ALWAYS = new Set<string>(ALWAYS_KEYS);
 
 /** 增量：只含变化的键；塔按 uid：T+ = 新增 / 变化的行，T- = 消失的 uid；_unset = 消失的键 */
@@ -251,7 +250,7 @@ export function diffObs(prev: CompactObs, next: CompactObs): CompactObs {
   for (const [k, v] of Object.entries(next)) {
     if (k === 'T') continue;
     // rc / pe 是"自上次以来"的一次性内容：有就发；ALWAYS 是每次决策都要看的核心值（很短），
-    // 没变也发——否则模型拿不准当前金币 / 技能，会再调一次 observe（实测困难模式 observe 次数翻倍）
+    // 没变也发——否则模型拿不准当前金币，会再调一次 observe（实测困难模式 observe 次数翻倍）
     if (k === 'rc' || k === 'pe' || ALWAYS.has(k) || !same(prev[k], v)) d[k] = v;
   }
   const unset = Object.keys(prev).filter((k) => k !== 'T' && !(k in next));

@@ -6,9 +6,8 @@
  *   new_game → observe → 动作工具… → advance（推进到下一个决策点或 N 秒）→ … → get_replay
  * 多局并存，用 session_id 区分。所有动作仍走 World.command 校验；成绩只属于 AI 榜（agent = mcp）。
  */
-import { SKILL_IDS } from '../config/skills';
 import { createWorld } from '../core';
-import type { DifficultyId, IWorld, MapId, ModeId, RunOptions, SkillId } from '../core/types';
+import type { DifficultyId, IWorld, MapId, ModeId, RunOptions } from '../core/types';
 import { makeMidRun } from '../meta/midrun';
 import { boardForOpts } from '../shared/leaderboard';
 import { adviceLine, turnAdvice } from './advice';
@@ -67,11 +66,6 @@ const META_TOOLS: McpToolSpec[] = [
         difficulty: { type: 'string', enum: ['easy', 'normal', 'hard', 'nightmare', 'abyss'], description: 'default normal' },
         abyss_level: { type: 'integer', description: '1..10 when difficulty=abyss' },
         seed: { type: 'string', description: 'random seed (same seed = same game)' },
-        skills: {
-          type: 'array',
-          items: { type: 'string', enum: SKILL_IDS },
-          description: '3 skills, default eraser_strike,bell,whiteout_zone',
-        },
         auto_wave: { type: 'boolean', description: 'auto-start waves after the first (default: difficulty default)' },
         wave_interval: { type: 'integer', description: 'seconds between decision points during a wave (default 10)' },
         max_waves: { type: 'integer', description: 'endless: stop after this wave' },
@@ -229,8 +223,6 @@ export class McpGameServer {
       map: (a.map as MapId) ?? 'ch1',
       difficulty: (a.difficulty as DifficultyId) ?? 'normal',
       seed: (a.seed as string | undefined) ?? `mcp-${id}-${Date.now().toString(36)}`,
-      skills: ((a.skills as SkillId[] | undefined) ?? ['eraser_strike', 'bell', 'whiteout_zone']).slice(0, 4),
-      pure: true,
     };
     if (a.abyss_level !== undefined) opts.abyssLevel = a.abyss_level as number;
     if (a.auto_wave !== undefined) opts.autoWave = a.auto_wave as boolean;

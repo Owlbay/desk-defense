@@ -45,7 +45,6 @@ const OPTS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'assist-test',
-  skills: ['eraser_strike', 'bell'],
   autoWave: false,
 };
 const ENDLESS: RunOptions = {
@@ -53,7 +52,6 @@ const ENDLESS: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'assist-endless',
-  skills: ['eraser_strike'],
   pure: true,
   autoWave: true,
 };
@@ -261,7 +259,7 @@ describe('公平性标记', () => {
     // 各算各的名次：AI 协助的高分不把真人挤下去
     expect(ai.rank).toBe(1);
     expect(ai.ink).toBeGreaterThan(0);
-    const key = leaderKey('normal', true, true);
+    const key = leaderKey('normal', true);
     const list = p.leaderboard[key];
     expect(list.filter((e) => e.ai)).toHaveLength(1);
     expect(leaderView(list).map((e) => e.score)).toEqual([500]);

@@ -1,4 +1,4 @@
-import type { AffixId, Branch, EnemyId, SkillId, Tier, TowerId } from '../core/types';
+import type { AffixId, Branch, EnemyId, Tier, TowerId } from '../core/types';
 import { G } from './icons';
 
 const files = import.meta.glob('../../art/**/*.svg', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -29,6 +29,4 @@ export function enemyIcon(id: EnemyId): string {
 /** 内联 SVG → data URI（缺少美术素材时的兜底） */
 export const svgUrl = (svg: string): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-const SKILL_FALLBACK: Partial<Record<SkillId, string>> = { seal_tape: G.tape };
-export const skillIcon = (id: SkillId): string => art(`skills/${id}`) || svgUrl(SKILL_FALLBACK[id] ?? G.sparkle);
 export const affixIcon = (id: AffixId): string => art(`affixes/${id}`);

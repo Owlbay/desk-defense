@@ -28,7 +28,6 @@ import { installGuideRoute } from './ui/screens/guide';
 import { leaderboardScreen } from './ui/screens/leaderboard';
 import { menuScreen } from './ui/screens/menu';
 import { settingsScreen } from './ui/screens/settings';
-import { skillsScreen } from './ui/screens/skills';
 import { talentsScreen } from './ui/screens/talents';
 import { backupOnVersionChange, initUpdates, upgradeForStaleChunk } from './ui/update';
 
@@ -92,7 +91,6 @@ async function boot(): Promise<void> {
   app.register('campaign', (a) => campaignScreen(a));
   app.register('endless', (a) => endlessScreen(a));
   app.register('custom', (a) => customScreen(a));
-  app.register('skills', (a, r) => skillsScreen(a, r));
   app.register('talents', (a) => talentsScreen(a));
   app.register('leaderboard', (a) => leaderboardScreen(a));
   app.register('daily', (a) => dailyScreen(a));

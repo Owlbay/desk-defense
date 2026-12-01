@@ -4,20 +4,7 @@ import { t } from '../../../i18n';
 import { h } from '../../dom';
 import { type Entry, rich, section, type TabContext, table, type TabModule } from '../kit';
 
-const QUESTIONS = [
-  'save',
-  'offline',
-  'resume',
-  'place',
-  'air',
-  'idle',
-  'cooldown',
-  'branch',
-  'autowave',
-  'friend',
-  'perf',
-  'lang',
-] as const;
+const QUESTIONS = ['save', 'offline', 'resume', 'place', 'air', 'idle', 'branch', 'autowave', 'friend', 'perf', 'lang'] as const;
 /** 数字键 → 塔（与对局内塔栏顺序一致） */
 const BUILD_KEYS: [string, TowerId][] = [
   ['1', 'wall'],
@@ -74,8 +61,6 @@ export const faqTab: TabModule = {
           [s('col.key'), s('col.action')],
           [
             ...BUILD_KEYS.map(([k, id]) => [keys(k), t('guide.faq.shortcuts.build', { name: TOWER_META[id].name })]),
-            [keys('Q', 'W', 'E', 'R'), s('skills')],
-            [keys('T'), s('axis')],
             [keys(s('key.space')), s('space')],
             [keys('F'), s('speed')],
             [keys('P'), s('pause')],

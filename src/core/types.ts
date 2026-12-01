@@ -58,18 +58,6 @@ export type EnemyId =
 
 export type AffixId = 'hard' | 'swift' | 'regen' | 'shield' | 'split' | 'stealth' | 'reflect' | 'unstoppable' | 'rally' | 'golden'; // 金色精英：只由随机事件赋予，不参与随机抽取
 
-export type SkillId =
-  | 'eraser_strike'
-  | 'bell'
-  | 'whiteout_zone'
-  | 'caffeine'
-  | 'ruler_sweep'
-  | 'scholarship'
-  | 'relocate'
-  | 'inspiration'
-  | 'magnifier'
-  | 'seal_tape'; // 封箱胶带：封掉一个空降出生点（文档 09 §2.2）
-
 /** 随机事件（文档 09 §3.2） */
 export type RandomEventId =
   // 负面
@@ -127,7 +115,7 @@ export const RANDOM_EVENT_IDS: RandomEventId[] = [
 
 export type SpawnMode = 'fixed' | 'roundRobin' | 'random' | 'split' | 'focus';
 
-export type TalentId = 'wallet' | 'bandaid' | 'alarm' | 'study' | 'secondhand' | 'bigbag' | 'luckydraw' | 'collector';
+export type TalentId = 'wallet' | 'bandaid' | 'study' | 'secondhand' | 'luckydraw' | 'collector';
 
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare' | 'abyss';
 export type ModeId = 'campaign' | 'endless' | 'custom';
@@ -157,7 +145,6 @@ export interface DifficultyParams {
   eliteCap: number;
   maxAffix: number;
   bossHpMul: number;
-  skillCdMul: number;
   interestCap: number;
   scoreMul: number;
   // ── 文档 09：动态战场 ──
@@ -184,12 +171,9 @@ export interface RunOptions {
   custom?: Partial<DifficultyParams>;
   /** 随机种子；缺省时由 core 生成 */
   seed?: string;
-  /** 带入的主动技能（3 或 4 个） */
-  skills: SkillId[];
-  /** 技能等级 1..3，缺省为 1 */
-  skillLevels?: Partial<Record<SkillId, number>>;
   /** 永久天赋等级；pure = true 时 core 忽略 */
   talents?: Partial<Record<TalentId, number>>;
+  /** 不带天赋（只用于每日挑战，保证人人起点相同） */
   pure?: boolean;
   /** 自动开波（文档 09 §4）；缺省 = 难度默认（简单为手动，其余为自动） */
   autoWave?: boolean;
@@ -410,19 +394,6 @@ export interface ZoneState {
   createdAt: number;
 }
 
-export interface SkillState {
-  id: SkillId;
-  level: number;
-  cd: number; // 剩余冷却秒（0 = 就绪）
-  cdMax: number;
-  charges?: number; // 充能制技能（搬家）
-  maxCharges?: number;
-  /** 需要的目标类型 */
-  target: 'none' | 'circle' | 'rect2' | 'line' | 'tower' | 'tower+cell' | 'spawner';
-  radius?: number; // circle 半径（格）
-  ready: boolean;
-}
-
 export interface PerkCard {
   id: string;
   name: string;
@@ -496,7 +467,6 @@ export interface RunStats {
   goldEarned: number;
   goldSpent: number;
   towersBuilt: number;
-  skillsCast: number;
   /** 得分公式用的"最后完整清掉的波数"（排行榜重算得分用） */
   cleared: number;
   /** 累计的老师表扬等额外得分（排行榜重算得分用） */
@@ -523,7 +493,6 @@ export interface WorldState {
   enemies: EnemyState[];
   projectiles: ProjectileState[];
   zones: ZoneState[];
-  skills: SkillState[];
   perks: string[]; // 已获得的增益 id
   perkChoices: PerkCard[] | null; // phase === 'perk' 时有值
   perkRerollCost: number; // 刷新价格（0 = 免费）
@@ -562,7 +531,6 @@ export type Command =
   | { type: 'sell'; uid: number } // 若可撤销则全额退款
   | { type: 'setTarget'; uid: number; mode: TargetMode }
   | { type: 'startWave' } // build 阶段开波；wave 阶段 = 提前开下一波
-  | { type: 'cast'; skill: SkillId; x?: number; y?: number; uid?: number; cx?: number; cy?: number; axis?: 'row' | 'col'; spawner?: string }
   /** 传奇在望：uid 为目标塔，branch 为直接进入的传奇分支 */
   | { type: 'choosePerk'; id: string; uid?: number; branch?: Branch }
   | { type: 'rerollPerks' }
@@ -621,13 +589,12 @@ export type GameEvent =
   | { type: 'spawn'; enemyUid: number; enemy: EnemyId; boss: boolean }
   | { type: 'bossSkill'; enemyUid: number; skill: 'spill' | 'shred' | 'inkShield' | 'inkCloud' | 'ring'; x: number; y: number; r: number }
   | { type: 'towerDisabled'; uid: number; until: number }
-  | { type: 'skill'; skill: SkillId; x?: number; y?: number; r?: number; cx?: number; cy?: number; axis?: 'row' | 'col'; uid?: number }
   | {
       type: 'gold';
       amount: number;
       x?: number;
       y?: number;
-      reason: 'kill' | 'wave' | 'interest' | 'early' | 'piggy' | 'skill' | 'perk' | 'refund' | 'stolen' | 'color' | 'pickup';
+      reason: 'kill' | 'wave' | 'interest' | 'early' | 'piggy' | 'perk' | 'refund' | 'stolen' | 'color' | 'pickup';
     }
   | { type: 'waveStart'; wave: number; tags: WavePreview['tags'] }
   | { type: 'waveEnd'; wave: number; bonus: number; interest: number; piggy: number }

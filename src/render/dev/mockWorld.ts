@@ -22,7 +22,6 @@ import {
   type ProjectileState,
   type RandomEventId,
   type RandomEventState,
-  type SkillState,
   type SpawnerState,
   type TowerId,
   type TowerInfo,
@@ -151,21 +150,8 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
   for (const sp of spawners) for (const c of sp.cells) cells[c.y * cols + c.x] = CellKind.Spawn;
   for (const e of exits) cells[e.y * cols + e.x] = CellKind.Exit;
 
-  const skills: SkillState[] = [
-    { id: 'eraser_strike', level: 1, cd: 0, cdMax: 5, target: 'circle', radius: 1.5, ready: true },
-    { id: 'whiteout_zone', level: 1, cd: 0, cdMax: 5, target: 'rect2', ready: true },
-    { id: 'ruler_sweep', level: 1, cd: 0, cdMax: 5, target: 'line', ready: true },
-    { id: 'relocate', level: 1, cd: 0, cdMax: 0, charges: 2, maxCharges: 2, target: 'tower+cell', ready: true },
-    { id: 'bell', level: 1, cd: 0, cdMax: 5, target: 'none', ready: true },
-    { id: 'caffeine', level: 1, cd: 0, cdMax: 5, target: 'none', ready: true },
-    { id: 'inspiration', level: 1, cd: 0, cdMax: 5, target: 'tower', ready: true },
-    { id: 'magnifier', level: 1, cd: 0, cdMax: 5, target: 'circle', radius: 2, ready: true },
-    { id: 'scholarship', level: 1, cd: 0, cdMax: 5, target: 'none', ready: true },
-    { id: 'seal_tape', level: 1, cd: 0, cdMax: 5, target: 'spawner', ready: true },
-  ];
-
   const state: WorldState = {
-    opts: { mode: 'endless', map: 'ch1', difficulty: 'normal', skills: skills.map((s) => s.id) },
+    opts: { mode: 'endless', map: 'ch1', difficulty: 'normal' },
     params: {} as WorldState['params'],
     seed: 'dev',
     tick: 0,
@@ -182,7 +168,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     enemies: [],
     projectiles: [],
     zones: [],
-    skills,
     perks: [],
     perkChoices: null,
     perkRerollCost: 0,
@@ -196,7 +181,7 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     crateChoice: null,
     autoWave: { enabled: false, started: false, nextAt: null, deadline: null, blocked: false },
     bossUids: [],
-    stats: { kills: 0, leaks: 0, goldEarned: 0, goldSpent: 0, towersBuilt: 0, skillsCast: 0, cleared: 0, bonus: 0 },
+    stats: { kills: 0, leaks: 0, goldEarned: 0, goldSpent: 0, towersBuilt: 0, cleared: 0, bonus: 0 },
   };
 
   let events: GameEvent[] = [];
@@ -1166,10 +1151,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
       }
     }
     state.zones = state.zones.filter((z) => z.until > now);
-    for (const s of skills) {
-      s.cd = Math.max(0, s.cd - DT);
-      s.ready = s.cd <= 0;
-    }
     if (state.phase === 'wave' && spawnQueue.length === 0 && state.enemies.length === 0) {
       state.phase = 'build';
       events.push({ type: 'waveEnd', wave: state.wave, bonus: 10, interest: 0, piggy: 0 });
@@ -1286,86 +1267,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
       }
       case 'towerAbility':
         return towerAbility(cmd);
-      case 'cast': {
-        const s = skills.find((q) => q.id === cmd.skill);
-        if (!s) return { ok: false, reason: '没有这个技能' };
-        if (s.cd > 0) return { ok: false, reason: '技能冷却中' };
-        s.cd = s.cdMax;
-        const ev: GameEvent = {
-          type: 'skill',
-          skill: cmd.skill,
-          x: cmd.x,
-          y: cmd.y,
-          cx: cmd.cx,
-          cy: cmd.cy,
-          axis: cmd.axis,
-          uid: cmd.uid,
-          r: s.radius,
-        };
-        if (cmd.skill === 'eraser_strike')
-          for (const e of state.enemies) if (Math.hypot(e.x - (cmd.x ?? 0), e.y - (cmd.y ?? 0)) < 1.5) damage(e, 60);
-        if (cmd.skill === 'bell') for (const e of state.enemies) if (!e.flying) e.stunUntil = now + 2.5;
-        if (cmd.skill === 'caffeine') state.caffeineUntil = now + 8;
-        if (cmd.skill === 'whiteout_zone')
-          state.zones.push({
-            uid: uid++,
-            kind: 'whiteout',
-            shape: 'rect',
-            x: cmd.cx ?? 0,
-            y: cmd.cy ?? 0,
-            w: 2,
-            h: 2,
-            until: now + 8,
-            createdAt: now,
-          });
-        if (cmd.skill === 'magnifier')
-          state.zones.push({
-            uid: uid++,
-            kind: 'magnifier',
-            shape: 'circle',
-            x: cmd.x ?? 0,
-            y: cmd.y ?? 0,
-            r: 2,
-            until: now + 6,
-            createdAt: now,
-          });
-        if (cmd.skill === 'ruler_sweep')
-          for (const e of state.enemies) if (cmd.axis === 'row' ? Math.floor(e.y) === cmd.cy : Math.floor(e.x) === cmd.cx) damage(e, 40);
-        if (cmd.skill === 'seal_tape') {
-          if (!cmd.spawner || !closeSpawner(cmd.spawner, 'close')) {
-            s.cd = 0;
-            return { ok: false, reason: '请选择一个空降纸箱' };
-          }
-        }
-        if (cmd.skill === 'scholarship') {
-          state.gold += 50;
-          events.push({ type: 'gold', amount: 50, x: 6, y: 7, reason: 'skill' });
-        }
-        if (cmd.skill === 'inspiration') {
-          const t = state.towers.get(cmd.uid ?? -1);
-          if (!t) return { ok: false, reason: '请选择一座塔' };
-          if (t.level < 9) levelUp(t, true);
-        }
-        if (cmd.skill === 'relocate') {
-          const t = state.towers.get(cmd.uid ?? -1);
-          if (!t || cmd.cx === undefined || cmd.cy === undefined) return { ok: false, reason: '请选择塔与目标格' };
-          const ok = canPlace(t.id, cmd.cx, cmd.cy);
-          if (!ok.ok) return ok;
-          const k0 = t.cy * cols + t.cx,
-            k1 = cmd.cy * cols + cmd.cx;
-          cells[k0] = CellKind.Empty;
-          towerAt[k0] = 0;
-          cells[k1] = CellKind.Tower;
-          towerAt[k1] = t.uid;
-          t.cx = cmd.cx;
-          t.cy = cmd.cy;
-          state.grid.version++;
-          flow();
-          updateCombos();
-        }
-        events.push(ev);
-        return { ok: true };
-      }
       default:
         return { ok: true };
     }

@@ -9,7 +9,6 @@ const opts = (gold: number): RunOptions => ({
   map: 'ch1',
   difficulty: 'normal',
   seed: 'spec-ui',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   fixedLayout: true,
   custom: { startGold: gold },
 });

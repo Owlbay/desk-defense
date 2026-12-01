@@ -11,7 +11,6 @@ const opts: RunOptions = {
   map: 'ch1',
   difficulty: 'normal',
   seed: 'resume-1',
-  skills: ['eraser_strike', 'bell', 'whiteout_zone'],
   pure: true,
 };
 const cfg = { config: { provider: 'scripted' as const, model: 'scripted-intents' } };

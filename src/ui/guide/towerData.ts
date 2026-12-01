@@ -23,7 +23,6 @@ function scratch(seed: string): IWorld {
     map: 'ch1',
     difficulty: 'normal',
     seed,
-    skills: [],
     pure: true,
     fixedLayout: true,
     autoWave: false,

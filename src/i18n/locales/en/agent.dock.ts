@@ -50,8 +50,6 @@ export default {
   'agent.dock.demoAck.cannot': 'cannot',
   'agent.dock.demoAck.unknown':
     'the offline demo only understands anti-air / focus the boss / save gold / longer maze / area damage / remove walls / leave left or right alone / start wave / upgrade',
-  'agent.dock.demoAck.noBoss': 'there is no boss on the board right now',
-  'agent.dock.demoAck.noAoe': 'no area skill is ready',
   'agent.dock.demoAck.hold': 'no new towers this turn',
   'agent.dock.instrTag': 'Player instruction',
   'agent.dock.instrBadge': '{n} instr.',

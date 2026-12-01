@@ -85,7 +85,7 @@ export interface AiSetupSaved {
   source: AiSource;
   /** 当前用的渠道 id（AI_CHANNELS_KEY 里的）；没有 = 旧式「按来源」 */
   channel?: string;
-  run: { mode: 'endless' | 'campaign'; map: MapId; difficulty: DifficultyId; abyss: number; pure: boolean; autoWave: boolean };
+  run: { mode: 'endless' | 'campaign'; map: MapId; difficulty: DifficultyId; abyss: number; autoWave: boolean };
   /** 每个来源各自记住的模型 / 地址 */
   per: Partial<Record<AiSource, PerSource>>;
   toolMode: 'native' | 'json';
@@ -121,7 +121,7 @@ export function defaultSetup(): AiSetupSaved {
     tab: 'direct',
     role: 'player',
     source: 'demo',
-    run: { mode: 'endless', map: 'ch1', difficulty: 'normal', abyss: 1, pure: true, autoWave: true },
+    run: { mode: 'endless', map: 'ch1', difficulty: 'normal', abyss: 1, autoWave: true },
     per: {},
     toolMode: 'native',
     contextMode: 'auto',
