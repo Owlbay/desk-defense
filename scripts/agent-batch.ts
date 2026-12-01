@@ -258,9 +258,14 @@ const savedOf = (rep: AgentRunReport, j: Job): SavedRun => ({
   agent: agentMeta(rep, j),
 });
 
+/** 兜底机器人决策占比超过这个就不上传（模型调用大面积失败时，成绩代表的是机器人而不是模型） */
+export const MAX_UPLOAD_BOT_SHARE = 0.2;
+
 async function upload(run: SavedRun, c: BatchConfig): Promise<UploadResult> {
   const opts = run.opts;
   if (opts.mode !== 'endless') return { ok: false, text: 'skip (只上传无尽模式)' };
+  if (run.agent.botShare > MAX_UPLOAD_BOT_SHARE)
+    return { ok: false, text: `不上传：兜底机器人做了 ${Math.round(run.agent.botShare * 100)}% 的决策（模型调用失败太多）` };
   const seed = opts.seed ?? '';
   const log = run.log as Parameters<typeof verifyRun>[0]['log'];
   // 先用回放算出声明结果，再走一遍服务端同款校验：不通过就不传
@@ -388,6 +393,9 @@ async function main(): Promise<void> {
     writeFileSync(join(out, `decisions-${tag}.jsonl`), rep.decisions.map((d) => JSON.stringify(d)).join('\n'));
     const saved = savedOf(rep, j);
     writeFileSync(join(out, `replay-${tag}.json`), JSON.stringify({ replay: rep.replay, result: rep.result, batch: saved }));
+    // 模型调用出错（额度用尽 / Key 无效 / 限流）：把第一条错误原文打出来（Key 由服务商自己打码，这里再抹掉 sk- 开头的串）
+    const err = rep.decisions.map((d) => (d as { error?: string }).error).find((e) => !!e);
+    if (err) console.log(`  ! ${j.label} ${j.opts.seed}: ${err.replace(/sk-[\w*]{6,}/g, 'sk-***').slice(0, 160)}`);
     const row = rowOf(j.label, 'agent', rep);
     rows.push(row);
     console.log(
