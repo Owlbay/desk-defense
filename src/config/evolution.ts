@@ -100,7 +100,7 @@ export const ABILITY_FX: Record<string, Record<string, number>> = {
   pen_b: { pct: 1.1 },
   /** 精算：光环内必定暴击，暴击伤害再 +critDmg */
   calculator_a: { critDmg: 1.5 },
-  /** 速算：升 levels 级；Lv10 改为获得 evo 星进化经验 */
+  /** 速算：升 levels 级；Lv10 改为获得下一次专精所需经验的 evo（比例） */
   calculator_b: { levels: 1, evo: 0.5 },
   /** 砸罐：mul 倍每波产出，之后 mute 波不产出 */
   piggy_a: { mul: 3, mute: 2 },
@@ -266,7 +266,7 @@ export const EVOLUTION: Partial<Record<TowerId, { A: EvoBranch; B: EvoBranch }>>
     B: {
       s1: st('calculator', 'B', 's1', () => ({ v: pct(P.calculator.B.s1) })),
       s2: st('calculator', 'B', 's2', () => ({ v: pct(P.calculator.B.discount) })),
-      ability: ab('calculator_b', 120, 'tower', 0, {}, () => ({ levels: F.calculator_b.levels, evo: F.calculator_b.evo })),
+      ability: ab('calculator_b', 120, 'tower', 0, {}, () => ({ levels: F.calculator_b.levels, evo: pct(F.calculator_b.evo) })),
     },
   },
   piggy: {

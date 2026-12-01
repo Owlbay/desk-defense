@@ -529,7 +529,7 @@ export default {
   'data.ability.calculator_b.name': 'Quick Math',
   'data.ability.calculator_b.form': 'Abacus Master',
   'data.ability.calculator_b.desc':
-    'Pick a tower in the aura to instantly gain {levels} levels (up to Lv9; at Lv10 it gains {evo} stars of evolution XP instead)',
+    'Pick a tower in the aura to instantly gain {levels} levels (up to Lv9; at Lv10 it gains {evo} of the XP toward its next specialization discount instead)',
   'data.ability.piggy_a.name': 'Smash the Piggy',
   'data.ability.piggy_a.form': 'Treasure Bowl',
   'data.ability.piggy_a.desc': 'Instantly gain {mul}× per-wave output, then no output for {mute} waves (charges; 1 every 5 waves)',

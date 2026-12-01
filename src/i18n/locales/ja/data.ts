@@ -524,7 +524,7 @@ export default {
   'data.ability.calculator_b.name': '暗算',
   'data.ability.calculator_b.form': 'そろばん名人',
   'data.ability.calculator_b.desc':
-    'オーラ内のタワーを 1 基選び、すぐに {levels} レベルアップ（Lv9 まで。Lv10 なら {evo} 星分の進化経験値を獲得）',
+    'オーラ内のタワーを 1 基選び、すぐに {levels} レベルアップ（Lv9 まで。Lv10 なら次の専門化の割引に必要な経験値の {evo} を獲得）',
   'data.ability.piggy_a.name': '貯金箱割り',
   'data.ability.piggy_a.form': '打ち出の小づち',
   'data.ability.piggy_a.desc':

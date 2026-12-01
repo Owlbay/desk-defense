@@ -518,7 +518,7 @@ export default {
   'data.ability.calculator_a.descCrit': '，暴擊傷害再 +{v}',
   'data.ability.calculator_b.name': '速算',
   'data.ability.calculator_b.form': '珠算大師',
-  'data.ability.calculator_b.desc': '光環裡選一座塔，立即升 {levels} 級（不超過 Lv9；Lv10 改為獲得 {evo} 星進化經驗）',
+  'data.ability.calculator_b.desc': '光環裡選一座塔，立即升 {levels} 級（不超過 Lv9；Lv10 改為獲得下一次專精折扣所需經驗的 {evo}）',
   'data.ability.piggy_a.name': '砸撲滿',
   'data.ability.piggy_a.form': '聚寶盆',
   'data.ability.piggy_a.desc': '立即獲得 {mul} 倍的每波產出，之後 {mute} 波不產出（充能制，每 5 波 1 次）',

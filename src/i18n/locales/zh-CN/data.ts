@@ -518,7 +518,7 @@ export default {
   'data.ability.calculator_a.descCrit': '，暴击伤害再 +{v}',
   'data.ability.calculator_b.name': '速算',
   'data.ability.calculator_b.form': '珠算大师',
-  'data.ability.calculator_b.desc': '光环里选一座塔，立即升 {levels} 级（不超过 Lv9；Lv10 改为获得 {evo} 星进化经验）',
+  'data.ability.calculator_b.desc': '光环里选一座塔，立即升 {levels} 级（不超过 Lv9；Lv10 改为获得下一次专精折扣所需经验的 {evo}）',
   'data.ability.piggy_a.name': '砸罐',
   'data.ability.piggy_a.form': '聚宝盆',
   'data.ability.piggy_a.desc': '立即获得 {mul} 倍的每波产出，之后 {mute} 波不产出（充能制，每 5 波 1 次）',
