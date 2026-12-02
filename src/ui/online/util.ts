@@ -50,11 +50,12 @@ export function nicknameError(raw: string): string | null {
   return r.ok ? null : r.message;
 }
 
-/** 按当前语言格式化的「月-日 时:分」，例如 11/20 14:05 */
-export function fmtTime(ms: number): string {
+/** 按当前语言格式化的「月-日 时:分」，例如 11/20 14:05；不是今年的再带上年份（2025/11/20 14:05） */
+export function fmtTime(ms: number, now = Date.now()): string {
   const d = new Date(ms);
   if (!Number.isFinite(d.getTime())) return '';
   return new Intl.DateTimeFormat(getLocale(), {
+    ...(d.getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}),
     month: 'numeric',
     day: 'numeric',
     hour: '2-digit',

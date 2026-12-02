@@ -119,6 +119,16 @@
   overflow-wrap: break-word;
 }
 
+/* 提交时间：昵称下面单独一行小字 */
+.olb-row .lb-when {
+  flex-basis: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
 .olb-row .score {
   font-weight: 900;
   text-align: right;

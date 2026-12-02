@@ -65,6 +65,13 @@ function starsEl(r: LeaderRow): HTMLElement {
   );
 }
 
+/** 昵称下面一行小字：这条成绩的提交时间 */
+export function whenEl(ms: number): HTMLElement | null {
+  const text = fmtTime(ms);
+  if (!text) return null;
+  return h('time.lb-when', { attrs: { datetime: new Date(ms).toISOString() } }, text);
+}
+
 const diffTag = (r: LeaderRow): HTMLElement => h(`span.lb-diff.d-${r.difficulty}`, null, diffLabel(r.difficulty, r.abyssLevel ?? 1));
 
 function detailEl(r: LeaderRow, kind: 'endless' | 'daily' | 'campaign'): HTMLElement {
@@ -95,6 +102,7 @@ function rowEl(app: App, r: LeaderRow, i: number, me: boolean, kind: 'endless' |
       aiBadge(r),
       botHeavyBadge(r),
       statusBadge(r),
+      whenEl(r.createdAt),
     ),
     detailEl(r, kind),
     h('span.score', null, fmtNumber(Math.round(r.score))),

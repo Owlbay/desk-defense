@@ -18,7 +18,7 @@ import { AFFIX_META, ENEMY_META, MAP_META } from '../coreMeta';
 import { clear, fmtNum, h } from '../dom';
 import { G } from '../icons';
 import { duelSideText, duelVsText } from './model-tag';
-import { stateBox } from './table';
+import { stateBox, whenEl } from './table';
 import { fmtTime } from './util';
 
 /** 一方的标记文本：模型 · 档位（内置机器人显示「离线演示」） */
@@ -63,6 +63,7 @@ function duelRowEl(app: App, r: DuelRow, i: number, me: boolean): HTMLElement {
         sideTag('attack', duelSideText(r.attacker), r.attacker.botHeavy),
         sideTag('defend', duelSideText(r.defender), r.defender.botHeavy),
       ),
+      whenEl(r.createdAt),
     ),
     h(
       'span.detail.lb-duel-detail',
