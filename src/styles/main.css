@@ -1713,6 +1713,12 @@ textarea.input.code {
   background: var(--surface);
 }
 
+/* 网格子项默认 min-width:auto，内容一宽就把整列撑出面板；压回 0，由里面自己换行 */
+.game[data-layout='landscape'] .g-wave > *,
+.game[data-layout='landscape'] .g-wave .preview {
+  min-width: 0;
+}
+
 .game[data-layout='landscape'] .wave-actions {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -3950,10 +3956,13 @@ textarea.input.code {
 
 /* —— 波次预告：按出生点分组 —— */
 .pv-spawner {
-  flex: none;
+  flex: 0 1 auto;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
   padding: 2px 4px 2px 2px;
   border-radius: 12px;
   border: 1.5px dashed var(--border-soft);
@@ -3987,6 +3996,14 @@ textarea.input.code {
 .pv-spawner.k-split .pv-sp-name {
   background: var(--red);
   color: var(--on-color);
+}
+
+/* 竖屏 / 紧凑横屏的预告是一条横向滚动条：出生点分组保持一行，不换行 */
+.game[data-layout='portrait'] .pv-spawner,
+.game[data-layout='landscape'][data-compact] .pv-spawner {
+  flex: none;
+  flex-wrap: nowrap;
+  max-width: none;
 }
 
 /* —— 即将发生（事件时间轴） —— */
