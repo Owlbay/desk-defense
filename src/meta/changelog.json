@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.3.12",
+    "date": "2026-12-01",
+    "notes": {
+      "zh-CN": [
+        "全服排行榜和 AI 对战榜的每条成绩都会在昵称下面显示提交时间（不是今年的成绩带上年份）",
+        "修正计算器 B 神话能力「速算」的说明：对 Lv10 的塔改为获得下一次专精折扣所需经验的 50%，不再提旧的进化星"
+      ],
+      "zh-TW": [
+        "全服排行榜和 AI 對戰榜的每筆成績都會在暱稱下面顯示提交時間（不是今年的成績會帶上年份）",
+        "修正計算機 B 神話能力「速算」的說明：對 Lv10 的塔改為獲得下一次專精折扣所需經驗的 50%，不再提舊的進化星"
+      ],
+      "en": [
+        "Every entry on the global leaderboard and the AI duel board now shows when it was submitted, under the nickname (with the year for scores from earlier years)",
+        "Fixed the description of Calculator B's mythic ability \"Quick Math\": on a Lv10 tower it gives 50% of the XP toward the next specialization discount, instead of mentioning the old evolution stars"
+      ],
+      "ja": [
+        "全サーバーランキングと AI 対戦ランキングの各記録に、ニックネームの下に登録日時を表示（今年以外の記録は年も表示）",
+        "電卓 B の神話能力「暗算」の説明を修正：Lv10 のタワーには次の専門化の割引に必要な経験値の 50% を与える、という現在の効果に合わせ、旧進化スターの記述を削除"
+      ]
+    }
+  },
+  {
     "version": "0.3.11",
     "date": "2026-12-01",
     "notes": {
