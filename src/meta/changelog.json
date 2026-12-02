@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.3.13",
+    "date": "2026-12-02",
+    "notes": {
+      "zh-CN": ["修复：后期波次敌人组很多时，「下一波」预告会撑出右侧面板、遮住路线长度和倍速按钮；现在每个入口的敌人组会自动换行"],
+      "zh-TW": ["修正：後期波次敵人組很多時，「下一波」預告會撐出右側面板、遮住路線長度和倍速按鈕；現在每個入口的敵人組會自動換行"],
+      "en": [
+        "Fixed: in late waves with many enemy groups, the \"Next wave\" preview pushed past the side panel and hid the route length and speed button; each entrance's groups now wrap onto more lines"
+      ],
+      "ja": [
+        "修正：後半のウェーブで敵グループが多いと「次のウェーブ」予告が右パネルからはみ出し、ルート長と速度ボタンが隠れていた問題。入口ごとの敵グループが折り返して表示されるように"
+      ]
+    }
+  },
+  {
     "version": "0.3.12",
     "date": "2026-12-01",
     "notes": {
