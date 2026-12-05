@@ -119,6 +119,25 @@ describe('monster events: effects', () => {
     }
   });
 
+  it("ink bottle shield stacks only up to the target's own max HP", () => {
+    const w = inWave();
+    const o = alive(w)[0];
+    const sp = (w as unknown as { spawnChild(id: string, p: EnemyState, o: object): EnemyState }).spawnChild.bind(w);
+    const boss = sp('boss_inkbottle', o, {}) as EnemyState & { abilityT: number };
+    const pulse = () => {
+      boss.x = o.x;
+      boss.y = o.y;
+      boss.abilityT = 10;
+      w.step();
+    };
+    pulse();
+    // 第一层：墨水瓶最大生命的 15%，但不超过目标自身最大生命
+    expect(o.shield).toBeCloseTo(Math.min(boss.maxHp * 0.15, o.maxHp), 3);
+    for (let i = 0; i < 12; i++) pulse();
+    expect(o.shield).toBeCloseTo(o.maxHp, 3);
+    expect(boss.shield).toBe(0);
+  });
+
   it('medic_squad spawns correction-fluid healers from one spawner', () => {
     const w = inWave();
     let n = 0;

@@ -82,6 +82,8 @@ const N8X = [1, -1, 0, 0, 1, 1, -1, -1];
 const N8Y = [0, 0, 1, -1, 1, -1, 1, -1];
 /** 同时进行的波次上限 */
 const MAX_CONCURRENT_WAVES = 3;
+/** 墨水瓶 Boss 给队友叠的护盾上限（目标自身最大生命的倍数） */
+const INK_SHIELD_CAP = 1;
 
 /** 事件导演的内部数据（每个事件实例） */
 interface EventFx {
@@ -2290,7 +2292,9 @@ export class World implements IWorld {
             for (let j = 0; j < n; j++) {
               const o = this.qB[j];
               if (o === e) continue;
-              o.shield += amt;
+              // 墨水护盾最多叠到目标自身最大生命（不压低它原有的护盾）：不封顶时几轮下来小怪护盾比自身血量还厚
+              const cap = Math.max(o.shield, o.maxHp * INK_SHIELD_CAP);
+              o.shield = Math.min(o.shield + amt, cap);
               o.maxShield = Math.max(o.maxShield, o.shield);
             }
           }
