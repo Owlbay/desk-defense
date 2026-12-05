@@ -30,6 +30,7 @@ import {
 } from '../../src/agent';
 import { compactObservation } from '../../src/agent';
 import { McpGameServer } from '../../src/agent/mcp';
+import { ENEMIES } from '../../src/config/enemies';
 import { type Command, createWorld, type IWorld, type MapId, type RunOptions, stateHash } from '../../src/core';
 import { replaySync } from '../../src/meta/midrun';
 
@@ -425,6 +426,53 @@ describe('battle report, threat estimate, idle nudge', () => {
     expect(br).toMatch(/dmg #\d+pencil:\d+/);
     expect(br).toMatch(/0dmg #\d+/);
     expect(log.take()).toBeUndefined();
+  });
+
+  it('threat: enemies still on the field count (bosses separately); shredder crumbs and splits add hp; spread spawns are split per entrance', () => {
+    // 场上的敌人：开波后小怪已在路上，下一波还没来时也要算它们
+    const w = createWorld(opts('th-field'));
+    w.state.gold = 1000;
+    const p = new Planner(w, (c) => w.command(c));
+    p.maze('serpentine', 200);
+    p.buildNear('pencil', 'route', 3);
+    w.command({ type: 'startWave' });
+    for (let i = 0; i < 240 && !w.state.enemies.length; i++) w.step();
+    expect(w.state.enemies.length).toBeGreaterThan(0);
+    const th = threatEstimate(w);
+    expect(th.some((t) => /on field cr×\d+/.test(t.enemies))).toBe(true);
+
+    // 碎纸机一路吐纸屑、纸团死后分裂：同样的塔，余量比不算这些时低
+    const base = createWorld(opts('th-boss'));
+    base.state.gold = 1000;
+    new Planner(base, (c) => base.command(c)).buildNear('pencil', 'route', 6);
+    const as = (groups: { enemy: 'boss_coffee' | 'boss_shredder' | 'crumb' | 'paperball'; count: number }[]) => {
+      base.state.nextWave = {
+        ...base.state.nextWave,
+        groups: groups.map((g) => ({ ...g, elite: 0, affixes: [], spawner: 'north' })),
+      };
+      return threatEstimate(base).find((t) => t.id === 'north')!;
+    };
+    // Boss 单独扛：同样多的小怪火力富余，也不能把 Boss 的缺口盖掉
+    const crumbs = as([{ enemy: 'crumb', count: 30 }]);
+    const withBoss = as([
+      { enemy: 'crumb', count: 30 },
+      { enemy: 'boss_coffee', count: 1 },
+    ]);
+    expect(withBoss.ratio).toBeLessThan(crumbs.ratio);
+    // 每只血量按配置的基础血量归一（同一波的成长系数相同）：碎纸机多了一路纸屑，纸团多了分裂出的小纸屑
+    const per = (t: { hp: number }, id: 'boss_coffee' | 'boss_shredder' | 'crumb' | 'paperball', n: number) => t.hp / (n * ENEMIES[id].hp);
+    const coffee = as([{ enemy: 'boss_coffee', count: 1 }]);
+    const shredder = as([{ enemy: 'boss_shredder', count: 1 }]);
+    expect(per(shredder, 'boss_shredder', 1)).toBeGreaterThan(per(coffee, 'boss_coffee', 1) * 1.1);
+    const ball = as([{ enemy: 'paperball', count: 4 }]);
+    expect(per(ball, 'paperball', 4)).toBeGreaterThan(per(crumbs, 'crumb', 30) * 1.8);
+
+    // 分散出怪（'*'）按入口拆开估算，不再出现 '*' 线
+    const two = createWorld(opts('th-split', 'ch3'));
+    const ids = two.state.spawners.filter((s) => s.active).map((s) => s.id);
+    two.state.nextWave = { ...two.state.nextWave, groups: [{ enemy: 'crumb', count: 8, elite: 0, affixes: [], spawner: '*' }] };
+    const lines = threatEstimate(two).map((t) => t.id);
+    if (ids.length > 1) expect(lines).toEqual(expect.arrayContaining(ids));
   });
 
   it('threat: no towers = 危险; more damage on the route raises the ratio; flyers count only against air lines', () => {

@@ -162,6 +162,17 @@ function trace(cols: number, rows: number, cells: Uint8Array, d: Float32Array, s
   return out;
 }
 
+/** 地面敌人从 (x, y) 沿世界真实流场走到出口的格子序列（含起点格；起点不可走时先走一步） */
+export function pathFrom(w: IWorld, x: number, y: number): P[] {
+  const g = w.state.grid;
+  const cx = Math.max(0, Math.min(g.cols - 1, Math.floor(x)));
+  const cy = Math.max(0, Math.min(g.rows - 1, Math.floor(y)));
+  const i = cy * g.cols + cx;
+  if (isPassableKind(g.cells[i]) && g.dist[i] < Infinity) return trace(g.cols, g.rows, g.cells, g.dist, i);
+  const n = exitStep(g.cols, g.rows, g.cells, g.dist, i);
+  return n < 0 ? [{ x: cx, y: cy }] : [{ x: cx, y: cy }, ...trace(g.cols, g.rows, g.cells, g.dist, n)];
+}
+
 /** 流场（新缓冲区，不碰世界的 dist） */
 export function distFor(w: IWorld, cells: Uint8Array): Float32Array {
   const g = w.state.grid;

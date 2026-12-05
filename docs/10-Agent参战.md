@@ -776,7 +776,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 | 行 | 内容 | 何时 |
 |---|---|---|
 | `BR w5: LEAK 3 ik×2@north pl(air)×1@west \| kills 22 \| dmg #4ruler:820 #1pencil:310 … \| 0dmg #9 (out of reach?) \| idle@build 35g \| rejected 1: …` | 上次汇报以来清掉的波：漏怪（敌人 × 数量 @ 出生点，按开波前的预告归属）、击杀、每座塔造成的伤害（前 4 + 放了 10 秒以上仍 0 伤害的塔）、建造阶段剩余金币、被拒动作 | 每波结束后的下一次模型决策 |
-| `TH w7: north 安全 ×3.1 (cr×10 hp245) \| air:north 危险 ×0.4 (pl×6 hp130) → {do:"anti_air",line:"north"}` | 下一波每条地面路线 / 飞行线：`cap = Σ 塔秒伤 × 护甲折减 × 群伤 1.5 × 有效时间`，有效时间 = `Σ组 min(n × 射程内格数 / 速度, 出怪跨度 + 射程内格数 / 速度)`；`ratio = cap / 来袭总血量`（含护盾、精英、难度成长）；≥2 安全、≥1.2 吃紧、否则危险，并给出建议意图 | 建造阶段，或下一波预告变了 |
+| `TH w7: north 安全 ×3.1 (cr×10 hp245) \| air:north 危险 ×0.4 (pl×6 hp130) → {do:"anti_air",line:"north"}` | 下一波每条地面路线 / 飞行线：`cap = Σ 塔秒伤 × 护甲折减 × 群伤 1.5 × 有效时间`，有效时间 = `Σ组 min(n × 射程内格数 / 速度, 出怪跨度 + 射程内格数 / 速度)`；`ratio = cap / 来袭总血量`（含护盾、精英、难度成长）；另算**场上还活着的敌人**（按剩下的路与剩余血量 + 护盾，括号里记作 `on field Bd×1`）、**半路冒出的敌人**（碎纸机一路吐的纸屑、纸团 / 「分裂」死后分出的小怪，挨打时间按一半）；**每只 Boss 单独**算余量（取最低）；单体塔一发打死小怪时多出的伤害不计、飞蛾闪避笔芯 / 胶水 / 墨水；分散出怪（`*`）平摊到每个入口各算一条。≥2 安全、≥1.2 吃紧、否则危险，并给出建议意图。校准：`npx vite-node scripts/threat-calib.ts DIR`（重放对局，比对每波判定与实际漏怪） | 建造阶段，或下一波预告变了 |
 | `CTR pc→lamp/eraser (armor); pl→AA: pencil/swatter/ruler` | 下一波敌人的克制（与速查表同一规则） | 同 TH |
 | `IDLE 150g unspent (interest only +7/wave): …` | 建造阶段金币 ≥ 60 且没有 `save` 目标时提醒花钱 | 建造阶段 |
 
