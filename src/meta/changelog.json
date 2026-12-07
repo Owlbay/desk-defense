@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.3.14",
+    "date": "2026-12-07",
+    "notes": {
+      "zh-CN": [
+        "平衡：墨水瓶 Boss 的墨水护盾仍可叠加，但每个敌人最多叠到自身最大生命（原有更厚护盾的不受影响）。以前没有上限，第 30 波之后小怪身上的护盾会比自身生命厚好几倍",
+        "AI 参战：威胁估算会计入场上还没打完的敌人、碎纸机吐出的纸屑和纸团分裂，Boss 单独评估，分散出怪按入口拆开，「安全」的判断更可靠"
+      ],
+      "zh-TW": [
+        "平衡：墨水瓶 Boss 的墨水護盾仍可疊加，但每個敵人最多疊到自身最大生命（原本護盾更厚的不受影響）。以前沒有上限，第 30 波之後小怪身上的護盾會比自身生命厚好幾倍",
+        "AI 參戰：威脅估算會計入場上還沒打完的敵人、碎紙機吐出的紙屑和紙團分裂，Boss 單獨評估，分散出怪按入口拆開，「安全」的判斷更可靠"
+      ],
+      "en": [
+        "Balance: the Ink Bottle boss's ink shield still stacks, but only up to each enemy's own max HP (enemies that already have a thicker shield keep it). It used to have no cap, so after wave 30 small enemies could carry shields several times their own HP",
+        "AI duel: the threat estimate now counts enemies still on the field, the Shredder's crumbs and paper-ball splits, rates bosses on their own and splits spread-out spawns by entrance, so a \"safe\" verdict is more trustworthy"
+      ],
+      "ja": [
+        "バランス：インク瓶 Boss のインクシールドは引き続き重ねがけできますが、各敵の最大 HP までが上限に（もともとより厚いシールドを持つ敵はそのまま）。以前は上限がなく、ウェーブ 30 以降は雑魚が自身の HP の数倍のシールドをまとうことがありました",
+        "AI 参戦：脅威の見積もりがフィールドに残っている敵、シュレッダーの紙くず、紙玉の分裂を計算に入れ、Boss は個別に評価し、分散出現は入口ごとに分けるように。「安全」の判定がより信頼できるようになりました"
+      ]
+    }
+  },
+  {
     "version": "0.3.13",
     "date": "2026-12-02",
     "notes": {
