@@ -6,6 +6,8 @@
 > 状态：已全部实现——核心（`src/agent/`）、CLI、MCP 服务、桥接器、网页 AI 模式（全局 AI 侧栏、思路与请求、操作解读、玩家指令）和测试。
 >
 > v0.3.10 起玩家主动技能已移除：观测里不再有技能（`skills` / `sk`），`cast_skill` 工具和 `act` 的 `cast_skill` 动作、`new_game` 的 `skills` 参数、资料表的 `skills` 分区都已删除。下文实验记录里提到技能的地方保留原样，作为当时的记录。
+>
+> v0.3.15 精简规则：对局里不再出现空降出生点和隐藏出生点（暗门），随机事件减到 10 种，增益减到 10 个，攻击目标只剩 `first` / `strong` / `close`。agent 一侧处理空降的代码（`drop_warn` 决策点、地图里的 `d` / `D`、`demolish_spawner`、路线 `R` 里的空降箱 / 暗门）仍然保留，只是不会再被触发；下文平衡与实验记录里提到空降点、已删增益的地方保留原样，作为当时的记录。
 
 ---
 
@@ -147,7 +149,7 @@
 | `build` | 手动开波时每次等待开波；自动开波时每波结束 | 手动模式下若模型没开波，引擎自动 `start_wave`（记在决策记录里） |
 | `wave_interval` | 波次进行中，距上次决策 ≥ N 秒（默认 10，本地小模型 20） | 0 = 关闭 |
 | `event_warn` | 随机事件预警 | 合并到下次决策（≥ minGap） |
-| `drop_warn` | 空降出生点预警 | 同上 |
+| `drop_warn` | 空降出生点预警（v0.3.15 起不会触发） | 同上 |
 | `boss_spawn` | Boss 出场 | 同上 |
 | `perk` | 增益三选一（世界自动暂停） | 必须处理；模型没选则引擎选第一张不需要目标的卡 |
 | `crate` | 补给箱打开待选 | 模型没选则选第一项 |
@@ -185,7 +187,7 @@ MAP
 13 .....XX.....
 ```
 
-**地图图例**：行 = y（0..13，上→下），列 = x（0..9，a=10，b=11）。`.` 空地 · `:` 当前敌人路线 · `#` 障碍 · `S` 入口 · `d` 空降预警（不可建）· `D` 空降出生点 · `X` 出口 · `*` 有敌人的空格；塔：`W` 墙 `P` 铅笔 `T` 订书机 `G` 胶水 `L` 台灯 `C` 圆规 `E` 橡皮 `R` 尺子 `N` 钢笔 `K` 计算器 `$` 存钱罐 `F` 苍蝇拍。
+**地图图例**：行 = y（0..13，上→下），列 = x（0..9，a=10，b=11）。`.` 空地 · `:` 当前敌人路线 · `#` 障碍 · `S` 入口 · `d` 空降预警（不可建）· `D` 空降出生点（这两种 v0.3.15 起不会出现）· `X` 出口 · `*` 有敌人的空格；塔：`W` 墙 `P` 铅笔 `T` 订书机 `G` 胶水 `L` 台灯 `C` 圆规 `E` 橡皮 `R` 尺子 `N` 钢笔 `K` 计算器 `$` 存钱罐 `F` 苍蝇拍。
 
 要点：
 - **塔**：一行一座 `#uid id@x,y L级 [brA] [spec=特性一/特性二/神话] [xp%] [tgt=mode] [DISABLED]`；Lv9+ 的额外带 `up= specCost= ability=`（神话能力自动释放，只报冷却）；Lv1 墙压缩成一行。
@@ -1032,9 +1034,9 @@ NEXT [{"do":"build_near","purpose":"dps","target":"route:west"},{"do":"maze"},{"
 | 预设 | 核心塔 | 迷宫 | 分支 | 增益偏好 |
 |---|---|---|---|---|
 | balanced 均衡（缺省） | — | standard 2.5× | 规划器缺省 | — |
-| pencil 铅笔流 | pencil > eraser > calculator | long 3.5× | pencil A | sharpener、legend |
-| aoe 范围流 | stapler > compass > glue | long 3.5×，uturn | stapler A、compass A | staples、drafting、quickglue、thickcover |
-| lamp 光束流 | lamp > glue > eraser | long 3.5× | lamp A | bulb、thickcover |
+| pencil 铅笔流 | pencil > eraser > calculator | long 3.5× | pencil A | legend |
+| aoe 范围流 | stapler > compass > glue | long 3.5×，uturn | stapler A、compass A | promotion |
+| lamp 光束流 | lamp > glue > eraser | long 3.5× | lamp A | legend |
 | economy 经济复利 | piggy > calculator > pencil | lean 2.0× | calculator A、piggy A | compound、sale、promotion |
 | antiair 重防空 | swatter > pencil > lamp | standard 2.5× | swatter A | — |
 
@@ -1054,7 +1056,7 @@ NEXT [{"do":"build_near","purpose":"dps","target":"route:west"},{"do":"maze"},{"
 
 ### 20.3 模型怎么看到、怎么改
 
-- 每次决策（玩家 / 军师）的附加信息第一行是 DOC 行，例如 `DOC aoe(player,w0,locked) | core stapler>compass>glue | maze long 3.5x uturn | br stapler A compass A | perks staples,…`。未选时是 `DOC none — pick one in end.doctrine {preset,why}: …`，列出各预设的一句话说明（只在选定前出现，不占固定前缀）。
+- 每次决策（玩家 / 军师）的附加信息第一行是 DOC 行，例如 `DOC aoe(player,w0,locked) | core stapler>compass>glue | maze long 3.5x uturn | br stapler A compass A | perks promotion`。未选时是 `DOC none — pick one in end.doctrine {preset,why}: …`，列出各预设的一句话说明（只在选定前出现，不占固定前缀）。
 - 固定前缀只加了两小段：打法里 1 行、术语表里「DOC strategy」。规则 1756 → 1796 token；act 工具 1243 → 1392 token（end.doctrine 的 Schema）。
 - 修改：`act` 的 `end.doctrine {preset?, core?, maze?, focus?, why}`，先改再执行这次的动作。规则：
   - 必须写 why；只写 why（「保持」）不算修改；

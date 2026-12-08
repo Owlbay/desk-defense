@@ -42,8 +42,6 @@
 | 天赋（局外永久） | 天賦 | talent | タレント |
 | 组合 | 組合 | combo | コンボ |
 | 出生点 / 入口 | 出生點 / 入口 | spawn point / entrance | 出現地点 / 入口 |
-| 空降点 / 空降纸箱 | 空降點 / 空降紙箱 | drop spawn / airdrop box | 空中投下地点 / 空中投下の箱 |
-| 暗门 | 暗門 | Secret Door | 隠し扉 |
 | 补给箱 | 補給箱 | Supply Crate | 補給箱 |
 | 迷宫 | 迷宮 | maze | 迷路 |
 | 冷却 | 冷卻 | cooldown | クールダウン |
@@ -124,14 +122,6 @@
 | boss_shredder | 碎纸机 | 碎紙機 | Shredder | シュレッダー |
 | boss_inkbottle | 墨水瓶 | 墨水瓶 | Ink Bottle | インク瓶 |
 | boss_alarm | 闹钟 | 鬧鐘 | Alarm Clock | 目覚まし時計 |
-
-## 随机事件（与旧技能同名的）
-
-主动技能已在 v0.3.10 移除，原来的技能名（大橡皮、下课铃、涂改液……）不再出现在游戏里。同名的随机事件仍然保留：
-
-| id | zh-CN | zh-TW | en | ja |
-|---|---|---|---|---|
-| inspiration（事件） | 灵感闪现 | 靈光一閃 | Inspiration | ひらめき |
 
 ## 其他固定名称
 
