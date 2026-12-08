@@ -20,7 +20,7 @@ import type { DecisionContext, DecisionOutcome, LLMProvider } from './types';
 
 type Call = (name: string, input: Record<string, unknown>) => Promise<ToolResult> | ToolResult;
 
-const PERK_PRIORITY = ['promotion', 'sale', 'notes', 'sharpener', 'safe', 'compound', 'pocketmoney', 'bulb', 'drafting', 'timemgmt'];
+const PERK_PRIORITY = ['promotion', 'sale', 'notes', 'safe', 'compound', 'pocketmoney', 'timemgmt'];
 const ROTATION: TowerId[] = [
   'pencil',
   'pencil',

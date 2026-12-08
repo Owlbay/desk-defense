@@ -236,7 +236,7 @@ const RULES = `You play 书桌防线 / Desk Defense (deterministic maze TD) via 
 - Armor: +1 per 12 waves (pc ar 6, bosses ar 7+ at w40) and each hit loses that much, so pencil-only boards die at the w40 boss. Follow CTR (build_near purpose armor/boss/aoe): by w35 ≥6 lamps (ignore armor), rulers (20/hit, pierce), 2 erasers A.
 - w30-60: elites ⇒ specialize the top-damage Lv10 first; new A towers only if TH air is 吃紧/危险.
 - w60+ or full board (build_near: "covers only"): upgrade_best (also buys specs); never sell firing towers; never save while TH 危险.
-- Perks: legend (+uid of best Lv7+ pencil/lamp, branch A) > promotion > sale > compound > timemgmt > notes > sharpener > scholaraura (≥2 calculators) > safe. Crates: gold before w30, then xp; lives if hp ≤5.
+- Perks: legend (+uid of best Lv7+ pencil/lamp, branch A) > promotion > sale > compound > timemgmt > notes > safe. Crates: gold before w30, then xp; lives if hp ≤5.
 - DOC = core strategy; buys/branches/maze follow it. Optional: set it once via end.doctrine {preset,why} (5-wave cooldown). Presets: balanced | pencil (long maze) | aoe (U-turn splash) | lamp (armor, bosses) | economy (normal only) | antiair; or core:[≤3 towers], maze long|standard|lean, focus uturn.
 - Beyond NEXT: KH LATE ⇒ add damage earlier; routes changed → maze rebuild:true.
 

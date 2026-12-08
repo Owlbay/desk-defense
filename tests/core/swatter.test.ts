@@ -309,18 +309,6 @@ describe('small fixes (doc review)', () => {
     return { w, uid };
   };
 
-  it('节能灯泡 boosts the 激光笔 beam dps by 1/0.8', () => {
-    const dealt = (perks: string[]) => {
-      const { w, uid } = legend('lamp', 'A', perks);
-      const e = spawn(w, 'paperclip', 5.5, 4.5);
-      e.hp = e.maxHp = 1e9;
-      e.armor = 0;
-      run(w, 60);
-      return w.state.towers.get(uid)!.damage;
-    };
-    expect(dealt(['bulb']) / dealt([])).toBeCloseTo(1.25, 2);
-  });
-
   it('compass branch B specializations add range like every other tower', () => {
     const { w, uid } = legend('compass', 'B');
     const r0 = w.getTowerInfo(uid)!.range;

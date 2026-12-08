@@ -296,8 +296,7 @@ export class World implements IWorld {
     const d = TOWERS[tower];
     const out: { range: number; inner?: number; aura?: number } = { range: d.range };
     if (d.inner !== undefined) out.inner = d.inner;
-    if (d.aura !== undefined) out.aura = d.aura + (this.hasPerk('scholaraura') ? 1 : 0);
-    if (tower === 'ruler' || tower === 'compass') out.range += this.hasPerk('drafting') ? 0.5 : 0;
+    if (d.aura !== undefined) out.aura = d.aura;
     return out;
   }
 
@@ -703,7 +702,6 @@ export class World implements IWorld {
 
   towerCost(id: TowerId): number {
     let c = TOWERS[id].cost;
-    if (id === 'wall' && this.hasPerk('thickcover')) c = 3;
     if (this.hasPerk('sale')) c = Math.round(c * 0.9);
     return c;
   }
@@ -961,7 +959,6 @@ export class World implements IWorld {
     if (t.id === 'wall') {
       if (t.level >= 3) return null;
       c = WALL_UPGRADE_COST[t.level];
-      if (this.hasPerk('thickcover')) c *= 0.7;
     } else {
       if (t.level >= 10) return null;
       c = rawUpgradeCost(t.def.cost, t.level) * (1 - this.xpDiscount(t));
@@ -1006,7 +1003,6 @@ export class World implements IWorld {
   private recomputeStats(): void {
     const s = this.state;
     const g = s.grid;
-    const stack = this.hasPerk('scholaraura');
     const calcs = this.towerList.filter((t) => t.id === 'calculator');
     for (const t of this.towerList) {
       t.comboWith.length = 0;
@@ -1069,7 +1065,7 @@ export class World implements IWorld {
       t.calcCritUntil = 0;
       if (d.attacks || t.id === 'piggy') {
         for (const c of calcs) {
-          const ar = this.calcAura(c, stack);
+          const ar = this.calcAura(c);
           const dx = c.cx - t.cx;
           const dy = c.cy - t.cy;
           if (dx * dx + dy * dy > ar * ar + 1e-6) continue;
@@ -1082,15 +1078,9 @@ export class World implements IWorld {
             sup;
           const spd = (c.level >= 4 ? 0.08 : 0) * sup;
           const rg = c.level >= 7 ? 0.3 : 0;
-          if (stack) {
-            calcDmg += bonus;
-            calcSpd += spd;
-            calcRange += rg;
-          } else {
-            calcDmg = Math.max(calcDmg, bonus);
-            calcSpd = Math.max(calcSpd, spd);
-            calcRange = Math.max(calcRange, rg);
-          }
+          calcDmg = Math.max(calcDmg, bonus);
+          calcSpd = Math.max(calcSpd, spd);
+          calcRange = Math.max(calcRange, rg);
           if (c.level >= 10 && c.branch === 'A') {
             calcCrit = true;
             const CA = BRANCH.calculator.A;
@@ -1113,7 +1103,7 @@ export class World implements IWorld {
         t.dmgFactor = 1;
         t.interval = 0;
         t.range = 0;
-        t.aura = t.id === 'calculator' ? this.calcAura(t, stack) : 0;
+        t.aura = t.id === 'calculator' ? this.calcAura(t) : 0;
         continue;
       }
       let baseDmg = d.damage;
@@ -1138,10 +1128,9 @@ export class World implements IWorld {
           }
           break;
         case 'lamp':
-          // 台灯的 damage 是秒伤；间隔成长 / 节能灯泡（间隔 ×0.8）在 lampDps 里换算成秒伤
+          // 台灯的 damage 是秒伤；间隔成长在 lampDps 里换算成秒伤
           if (A) baseDmg *= BRANCH.lamp.A.dmg;
           if (B) baseDmg *= BRANCH.lamp.B.dmg;
-          if (this.hasPerk('bulb')) baseIvl *= 0.8;
           break;
         case 'compass':
           if (L >= 4) baseIvl = 0.2;
@@ -1158,15 +1147,13 @@ export class World implements IWorld {
       }
       const pts = this.specPts(t);
       const lvlDmg = Math.pow(GROWTH.damage, L - 1) * Math.pow(SPEC.dmg, pts);
-      let dmgMul = 1 + calcDmg + (wallLv >= 3 ? 0.05 : 0);
-      if (t.id === 'pencil' && this.hasPerk('sharpener')) dmgMul += 0.2;
+      const dmgMul = 1 + calcDmg + (wallLv >= 3 ? 0.05 : 0);
       t.dmg = baseDmg * lvlDmg * dmgMul;
       t.dmgFactor = lvlDmg * dmgMul;
       t.interval = baseIvl * Math.pow(GROWTH.interval, L - 1) * Math.pow(SPEC.interval, pts);
       let range = baseRange + GROWTH.range * (L - 1) + SPEC.range * pts;
       range += calcRange;
       if ((t.combo & C_RULER_COMPASS) !== 0) range += 0.3;
-      if ((t.id === 'ruler' || t.id === 'compass') && this.hasPerk('drafting')) range += 0.5;
       if (wallLv >= 2) range *= 1.05;
       t.range = range;
       t.inner = inner;
@@ -1175,17 +1162,12 @@ export class World implements IWorld {
       t.critMul = 2 + calcCritMul;
       if (t.id === 'pencil' && this.evo(t, 'A', 2)) t.pierce = BRANCH.pencil.A.pierce + t.spec[1] - 1;
       if (t.id === 'glue') {
-        let sp = L >= 7 ? 0.55 + 0.02 * (L - 7) : 0.4 + 0.02 * (L - 1);
-        let dur = 1.5;
-        if (this.hasPerk('quickglue')) {
-          sp += 0.1;
-          dur += 0.5;
-        }
+        const sp = L >= 7 ? 0.55 + 0.02 * (L - 7) : 0.4 + 0.02 * (L - 1);
         t.slowPct = Math.min(0.85, sp);
-        t.slowDur = dur;
+        t.slowDur = 1.5;
       }
-      if (t.id === 'stapler') t.stunChance = (L >= 4 ? 0.1 : 0) + (this.hasPerk('staples') ? 0.1 : 0) + 0.1 * this.tf(t, 'A', 1);
-      if (t.id === 'pen') t.inkMax = (L >= 7 ? 5 : 3) + (this.hasPerk('inkplenty') ? 2 : 0);
+      if (t.id === 'stapler') t.stunChance = (L >= 4 ? 0.1 : 0) + 0.1 * this.tf(t, 'A', 1);
+      if (t.id === 'pen') t.inkMax = L >= 7 ? 5 : 3;
     }
     // 护眼灯 ★2：光照范围内的友方攻击塔射程 +0.3（不叠加）
     const lights = this.towerList.filter((l) => l.id === 'lamp' && this.evo(l, 'B', 2));
@@ -1205,8 +1187,8 @@ export class World implements IWorld {
     }
   }
 
-  private calcAura(c: Tower, stack: boolean): number {
-    return (c.def.aura ?? 2) + (stack ? 1 : 0) + BRANCH.calculator.A.aura * this.tf(c, 'A', 2);
+  private calcAura(c: Tower): number {
+    return (c.def.aura ?? 2) + BRANCH.calculator.A.aura * this.tf(c, 'A', 2);
   }
 
   // ───────────────────────── 波次 ─────────────────────────

@@ -1,25 +1,7 @@
 import type { Rarity } from '../core/types';
 import { localize } from './text';
 
-export type PerkId =
-  | 'sharpener'
-  | 'quickglue'
-  | 'thickcover'
-  | 'pocketmoney'
-  | 'notes'
-  | 'earlybird'
-  | 'bulb'
-  | 'staples'
-  | 'compound'
-  | 'sale'
-  | 'safe'
-  | 'drafting'
-  | 'inkplenty'
-  | 'promotion'
-  | 'scholaraura'
-  | 'timemgmt'
-  | 'tradein'
-  | 'legend';
+export type PerkId = 'pocketmoney' | 'notes' | 'earlybird' | 'compound' | 'sale' | 'safe' | 'promotion' | 'timemgmt' | 'tradein' | 'legend';
 
 export interface PerkDef {
   id: PerkId;
@@ -35,21 +17,13 @@ export interface PerkDef {
 const perk = (d: Omit<PerkDef, 'name' | 'desc'>): PerkDef => localize(d, `data.perk.${d.id}`, ['name', 'desc'] as const);
 
 export const PERKS: PerkDef[] = [
-  perk({ id: 'sharpener', rarity: 'common' }),
-  perk({ id: 'quickglue', rarity: 'common' }),
-  perk({ id: 'thickcover', rarity: 'common' }),
   perk({ id: 'pocketmoney', rarity: 'common', repeatable: true }),
   perk({ id: 'notes', rarity: 'common' }),
   perk({ id: 'earlybird', rarity: 'common' }),
-  perk({ id: 'bulb', rarity: 'rare' }),
-  perk({ id: 'staples', rarity: 'rare' }),
   perk({ id: 'compound', rarity: 'rare' }),
   perk({ id: 'sale', rarity: 'rare' }),
   perk({ id: 'safe', rarity: 'rare' }),
-  perk({ id: 'drafting', rarity: 'rare' }),
-  perk({ id: 'inkplenty', rarity: 'rare' }),
   perk({ id: 'promotion', rarity: 'epic' }),
-  perk({ id: 'scholaraura', rarity: 'epic' }),
   perk({ id: 'timemgmt', rarity: 'epic' }),
   perk({ id: 'tradein', rarity: 'epic' }),
   perk({ id: 'legend', rarity: 'epic', needsTower: true }),

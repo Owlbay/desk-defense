@@ -124,7 +124,7 @@ function runWaves(w: IWorld, from: number, to: number, onWave?: (wave: number) =
   for (let guard = 0; guard < 60 * 60 * 60 * 2; guard++) {
     if (s.phase === 'perk') {
       // 只选不影响战斗的增益，避免干扰对比
-      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'compound', 'tradein'];
+      const neutral = ['pocketmoney', 'earlybird', 'safe', 'compound', 'tradein'];
       const c = s.perkChoices!.find((x) => neutral.includes(x.id)) ?? s.perkChoices!.find((x) => !x.needsTower)!;
       w.command({ type: 'choosePerk', id: c.id });
       continue;
@@ -261,7 +261,7 @@ function mythRun(w: IWorld, from: number, to: number, each?: () => void): MythOu
   const last = new Map<number, { id: string; hp: number }>();
   for (let step = 0; step < 60 * 60 * 60 * 2; step++) {
     if (s.phase === 'perk') {
-      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'compound', 'tradein'];
+      const neutral = ['pocketmoney', 'earlybird', 'safe', 'compound', 'tradein'];
       const c = s.perkChoices!.find((x) => neutral.includes(x.id)) ?? s.perkChoices!.find((x) => !x.needsTower)!;
       w.command({ type: 'choosePerk', id: c.id });
       continue;
@@ -384,7 +384,7 @@ function splitRun(w: IWorld, uids: number[], from: number, to: number): SplitOut
   let sizeN = 0;
   for (let guard = 0; guard < 60 * 60 * 60 * 2; guard++) {
     if (s.phase === 'perk') {
-      const neutral = ['pocketmoney', 'earlybird', 'thickcover', 'safe', 'compound', 'tradein'];
+      const neutral = ['pocketmoney', 'earlybird', 'safe', 'compound', 'tradein'];
       const c = s.perkChoices!.find((x) => neutral.includes(x.id)) ?? s.perkChoices!.find((x) => !x.needsTower)!;
       w.command({ type: 'choosePerk', id: c.id });
       continue;
