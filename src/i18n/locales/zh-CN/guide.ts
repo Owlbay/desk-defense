@@ -156,15 +156,11 @@ export default {
 
   // ───────────── 玩法 · 动态战场 ─────────────
   'guide.play.field.title': '动态战场',
-  'guide.play.field.intro': '敌人不只从一个地方来。入口会增加，纸箱会空降，迷宫要留有余地。',
+  'guide.play.field.intro': '敌人不只从一个地方来。入口会随波数增加，迷宫要留有余地。',
   'guide.play.field.1': '**桌边入口**：北边的主入口一开始就开放；侧边入口到指定波数才开放。还没开放的入口也必须留一条通往作业本的路。',
-  'guide.play.field.2': '**暗门**：地图里预置的隐藏出生点，由事件「暗门」开启，持续 3 波。在暗门的格子上放一座塔，这扇门就开不了。',
-  'guide.play.field.3': '**空降纸箱**：预警几秒后落地，成为新的障碍和出生点，之后 2～4 波里有 25%～40% 的敌人从这里出来。',
-  'guide.play.field.4': '**处理纸箱**：落地后点它拆除（40 + 5 × 波数 金币）。落在迷宫后段的纸箱等于给敌人开捷径，优先处理。',
-  'guide.play.field.5': '**落点规则**：纸箱只落在离作业本至少 7 格、周围一圈没有塔的空地上。迷宫越紧凑，它能落的地方越少。',
-  'guide.play.field.6':
+  'guide.play.field.2':
     '**出怪方式**：轮流、随机、包夹（平均分到各入口同时出现）、突袭（整组从同一个入口冲出）。下一波预告写的就是实际会发生的事。',
-  'guide.play.field.7': '**特殊波**（无尽）：每 7 波空袭（约 60% 是飞行敌人）；每 5 波冲锋（快速敌人 ×2）；第 12 波起每 8 波可能出现包夹。',
+  'guide.play.field.3': '**特殊波**（无尽）：每 7 波空袭（约 60% 是飞行敌人）；每 5 波冲锋（快速敌人 ×2）；第 12 波起每 8 波可能出现包夹。',
 
   // ───────────── 玩法 · 进化 ─────────────
   'guide.play.evolve.title': '进化',
@@ -341,7 +337,7 @@ export default {
   'guide.arch.armor.name': '破甲流 · Boss 杀手',
   'guide.arch.armor.core': '橡皮擦、台灯 B、钢笔 B、订书机 B。',
   'guide.arch.armor.how': '橡皮擦放在迷宫前段先削甲，台灯和钢笔相邻触发组合并叠加易伤，集中打高护甲目标。',
-  'guide.arch.armor.weak': '事件「作业检查」、反光精英；成群快怪需要补范围伤害。',
+  'guide.arch.armor.weak': '反光精英；成群快怪需要补范围伤害。',
   'guide.arch.eco.name': '经济流 · 先苦后甜',
   'guide.arch.eco.core': '存钱罐 ×3 加计算器，利息管理。',
   'guide.arch.eco.how': '三个存钱罐都贴着计算器触发组合；持金吃满利息，后期一口气堆传奇。',
@@ -349,7 +345,7 @@ export default {
   'guide.arch.air.name': '防空流 · 守住天空',
   'guide.arch.air.core': '苍蝇拍 ×2～3、台灯、尺子。',
   'guide.arch.air.how': '所有飞行路线都在作业本上方汇合，把苍蝇拍放在那里左右各一座。',
-  'guide.arch.air.weak': '事件「风扇转起来」；苍蝇拍不打地面，造多了地面空虚。',
+  'guide.arch.air.weak': '苍蝇拍不打地面，造多了地面空虚。',
   'guide.arch.rush.name': '速推流 · 提前开波',
   'guide.arch.rush.core': '铅笔、订书机、胶水等高性价比输出。',
   'guide.arch.rush.how': '火力够了就提前开波拿奖励，自动开波时越到后期奖励越高。',
@@ -466,7 +462,7 @@ export default {
   'guide.about.feature.towers.desc':
     '每座塔从草稿、精良、镀金成长到传奇，再点专精成为神话。传奇有 A / B 两条分支，神话能力自动释放，每个阶段外观都不同。',
   'guide.about.feature.field.title': '动态战场',
-  'guide.about.feature.field.desc': '入口会增加，纸箱会空降，台灯会跳闸，咖啡会打翻。23 种随机事件让每一局都不一样。',
+  'guide.about.feature.field.desc': '入口会增加，台灯会跳闸，咖啡会打翻。10 种随机事件让每一局都不一样。',
   'guide.about.feature.endless.title': '无尽魔境',
   'guide.about.feature.endless.desc':
     '战役 3 章之后是无尽模式：简单、普通、困难、噩梦，再到魔境 I～X。精英敌人带着随机词缀，看你能撑到第几波。',

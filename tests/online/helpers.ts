@@ -15,8 +15,14 @@ export interface PlayedRun {
  * 真跑一局：不造塔，只开波，直到失败（或到 maxTicks）。
  * 得到的是 core 真实产出的日志与结算，用于端到端校验。
  */
-export function playRun(opts: RunOptions, maxTicks = 60 * 60 * 30): PlayedRun {
+export function playRun(opts: RunOptions, maxTicks = 60 * 60 * 30, build = false): PlayedRun {
   const w = createWorld(opts);
+  // build：开局在能放的格子上铺铅笔塔（打得更久、得分更高）
+  if (build) {
+    const { cols, rows } = w.state.grid;
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) if (w.canPlace('pencil', x, y).ok) w.command({ type: 'place', tower: 'pencil', cx: x, cy: y });
+  }
   w.command({ type: 'startWave' });
   let n = 0;
   while (w.state.phase !== 'lost' && n < maxTicks) {

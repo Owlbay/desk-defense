@@ -62,16 +62,13 @@ export default {
   'core.toast.bossIncoming': 'ボス襲来：{name}！',
   'core.toast.legendPromoted': '{tower} が伝説・{branch} に昇格',
   'core.toast.legendHalfCost': '{tower} の伝説強化費用が半額に',
-  'core.toast.inspiration': 'ひらめき：{tower} が半レベル分の経験値を獲得',
   'core.toast.reinforce': '敵の増援：{name} ×{n}',
   'core.toast.crate': '補給：{name}',
   'core.toast.secretDoor': '隠し扉が開いた：{name}',
   'core.toast.shieldSupply': 'シールド補給：敵 {n} 体にシールド',
-  'core.toast.medicSquad': '救護班：修正液 ×{n} が接近',
   'core.toast.goldbag': '金貨袋 ×{n} 出現、急いで倒せ！',
   'core.toast.goldbagKilled': '金貨袋を撃破、硬貨は自動で回収！',
   'core.toast.goldbagEscaped': '金貨袋に逃げられ、{n} ゴールド盗まれた',
-  'core.toast.goldenElite': '黄金エリート：{name}',
 
   // ── タワー情報パネル（TowerInfo） ──
   'core.info.tierMythic': '神話・{form}',

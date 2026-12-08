@@ -172,7 +172,7 @@ export class Tutorial {
     // 通用提示：任何模式下第一次遇到时出现
     switch (ev.type) {
       case 'randomEvent':
-        if (ev.phase !== 'end' && ev.id !== 'drop_box') this.show('tip-event');
+        if (ev.phase !== 'end') this.show('tip-event');
         break;
       case 'spawnerDrop':
         if (ev.phase === 'warn') this.show('tip-drop');

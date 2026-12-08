@@ -179,20 +179,12 @@ export default {
   // ───────────── How to Play · Dynamic Battlefield ─────────────
   'guide.play.field.title': 'Dynamic Battlefield',
   'guide.play.field.intro':
-    "Enemies don't come from just one place. New entrances open and boxes drop from above, so leave some slack in your maze.",
+    "Enemies don't come from just one place. New entrances open as the waves go on, so leave some slack in your maze.",
   'guide.play.field.1':
     "**Desk-edge entrances**: the main entrance on the north side is open from the start. Side entrances open at set waves. Even an entrance that isn't open yet must keep a path to the homework notebook.",
   'guide.play.field.2':
-    "**Secret Doors**: hidden spawn points built into the map. The Secret Door event opens one for 3 waves. Put a tower on a Secret Door's tile and that door can't open.",
-  'guide.play.field.3':
-    '**Airdrop Boxes**: a few seconds after the warning, the box lands and becomes a new obstacle and spawn point. For the next 2–4 waves, 25%–40% of enemies come out of it.',
-  'guide.play.field.4':
-    '**Dealing with boxes**: once a box lands, tap it to demolish it (40 + 5 × wave gold). A box late in your maze is a shortcut for enemies, so deal with it first.',
-  'guide.play.field.5':
-    '**Landing rules**: boxes only land on open ground at least 7 tiles from the homework notebook, with no towers in the ring of tiles around it. The tighter your maze, the fewer places a box can land.',
-  'guide.play.field.6':
     '**Spawn patterns**: alternating, random, pincer (split evenly across all entrances at once) and ambush (the whole group pours out of one entrance). The next-wave preview shows exactly what will happen.',
-  'guide.play.field.7':
+  'guide.play.field.3':
     '**Special waves** (Endless): an air raid every 7 waves (about 60% flying enemies), a rush every 5 waves (fast enemies ×2), and from wave 12 a possible pincer every 8 waves.',
 
   // ───────────── How to Play · Evolution ─────────────
@@ -395,7 +387,7 @@ export default {
   'guide.arch.armor.core': 'Eraser, Desk Lamp B, Fountain Pen B, Stapler B.',
   'guide.arch.armor.how':
     'Put the Eraser in the front half of the maze to shred armor first. Place the Desk Lamp and Fountain Pen next to each other to trigger their combo and stack vulnerability, then focus high-armor targets.',
-  'guide.arch.armor.weak': 'The Homework Check event and Reflective elites. Swarms of fast enemies call for extra area damage.',
+  'guide.arch.armor.weak': 'Reflective elites. Swarms of fast enemies call for extra area damage.',
   'guide.arch.eco.name': 'Economy build · Pain now, payoff later',
   'guide.arch.eco.core': 'Piggy Bank ×3 plus a Calculator, and interest management.',
   'guide.arch.eco.how':
@@ -404,7 +396,7 @@ export default {
   'guide.arch.air.name': 'Anti-air build · Hold the sky',
   'guide.arch.air.core': 'Fly Swatter ×2–3, Desk Lamp, Ruler.',
   'guide.arch.air.how': 'All flight paths meet above the homework notebook. Put a Fly Swatter there on each side.',
-  'guide.arch.air.weak': "The Fan On event. Fly Swatters don't hit ground enemies, so building too many leaves the ground thin.",
+  'guide.arch.air.weak': "Fly Swatters don't hit ground enemies, so building too many leaves the ground thin.",
   'guide.arch.rush.name': 'Speed build · Call waves early',
   'guide.arch.rush.core': 'Cost-efficient damage such as the Pencil, Stapler and Glue.',
   'guide.arch.rush.how':
@@ -536,8 +528,7 @@ export default {
   'guide.about.feature.towers.desc':
     'Every tower grows from Draft through Fine and Gilded to Legendary, then specializes into Mythic. Legendary offers two paths, A and B, the mythic ability casts itself, and each stage has its own look.',
   'guide.about.feature.field.title': 'Dynamic Battlefield',
-  'guide.about.feature.field.desc':
-    'Entrances open, boxes drop from above, the lamp trips out and the coffee spills. 23 random events make every run different.',
+  'guide.about.feature.field.desc': 'Entrances open, the lamp trips out and the coffee spills. 10 random events make every run different.',
   'guide.about.feature.endless.title': 'Endless Abyss',
   'guide.about.feature.endless.desc':
     'After the 3 Campaign chapters comes Endless: Easy, Normal, Hard, Nightmare, then Abyss I–X. Elite enemies carry random affixes. How many waves can you survive?',

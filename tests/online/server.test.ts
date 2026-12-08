@@ -142,7 +142,7 @@ describe('POST /api/runs', () => {
 
   it('每台设备每榜只保留最佳成绩', async () => {
     const weak = played('seed-weak', { difficulty: 'normal' });
-    const strong = played('seed-strong', { map: 'ch3' });
+    const strong = played('seed-strong', { map: 'ch3', difficulty: 'easy' });
     const [lo, hi] = weak.result.score <= strong.result.score ? [weak, strong] : [strong, weak];
     expect(lo.result.score).toBeLessThan(hi.result.score);
 
@@ -163,9 +163,9 @@ describe('POST /api/runs', () => {
   it('多人排名', async () => {
     const run = played('seed-a');
     for (let i = 1; i <= 3; i++) await handleSubmit(post(await body(run, { device: i }), `10.0.0.${i}`), deps);
-    const better = played('seed-strong', { map: 'ch3' });
-    const worse = played('seed-weak');
-    const [b, w] = better.result.score >= worse.result.score ? [better, worse] : [worse, better];
+    const b = playRun({ mode: 'endless', map: 'ch2', difficulty: 'normal', seed: 'seed-built', autoWave: true }, 60 * 60 * 30, true);
+    const w = played('seed-weak');
+    expect(b.result.score).toBeGreaterThan(w.result.score);
     const rb = (await (await handleSubmit(post(await body(b, { device: 9 }), '10.0.1.1'), deps)).json()) as SubmitResponse;
     const rw = (await (await handleSubmit(post(await body(w, { device: 8 }), '10.0.1.2'), deps)).json()) as SubmitResponse;
     expect(rb.total).toBe(4);

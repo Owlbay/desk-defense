@@ -41,18 +41,16 @@ const startEv = (id: 'goldbag' | 'bounty' | 'lamp_outage'): GameEvent => ({
 });
 
 describe('agent: monster events', () => {
-  it('goldbag / golden elite / medic squad always wake the model; bounty only with something to spend', () => {
+  it('goldbag / shield supply always wake the model; bounty only with something to spend', () => {
     const w = inWave('ag-ev-1', 150);
     expect(eventNeedsDecision('goldbag', w)).toBe(true);
-    expect(eventNeedsDecision('golden_elite', w)).toBe(true);
-    expect(eventNeedsDecision('medic_squad', w)).toBe(true);
     // 有预警的事件在预警时已经叫过
-    expect(eventNeedsDecision('tea_break', w)).toBe(false);
+    expect(eventNeedsDecision('shield_supply', w)).toBe(false);
     expect(eventNeedsDecision('lamp_outage', w)).toBe(false);
     expect(eventNeedsDecision('bounty', w)).toBe(true);
     w.state.gold = 0;
     expect(eventNeedsDecision('bounty', w)).toBe(false);
-    expect(eventNeedsDecision('training', w)).toBe(false);
+    expect(eventNeedsDecision('frenzy', w)).toBe(false);
     for (const id of Object.keys(EVENT_DECIDE)) expect(['always', 'spend']).toContain(EVENT_DECIDE[id as keyof typeof EVENT_DECIDE]);
   });
 
@@ -84,19 +82,7 @@ describe('agent: monster events', () => {
 
   it('cheat sheet teaches lamps and monster events (zh-CN prefix)', () => {
     const cs = withLocale(SOURCE_LOCALE, () => cheatSheet());
-    for (const s of [
-      'Lamps <=2.5 apart link',
-      'boss lane',
-      'goldbag',
-      'golden elite',
-      'tea_break',
-      'shield_supply',
-      'medic_squad',
-      'frenzy',
-      'bounty',
-      'training',
-      'gb goldbag',
-    ])
+    for (const s of ['Lamps <=2.5 apart link', 'boss lane', 'goldbag', 'shield_supply', 'frenzy', 'bounty', 'gb goldbag'])
       expect(cs).toContain(s);
   });
 });

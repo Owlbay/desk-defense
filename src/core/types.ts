@@ -61,55 +61,29 @@ export type AffixId = 'hard' | 'swift' | 'regen' | 'shield' | 'split' | 'stealth
 /** 随机事件（文档 09 §3.2） */
 export type RandomEventId =
   // 负面
-  | 'drop_box'
   | 'lamp_outage'
-  | 'fan'
-  | 'books_fall'
-  | 'homework_check'
   | 'coffee_spill'
   | 'reinforce'
-  | 'tea_break'
-  | 'medic_squad'
   | 'shield_supply'
   // 正面
   | 'coins'
-  | 'inspiration'
   | 'nap'
-  | 'praise'
   | 'supply_crate'
   | 'goldbag'
   | 'bounty'
-  | 'golden_elite'
-  | 'training'
   // 中性
-  | 'tidy'
-  | 'wind'
-  | 'secret_door'
   | 'frenzy';
 
 export const RANDOM_EVENT_IDS: RandomEventId[] = [
-  'drop_box',
   'lamp_outage',
-  'fan',
-  'books_fall',
-  'homework_check',
   'coffee_spill',
   'reinforce',
-  'tea_break',
-  'medic_squad',
   'shield_supply',
   'coins',
-  'inspiration',
   'nap',
-  'praise',
   'supply_crate',
   'goldbag',
   'bounty',
-  'golden_elite',
-  'training',
-  'tidy',
-  'wind',
-  'secret_door',
   'frenzy',
 ];
 

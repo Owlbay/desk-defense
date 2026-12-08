@@ -463,61 +463,31 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
   }
 
   const EVENT_INFO: Record<RandomEventId, { name: string; tone: RandomEventState['tone']; warn: number; dur: number }> = {
-    drop_box: { name: '空降纸箱', tone: 'bad', warn: 0, dur: 0 },
     lamp_outage: { name: '台灯跳闸', tone: 'bad', warn: 3, dur: 8 },
-    fan: { name: '风扇转起来', tone: 'bad', warn: 3, dur: 12 },
-    books_fall: { name: '书本倒下', tone: 'bad', warn: 4, dur: 0 },
-    homework_check: { name: '作业检查', tone: 'bad', warn: 0, dur: 20 },
     coffee_spill: { name: '咖啡打翻', tone: 'bad', warn: 3, dur: 6 },
     reinforce: { name: '敌军增援', tone: 'bad', warn: 0, dur: 0 },
-    tea_break: { name: '茶歇时间', tone: 'bad', warn: 2, dur: 10 },
-    medic_squad: { name: '急救小队', tone: 'bad', warn: 0, dur: 0 },
     shield_supply: { name: '护盾补给', tone: 'bad', warn: 2, dur: 0 },
     coins: { name: '掉落零花钱', tone: 'good', warn: 0, dur: 0 },
-    inspiration: { name: '灵感闪现', tone: 'good', warn: 0, dur: 0 },
     nap: { name: '午休铃', tone: 'good', warn: 0, dur: 4 },
-    praise: { name: '老师表扬', tone: 'good', warn: 0, dur: 15 },
     supply_crate: { name: '补给箱', tone: 'good', warn: 0, dur: 0 },
     goldbag: { name: '金币袋怪', tone: 'good', warn: 0, dur: 0 },
     bounty: { name: '赏金时刻', tone: 'good', warn: 0, dur: 15 },
-    golden_elite: { name: '金色精英', tone: 'good', warn: 0, dur: 0 },
-    training: { name: '加练', tone: 'good', warn: 0, dur: 20 },
-    tidy: { name: '桌面整理', tone: 'neutral', warn: 0, dur: 0 },
-    wind: { name: '窗外起风', tone: 'neutral', warn: 0, dur: 15 },
-    secret_door: { name: '暗门', tone: 'neutral', warn: 0, dur: 0 },
     frenzy: { name: '狂暴', tone: 'neutral', warn: 2, dur: 12 },
   };
   let evUid = 1;
 
   function triggerEvent(id: RandomEventId): void {
-    if (id === 'drop_box') {
-      dropSpawner();
-      return;
-    }
     const info = EVENT_INFO[id];
     const now = state.time;
     let area: RandomEventState['area'];
-    if (id === 'books_fall') {
-      for (let tries = 0; tries < 100 && !area; tries++) {
-        const x = 1 + Math.floor(Math.random() * (cols - 4)),
-          y = 2 + Math.floor(Math.random() * (rows - 5));
-        let ok = true;
-        for (let i = 0; i < 3; i++)
-          if (cells[y * cols + x + i] !== CellKind.Empty && cells[y * cols + x + i] !== CellKind.Tower) ok = false;
-        if (ok) area = { x, y, w: 3, h: 1 };
-      }
-    } else if (id === 'coffee_spill') {
+    if (id === 'coffee_spill') {
       area = { x: 1 + Math.floor(Math.random() * (cols - 4)), y: 2 + Math.floor(Math.random() * (rows - 6)), w: 3, h: 3 };
-    } else if (id === 'inspiration') {
-      const ts = [...state.towers.values()].filter((t) => t.id !== 'wall');
-      const t = ts[Math.floor(Math.random() * ts.length)];
-      if (t) area = { x: t.cx, y: t.cy, w: 1, h: 1 };
     }
     const e: RandomEventState = {
       uid: evUid++,
       id,
       name: info.name,
-      desc: id === 'wind' ? '风向左吹，弹道偏移' : info.name,
+      desc: info.name,
       tone: info.tone,
       phase: info.warn > 0 ? 'warn' : 'active',
       startsAt: now + info.warn,
@@ -546,43 +516,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     }
     state.eventLog.push({ wave: state.wave, id: e.id, name: e.name });
     switch (e.id) {
-      case 'books_fall': {
-        const a = e.area;
-        if (!a) break;
-        obstacles.push({ kind: 'books', x: a.x, y: a.y, w: 3, h: 1 });
-        for (let i = 0; i < 3; i++) {
-          const k = a.y * cols + a.x + i;
-          const tu = towerAt[k];
-          cells[k] = CellKind.Obstacle;
-          towerAt[k] = 0;
-          if (tu) {
-            const t = state.towers.get(tu)!;
-            let dest: { x: number; y: number } | null = null;
-            for (let r = 1; r < 4 && !dest; r++)
-              for (let dy = -r; dy <= r && !dest; dy++)
-                for (let dx = -r; dx <= r && !dest; dx++) {
-                  const nx = t.cx + dx,
-                    ny = t.cy + dy;
-                  if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-                  if (cells[ny * cols + nx] === CellKind.Empty) dest = { x: nx, y: ny };
-                }
-            if (dest) {
-              const fx0 = t.cx,
-                fy0 = t.cy;
-              t.cx = dest.x;
-              t.cy = dest.y;
-              cells[dest.y * cols + dest.x] = CellKind.Tower;
-              towerAt[dest.y * cols + dest.x] = t.uid;
-              events.push({ type: 'towerMoved', uid: t.uid, fromX: fx0, fromY: fy0, cx: t.cx, cy: t.cy });
-            } else state.towers.delete(tu);
-          }
-        }
-        state.grid.version++;
-        flow();
-        updateCombos();
-        events.push({ type: 'terrainChanged', reason: 'event' });
-        break;
-      }
       case 'coffee_spill': {
         const a = e.area!;
         state.zones.push({ uid: uid++, kind: 'coffee', shape: 'rect', x: a.x, y: a.y, w: a.w, h: a.h, until: now + 6, createdAt: now });
@@ -595,9 +528,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
       }
       case 'nap':
         for (const en of state.enemies) if (!en.flying) en.stunUntil = now + 4;
-        break;
-      case 'homework_check':
-        for (const en of state.enemies) en.armor += 3;
         break;
       case 'coins':
         for (let i = 0; i < 4; i++) {
@@ -616,45 +546,8 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
         events.push({ type: 'pickup', uid: p.uid, kind: 'crate', x: p.x, y: p.y, phase: 'spawn' });
         break;
       }
-      case 'inspiration': {
-        const a = e.area;
-        const t = a ? state.towers.get(towerAt[a.y * cols + a.x]) : undefined;
-        if (t && t.level < 9) levelUp(t, true);
-        break;
-      }
-      case 'tidy': {
-        const movable = obstacles.filter((o) => o.w * o.h === 1);
-        const o = movable[Math.floor(Math.random() * movable.length)];
-        if (!o) break;
-        cells[o.y * cols + o.x] = CellKind.Empty;
-        const c = emptyCell(2);
-        if (!c) {
-          cells[o.y * cols + o.x] = CellKind.Obstacle;
-          break;
-        }
-        o.x = c.x;
-        o.y = c.y;
-        cells[c.y * cols + c.x] = CellKind.Obstacle;
-        state.grid.version++;
-        flow();
-        events.push({ type: 'terrainChanged', reason: 'tidy' });
-        break;
-      }
-      case 'secret_door': {
-        const h = spawners.find((q) => q.kind === 'hidden');
-        if (!h) break;
-        h.active = true;
-        h.expiresAfterWave = state.wave + 3;
-        refreshSpawns();
-        state.grid.version++;
-        makePreview();
-        break;
-      }
       case 'reinforce':
         for (let i = 0; i < 6; i++) spawnQueue.push({ id: 'crumb', at: now + i * 0.3 });
-        break;
-      case 'medic_squad':
-        for (let i = 0; i < 3; i++) spawnQueue.push({ id: 'whiteout', at: now + i * 1.1 });
         break;
       case 'goldbag':
         spawnQueue.push({ id: 'goldbag', at: now + 0.5 });
@@ -665,14 +558,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
           en.maxShield = Math.max(en.maxShield, en.shield);
         }
         break;
-      case 'golden_elite': {
-        const en = state.enemies.find((x) => !x.boss && !x.affixes.includes('golden'));
-        if (en) {
-          en.elite = true;
-          en.affixes = [...en.affixes, 'golden'];
-        }
-        break;
-      }
       default:
         break;
     }
@@ -683,7 +568,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     if (e.phase === 'done') return;
     e.phase = 'done';
     events.push({ type: 'randomEvent', uid: e.uid, id: e.id, phase: 'end', name: e.name, desc: e.desc, tone: e.tone, area: e.area });
-    if (e.id === 'homework_check') for (const en of state.enemies) en.armor = Math.max(0, en.armor - 3);
   }
 
   function tickDynamic(): void {

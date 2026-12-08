@@ -64,18 +64,6 @@ function expectAllReachable(w: IWorld) {
   }
 }
 
-/** 蛇形墙（能放就放） */
-function buildSnake(w: IWorld) {
-  const { cols } = w.state.grid;
-  for (const [y, gap] of [
-    [3, cols - 1],
-    [6, 0],
-    [9, cols - 1],
-  ] as [number, number][]) {
-    for (let x = 0; x < cols; x++) if (x !== gap) w.command({ type: 'place', tower: 'wall', cx: x, cy: y });
-  }
-}
-
 describe('random layout (doc 09 §5)', () => {
   it('100 seeds per map: all spawners reachable, route 14–30, ≥70% buildable, spacing rules', () => {
     for (const map of MAP_IDS) {
@@ -134,7 +122,7 @@ describe('random layout (doc 09 §5)', () => {
   it('spawners: side entrances open later, preview names a spawner per group', () => {
     const w = createWorld(custom({ lives: 100000, waveGap: 1, waveMax: 3 }, { map: 'ch2' }));
     const ids = w.state.spawners.map((s) => s.id);
-    expect(ids).toEqual(['north-1', 'north-2', 'east', 'hidden-1']);
+    expect(ids).toEqual(['north-1', 'north-2', 'east']);
     expect(w.state.spawners.filter((s) => s.active).map((s) => s.id)).toEqual(['north-1', 'north-2']);
     for (const g of w.state.nextWave.groups) expect(['north-1', 'north-2', '*']).toContain(g.spawner);
     // 东入口的格子一开始就不能建造（之后会开放）
@@ -316,7 +304,7 @@ describe('replay determinism with auto waves and events', () => {
       w.command({ type: 'startWave' });
       run(w, 60 * 5);
       const started = w.forceEvent(id);
-      if (id !== 'secret_door' && id !== 'tidy') expect(started).toBe(true);
+      expect(started).toBe(true);
       run(w, 60 * 25, (e) => {
         if (e.type === 'pickup' && e.phase === 'spawn') w.command({ type: 'collect', uid: e.uid });
       });
@@ -330,143 +318,6 @@ describe('replay determinism with auto waves and events', () => {
     w.command({ type: 'startWave' });
     run(w, 60 * 60 * 6);
     expect(w.state.eventLog.length).toBe(0);
-  });
-});
-
-describe('drop spawners (doc 09 §2)', () => {
-  it('never block any path; warning cells cannot be built on; land / demolish / seal', () => {
-    let landed = 0;
-    for (let k = 0; k < 12; k++) {
-      const w = createWorld(
-        custom(
-          { lives: 1e6, startGold: 1e5, maxDrops: 3, eventRate: 0 },
-          { seed: `drop-${k}`, map: MAP_IDS[k % 3], fixedLayout: k % 2 === 0 },
-        ),
-      ) as World;
-      buildSnake(w);
-      w.command({ type: 'startWave' });
-      run(w, 120);
-      for (let d = 0; d < 3; d++) {
-        if (!w.forceEvent('drop_box')) {
-          // 只有在确实没有合格落点时才会放弃（周围 1 格有塔 / 会堵路）
-          expect((w as unknown as { findDropCell(): number }).findDropCell()).toBe(-1);
-          break;
-        }
-        landed++;
-        const sp = w.state.spawners.filter((s) => s.kind === 'drop').pop()!;
-        expect(sp.active).toBe(false);
-        const c = sp.cells[0];
-        expect(w.canPlace('wall', c.x, c.y).reason).toBe('出生点即将出现在这里');
-        // 预警期间把落点四周都堵上：任何放置都必须保留空降点的出路
-        const { cols, rows } = w.state.grid;
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) w.command({ type: 'place', tower: 'wall', cx: c.x + dx, cy: c.y + dy });
-        for (let y = 0; y < rows; y++)
-          for (let x = 0; x < cols; x++) if ((x * 2 + y + d) % 9 === 0) w.command({ type: 'place', tower: 'wall', cx: x, cy: y });
-        run(w, 60 * 6);
-        expect(sp.active).toBe(true);
-        expect(w.state.grid.cells[c.y * cols + c.x]).toBe(CellKind.Obstacle);
-        expectAllReachable(w);
-        expect(w.currentPaths().some((p) => p[0].x === sp.cells[0].x && p[0].y === sp.cells[0].y)).toBe(true);
-      }
-      run(w, 60 * 20);
-      expectAllReachable(w);
-      // 拆除
-      const drops = w.state.spawners.filter((s) => s.kind === 'drop' && s.active);
-      expect(drops.length).toBeGreaterThan(0);
-      const g0 = w.state.gold;
-      const cost = 40 + 5 * w.state.wave;
-      expect(w.command({ type: 'demolishSpawner', id: drops[0].id }).ok).toBe(true);
-      expect(g0 - w.state.gold).toBe(cost);
-      expectAllReachable(w);
-    }
-    expect(landed).toBeGreaterThanOrEqual(24);
-  });
-
-  it('enemies come out of a landed drop, and it closes after 2–4 waves', () => {
-    const w = createWorld(custom({ lives: 1e6, eventRate: 0, waveGap: 2, waveMax: 20 }, { seed: 'drop-life' })) as World;
-    w.command({ type: 'startWave' });
-    run(w, 60);
-    w.forceEvent('drop_box');
-    const sp = w.state.spawners.find((s) => s.kind === 'drop')!;
-    run(w, 60 * 6);
-    expect(sp.active).toBe(true);
-    const until = sp.expiresAfterWave!;
-    expect(until - w.state.wave).toBeGreaterThanOrEqual(2);
-    expect(until - w.state.wave).toBeLessThanOrEqual(4);
-    // 下一波预告里有从空降点出来的敌人
-    expect(w.state.nextWave.groups.some((g) => g.spawner === sp.id)).toBe(true);
-    let fromDrop = 0;
-    let guard = 0;
-    while (w.state.spawners.includes(sp) && guard++ < 60 * 60 * 10) {
-      if (w.state.phase === 'perk') w.command({ type: 'choosePerk', id: w.state.perkChoices![0].id });
-      w.step();
-      for (const e of w.drainEvents()) {
-        if (e.type === 'spawn') {
-          const en = w.state.enemies.find((x) => x.uid === e.enemyUid);
-          if (en && Math.floor(en.x) === sp.cells[0].x && Math.floor(en.y) === sp.cells[0].y) fromDrop++;
-        }
-      }
-    }
-    expect(fromDrop).toBeGreaterThan(0);
-    expect(w.state.spawners.includes(sp)).toBe(false);
-    expect(w.state.grid.cells[sp.cells[0].y * 12 + sp.cells[0].x]).toBe(CellKind.Empty);
-  });
-});
-
-describe('books fall (doc 09 §3.2)', () => {
-  it('never blocks paths and pushes towers to the nearest free cell keeping their level', () => {
-    for (let k = 0; k < 15; k++) {
-      const w = createWorld(
-        custom({ lives: 1e6, startGold: 1e5, eventRate: 0 }, { seed: `books-${k}`, map: MAP_IDS[k % 3], fixedLayout: false }),
-      ) as World;
-      buildSnake(w);
-      // 再随手放一些升过级的攻击塔
-      const { cols, rows } = w.state.grid;
-      for (let y = 1; y < rows - 1; y++)
-        for (let x = 0; x < cols; x++) {
-          if ((x * 7 + y * 3 + k) % 5 !== 0) continue;
-          if (w.command({ type: 'place', tower: 'pencil', cx: x, cy: y }).ok) {
-            const uid = w.state.grid.towerAt[y * cols + x];
-            w.command({ type: 'upgrade', uid });
-            w.command({ type: 'upgrade', uid });
-          }
-        }
-      w.command({ type: 'startWave' });
-      run(w, 200);
-      for (let n = 0; n < 4; n++) {
-        const before = new Map([...w.state.towers.values()].map((t) => [t.uid, t.level]));
-        const moved: number[] = [];
-        if (!w.forceEvent('books_fall')) continue;
-        run(w, 60 * 5, (e) => {
-          if (e.type === 'towerMoved') moved.push(e.uid);
-        });
-        expectAllReachable(w);
-        expect(w.state.towers.size).toBe(before.size);
-        for (const t of w.state.towers.values()) {
-          expect(t.level).toBe(before.get(t.uid));
-          expect(w.state.grid.towerAt[t.cy * cols + t.cx]).toBe(t.uid);
-          expect(w.state.grid.cells[t.cy * cols + t.cx]).toBe(CellKind.Tower);
-        }
-        for (const uid of moved) expect(w.state.towers.has(uid)).toBe(true);
-      }
-    }
-  });
-
-  it('a book landing on a row of towers moves them all', () => {
-    const w = createWorld(custom({ lives: 1e6, startGold: 1e5, eventRate: 0 })) as World;
-    for (const x of [3, 4, 5]) w.command({ type: 'place', tower: 'pencil', cx: x, cy: 6 });
-    const uids = [3, 4, 5].map((x) => w.state.grid.towerAt[6 * 12 + x]);
-    w.command({ type: 'upgrade', uid: uids[1] });
-    w.drainEvents();
-    const ok = (w as unknown as { booksPlan(r: object, c: boolean): boolean }).booksPlan({ x: 3, y: 6, w: 3, h: 1 }, true);
-    expect(ok).toBe(true);
-    const moved = w.drainEvents().filter((e) => e.type === 'towerMoved');
-    expect(moved.length).toBe(3);
-    expect(w.state.towers.get(uids[1])!.level).toBe(2);
-    for (const x of [3, 4, 5]) expect(w.state.grid.cells[6 * 12 + x]).toBe(CellKind.Obstacle);
-    expect(w.state.grid.obstacles.some((o) => o.kind === 'books' && o.x === 3 && o.y === 6 && o.w === 3)).toBe(true);
-    expectAllReachable(w);
   });
 });
 

@@ -156,15 +156,11 @@ export default {
 
   // ───────────── 玩法 · 動態戰場 ─────────────
   'guide.play.field.title': '動態戰場',
-  'guide.play.field.intro': '敵人不只從一個地方來。入口會增加，紙箱會空降，迷宮要留有餘地。',
+  'guide.play.field.intro': '敵人不只從一個地方來。入口會隨波數增加，迷宮要留有餘地。',
   'guide.play.field.1': '**桌邊入口**：北邊的主入口一開始就開放；側邊入口到指定波數才開放。還沒開放的入口也必須留一條通往作業簿的路。',
-  'guide.play.field.2': '**暗門**：地圖裡預先設置的隱藏出生點，由事件「暗門」開啟，持續 3 波。在暗門的格子上放一座塔，這扇門就開不了。',
-  'guide.play.field.3': '**空降紙箱**：預警幾秒後落地，成為新的障礙和出生點，之後 2～4 波裡有 25%～40% 的敵人從這裡出來。',
-  'guide.play.field.4': '**處理紙箱**：落地後點它拆除（40 + 5 × 波數 金幣）。落在迷宮後段的紙箱等於給敵人開捷徑，優先處理。',
-  'guide.play.field.5': '**落點規則**：紙箱只落在離作業簿至少 7 格、周圍一圈沒有塔的空地上。迷宮越緊湊，它能落的地方越少。',
-  'guide.play.field.6':
+  'guide.play.field.2':
     '**出怪方式**：輪流、隨機、包夾（平均分到各入口同時出現）、突襲（整組從同一個入口衝出）。下一波預告寫的就是實際會發生的事。',
-  'guide.play.field.7': '**特殊波**（無盡）：每 7 波空襲（約 60% 是飛行敵人）；每 5 波衝鋒（快速敵人 ×2）；第 12 波起每 8 波可能出現包夾。',
+  'guide.play.field.3': '**特殊波**（無盡）：每 7 波空襲（約 60% 是飛行敵人）；每 5 波衝鋒（快速敵人 ×2）；第 12 波起每 8 波可能出現包夾。',
 
   // ───────────── 玩法 · 進化 ─────────────
   'guide.play.evolve.title': '進化',
@@ -341,7 +337,7 @@ export default {
   'guide.arch.armor.name': '破甲流 · Boss 殺手',
   'guide.arch.armor.core': '橡皮擦、檯燈 B、鋼筆 B、釘書機 B。',
   'guide.arch.armor.how': '橡皮擦放在迷宮前段先削甲，檯燈和鋼筆相鄰觸發組合並疊加易傷，集中打高護甲目標。',
-  'guide.arch.armor.weak': '事件「作業檢查」、反光菁英；成群快怪需要補範圍傷害。',
+  'guide.arch.armor.weak': '反光菁英；成群快怪需要補範圍傷害。',
   'guide.arch.eco.name': '經濟流 · 先苦後甘',
   'guide.arch.eco.core': '存錢筒 ×3 加計算機，利息管理。',
   'guide.arch.eco.how': '三個存錢筒都貼著計算機觸發組合；持有金幣吃滿利息，後期一口氣堆傳奇。',
@@ -349,7 +345,7 @@ export default {
   'guide.arch.air.name': '防空流 · 守住天空',
   'guide.arch.air.core': '蒼蠅拍 ×2～3、檯燈、尺。',
   'guide.arch.air.how': '所有飛行路線都在作業簿上方匯合，把蒼蠅拍放在那裡，左右各一座。',
-  'guide.arch.air.weak': '事件「電扇轉起來」；蒼蠅拍不打地面，蓋多了地面空虛。',
+  'guide.arch.air.weak': '蒼蠅拍不打地面，蓋多了地面空虛。',
   'guide.arch.rush.name': '速推流 · 提前開波',
   'guide.arch.rush.core': '鉛筆、釘書機、膠水等高 CP 值輸出。',
   'guide.arch.rush.how': '火力夠了就提前開波拿獎勵，自動開波時越到後期獎勵越高。',
@@ -466,7 +462,7 @@ export default {
   'guide.about.feature.towers.desc':
     '每座塔從草稿、精良、鍍金成長到傳奇，再點專精成為神話。傳奇有 A / B 兩條分支，神話能力自動施放，每個階段外觀都不同。',
   'guide.about.feature.field.title': '動態戰場',
-  'guide.about.feature.field.desc': '入口會增加，紙箱會空降，檯燈會跳電，咖啡會打翻。23 種隨機事件讓每一局都不一樣。',
+  'guide.about.feature.field.desc': '入口會增加，檯燈會跳電，咖啡會打翻。10 種隨機事件讓每一局都不一樣。',
   'guide.about.feature.endless.title': '無盡魔境',
   'guide.about.feature.endless.desc':
     '戰役 3 章之後是無盡模式：簡單、普通、困難、噩夢，再到魔境 I～X。菁英敵人帶著隨機詞綴，看你能撐到第幾波。',

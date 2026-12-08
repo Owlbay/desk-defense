@@ -149,9 +149,8 @@ const LAMP_NOTE =
 
 /** 怪物类随机事件的应对（ev 行；EG = 金色目标）；静态文本 */
 const EVENT_NOTE =
-  'Events (ev): goldbag gb fast, regens if unhit 2s: focus + slow, kill = coins, leak steals gold | golden elite (EG) drops coins | ' +
-  'tea_break heal / shield_supply: burst dmg, pen, eraser | medic_squad wo: pen/aoe | ' +
-  'frenzy (+30% speed, +50% gold) / bounty (2x gold): slow + buy DPS now | training 2x XP: keep towers firing.';
+  'Events (ev): goldbag gb fast, regens if unhit 2s: focus + slow, kill = coins, leak steals gold | ' +
+  'shield_supply: burst dmg, eraser | frenzy (+30% speed, +50% gold) / bounty (2x gold): slow + buy DPS now.';
 
 /**
  * 速查表（固定前缀的第二块，≈600 token）：塔一行一个（价格 / 定位 / 对空 / Lv1 数值 / 传奇分支名）、

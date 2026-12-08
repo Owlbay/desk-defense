@@ -24,46 +24,15 @@ export interface RandomEventDef {
 const rev = (d: Omit<RandomEventDef, 'name' | 'desc'>): RandomEventDef => localize(d, `data.event.${d.id}`, ['name', 'desc'] as const);
 
 export const RANDOM_EVENTS: Record<RandomEventId, RandomEventDef> = {
-  drop_box: rev({
-    id: 'drop_box',
-    tone: 'bad',
-    weight: 10,
-    minWave: 6,
-    cooldown: 5,
-    warn: 'drop',
-    duration: 0,
-    tags: ['terrain', 'spawner'],
-  }),
   lamp_outage: rev({ id: 'lamp_outage', tone: 'bad', weight: 6, minWave: 6, cooldown: 4, warn: 3, duration: 8, tags: ['towers'] }),
-  fan: rev({ id: 'fan', tone: 'bad', weight: 6, minWave: 7, cooldown: 4, warn: 3, duration: 12, tags: ['air'] }),
-  books_fall: rev({ id: 'books_fall', tone: 'bad', weight: 6, minWave: 5, cooldown: 6, warn: 4, duration: 0, tags: ['terrain'] }),
-  homework_check: rev({ id: 'homework_check', tone: 'bad', weight: 7, minWave: 8, cooldown: 4, warn: 0, duration: 20, tags: ['enemy'] }),
   coffee_spill: rev({ id: 'coffee_spill', tone: 'bad', weight: 7, minWave: 5, cooldown: 4, warn: 3, duration: 6, tags: ['towers'] }),
   reinforce: rev({ id: 'reinforce', tone: 'bad', weight: 8, minWave: 4, cooldown: 3, warn: 0, duration: 0, tags: ['enemy'] }),
-  tea_break: rev({ id: 'tea_break', tone: 'bad', weight: 6, minWave: 6, cooldown: 4, warn: 2, duration: 10, tags: ['buff'] }),
-  medic_squad: rev({ id: 'medic_squad', tone: 'bad', weight: 6, minWave: 8, cooldown: 4, warn: 0, duration: 0, tags: ['enemy'] }),
   shield_supply: rev({ id: 'shield_supply', tone: 'bad', weight: 6, minWave: 7, cooldown: 4, warn: 2, duration: 0, tags: ['buff'] }),
   coins: rev({ id: 'coins', tone: 'good', weight: 10, minWave: 2, cooldown: 2, warn: 0, duration: 12, tags: ['pickup'] }),
-  inspiration: rev({ id: 'inspiration', tone: 'good', weight: 8, minWave: 3, cooldown: 3, warn: 0, duration: 0, tags: [] }),
   nap: rev({ id: 'nap', tone: 'good', weight: 6, minWave: 3, cooldown: 4, warn: 0, duration: 4, tags: ['enemy'] }),
-  praise: rev({ id: 'praise', tone: 'good', weight: 6, minWave: 2, cooldown: 3, warn: 0, duration: 0, tags: [] }),
   supply_crate: rev({ id: 'supply_crate', tone: 'good', weight: 7, minWave: 4, cooldown: 4, warn: 0, duration: 15, tags: ['pickup'] }),
   goldbag: rev({ id: 'goldbag', tone: 'good', weight: 6, minWave: 4, cooldown: 4, warn: 0, duration: 0, tags: ['loot'] }),
   bounty: rev({ id: 'bounty', tone: 'good', weight: 6, minWave: 3, cooldown: 3, warn: 0, duration: 15, tags: ['gold'] }),
-  golden_elite: rev({ id: 'golden_elite', tone: 'good', weight: 5, minWave: 6, cooldown: 4, warn: 0, duration: 0, tags: ['loot'] }),
-  training: rev({ id: 'training', tone: 'good', weight: 6, minWave: 4, cooldown: 4, warn: 0, duration: 20, tags: ['xp'] }),
-  tidy: rev({ id: 'tidy', tone: 'neutral', weight: 6, minWave: 3, cooldown: 4, warn: 2, duration: 0, tags: ['terrain'] }),
-  wind: rev({ id: 'wind', tone: 'neutral', weight: 6, minWave: 5, cooldown: 4, warn: 3, duration: 15, tags: ['air'] }),
-  secret_door: rev({
-    id: 'secret_door',
-    tone: 'neutral',
-    weight: 4,
-    minWave: 12,
-    cooldown: 8,
-    warn: 3,
-    duration: 0,
-    tags: ['terrain', 'spawner'],
-  }),
   frenzy: rev({ id: 'frenzy', tone: 'neutral', weight: 5, minWave: 5, cooldown: 4, warn: 2, duration: 12, tags: ['gold', 'speed'] }),
 };
 
@@ -72,14 +41,6 @@ export const RANDOM_EVENTS: Record<RandomEventId, RandomEventDef> = {
  * 负面事件的强度再乘 eventSeverity(D)：简单 0.9 / 普通 1.0 / 困难 1.15 / 噩梦 1.2 / 魔境 ≤ 1.32。
  */
 export const MONSTER_EVENTS = {
-  /** 茶歇时间：场上敌人每秒回复最大生命的比例（Boss 减半；被钢笔墨水沾上再减半） */
-  teaRegen: 0.012,
-  teaBossMul: 0.5,
-  /** 急救小队：修正液数量 = base + floor(波数 / perWaves)，上限 max；出怪间隔 */
-  medicBase: 2,
-  medicPerWaves: 12,
-  medicMax: 5,
-  medicInterval: 1.1,
   /** 护盾补给：护盾 = 最大生命 × ratio（叠加在现有护盾上） */
   shieldRatio: 0.25,
   /** 狂暴：敌人速度倍率 / 击杀金币倍率 */
@@ -87,8 +48,6 @@ export const MONSTER_EVENTS = {
   frenzyGold: 1.5,
   /** 赏金时刻：击杀金币倍率 */
   bountyGold: 2,
-  /** 加练：塔获得经验倍率 */
-  trainingXp: 2,
   /** 金币袋怪 */
   goldbag: {
     /** 多少秒没挨打开始回血；每秒回复最大生命比例 */

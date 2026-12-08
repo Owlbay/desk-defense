@@ -58,18 +58,14 @@ export function inDanger(w: IWorld): boolean {
 
 /**
  * 怪物类事件开始时要不要叫模型：
- *   always：金币袋怪 / 金色精英（集火）、急救小队（先打修正液）、茶歇 / 护盾补给（爆发输出）；
- *   spend：赏金 / 狂暴 / 加练——手里的钱够做一件有用的事（花在输出上）时才叫。
+ *   always：金币袋怪（集火）、护盾补给（爆发输出）；
+ *   spend：赏金 / 狂暴——手里的钱够做一件有用的事（花在输出上）时才叫。
  */
 export const EVENT_DECIDE: Partial<Record<RandomEventId, 'always' | 'spend'>> = {
   goldbag: 'always',
-  golden_elite: 'always',
-  medic_squad: 'always',
-  tea_break: 'always',
   shield_supply: 'always',
   bounty: 'spend',
   frenzy: 'spend',
-  training: 'spend',
 };
 
 /** 随机事件「开始」时是否值得叫模型（有预警的事件已在预警时叫过，这里只看没有预警的） */

@@ -1,7 +1,7 @@
 import { attackBudget, attackHpCap, checkAttackPlan } from '../config/attack';
 import { CAMPAIGN_WAVES } from '../config/campaign';
 import { CAPS } from '../config/difficulty';
-import { AFFIXES, ELITE, ENEMIES, GOLDEN } from '../config/enemies';
+import { ELITE, ENEMIES, GOLDEN } from '../config/enemies';
 import { CRATE_OPTIONS, DROP, EVENT_DIRECTOR, eventSeverity, MONSTER_EVENTS, RANDOM_EVENTS } from '../config/events';
 import { ABILITIES, ABILITY_FX, evoBranch, SPEC } from '../config/evolution';
 import { spawnerName } from '../config/maps';
@@ -165,9 +165,7 @@ export class World implements IWorld {
   private reserved = new Map<number, 'drop' | 'door'>();
   /** 出生点集合版本（变化后重新分配预告） */
   private spawnerVersion = 0;
-  private dropSeq = 0;
   private dropRatio = new Map<string, number>();
-  private landmarkKeys: Set<string>;
   // 自动波次
   private lastStarted: ActiveWave | null = null;
   private autoLastSecond = 0;
@@ -177,19 +175,11 @@ export class World implements IWorld {
   private pendingEvents: { id: RandomEventId | null; at: number; wave: number }[] = [];
   private eventLastWave = new Map<RandomEventId, number>();
   private eventFx = new Map<number, EventFx>();
-  private fanUntil = 0;
-  private windUntil = 0;
-  private windDir = 1;
-  private homeworkUntil = 0;
   // 怪物类事件（文档 09 §3.2）
-  private teaUntil = 0;
-  private teaRate = 0;
   private frenzyUntil = 0;
   private bountyUntil = 0;
-  private trainingUntil = 0;
   private daylightUntil = 0;
   private vaultUntil = 0;
-  private praiseWaves = new Set<number>();
   private bonusScore = 0;
   private projPool: Proj[] = [];
   private bucketHead: Int32Array;
@@ -213,7 +203,6 @@ export class World implements IWorld {
     this.mapDef = map;
     this.campaign = opts.mode === 'campaign';
     const layout = generateLayout(map.id, seed, !!opts.fixedLayout, this.campaign);
-    this.landmarkKeys = new Set(map.landmarks.map((o) => `${o.kind}@${o.x},${o.y}`));
     const cols = GRID_COLS;
     const rows = GRID_ROWS;
     const cells = new Uint8Array(cols * rows);
@@ -694,72 +683,6 @@ export class World implements IWorld {
     this.statsDirty = true;
   }
 
-  /** 地形被事件改变后：被压住 / 目标格变成障碍的地面敌人挪到最近的可走格，并重新寻路 */
-  private fixEnemies(): void {
-    const g = this.state.grid;
-    for (const e0 of this.state.enemies) {
-      const e = e0 as Enemy;
-      if (e.dead || e.flying) continue;
-      const ci = e.ccy * g.cols + e.ccx;
-      const ti = e.tcy * g.cols + e.tcx;
-      const okC = isPassableKind(g.cells[ci]) && g.dist[ci] < Infinity;
-      const okT = isPassableKind(g.cells[ti]) && g.dist[ti] < Infinity;
-      if (okT && (okC || ti !== ci)) {
-        if (okC && !(g.dist[ti] < g.dist[ci]) && ti !== ci) {
-          // 目标不再是下坡：回到当前格中心重新走
-          e.tcx = e.ccx;
-          e.tcy = e.ccy;
-        }
-        this.updateRemaining(e);
-        continue;
-      }
-      if (okC) {
-        e.tcx = e.ccx;
-        e.tcy = e.ccy;
-        this.updateRemaining(e);
-        continue;
-      }
-      // 当前格与目标格都被压住：找最近的可走格
-      let best = -1;
-      let bd = Infinity;
-      for (let i = 0; i < g.cells.length; i++) {
-        if (!isPassableKind(g.cells[i]) || !(g.dist[i] < Infinity)) continue;
-        const x = i % g.cols;
-        const y = (i - x) / g.cols;
-        const dx = x + 0.5 - e.x;
-        const dy = y + 0.5 - e.y;
-        const dd = dx * dx + dy * dy;
-        if (dd < bd - 1e-9) {
-          bd = dd;
-          best = i;
-        }
-      }
-      if (best < 0) continue;
-      const bx = best % g.cols;
-      const by = (best - bx) / g.cols;
-      e.x = bx + 0.5;
-      e.y = by + 0.5;
-      e.ccx = e.tcx = e.pcx = bx;
-      e.ccy = e.tcy = e.pcy = by;
-      this.updateRemaining(e);
-    }
-  }
-
-  private moveTowerTo(t: Tower, cx: number, cy: number): void {
-    const g = this.state.grid;
-    const from = t.cy * g.cols + t.cx;
-    if (g.towerAt[from] === t.uid) {
-      g.cells[from] = CellKind.Empty;
-      g.towerAt[from] = 0;
-    }
-    const to = cy * g.cols + cx;
-    g.cells[to] = CellKind.Tower;
-    g.towerAt[to] = t.uid;
-    t.cx = cx;
-    t.cy = cy;
-    this.statsDirty = true;
-  }
-
   private removeTower(t: Tower): void {
     const s = this.state;
     const i = t.cy * s.grid.cols + t.cx;
@@ -1019,7 +942,7 @@ export class World implements IWorld {
 
   private gainXp(t: Tower, amount: number, share = true): void {
     if (t.id === 'wall' || amount <= 0) return;
-    const a = amount * t.xpGainMul * this.xpGlobalMul * (this.trainingUntil > this.state.time ? MONSTER_EVENTS.trainingXp : 1);
+    const a = amount * t.xpGainMul * this.xpGlobalMul;
     if (t.level >= 10) {
       if (t.evoXpNext > 0 && this.canEvolveKind(t)) {
         t.evoXp += a;
@@ -1721,7 +1644,7 @@ export class World implements IWorld {
       if (aw.idx < aw.plan.entries.length || aw.alive > 0) continue;
       this.active.splice(i, 1);
       i--;
-      this.waveCleared(aw.plan.wave, aw);
+      this.waveCleared(aw.plan.wave);
       if ((s.phase as string) === 'perk') break;
     }
     if (this.active.length === 0 && s.phase === 'wave') s.phase = 'build';
@@ -1738,17 +1661,12 @@ export class World implements IWorld {
     return Math.round(g);
   }
 
-  private waveCleared(w: number, aw?: ActiveWave): void {
+  private waveCleared(w: number): void {
     const s = this.state;
     const D = s.params;
     this.clearedWaves++;
     this.lastCleared = Math.max(this.lastCleared, w);
     const bonus = Math.round((10 + 2 * w) * D.rewardMul);
-    // 老师表扬：本波得分 ×2
-    if (this.praiseWaves.has(w)) {
-      this.praiseWaves.delete(w);
-      this.bonusScore += 100 + Math.max(0, s.stats.kills - (aw?.kills0 ?? s.stats.kills));
-    }
     // 存钱罐
     let piggyGold = 0;
     let piggyT2 = 0;
@@ -2011,7 +1929,6 @@ export class World implements IWorld {
       let v = spd;
       if (e.jumping) v = 2 / 0.3;
       else if (e.slowUntil > t) v *= 1 - e.slowPct;
-      if (e.flying && this.fanUntil > t) v *= 1.4;
       let step = v * DT;
       if (e.flying) {
         e.flyT += step;
@@ -2025,7 +1942,7 @@ export class World implements IWorld {
         const px = -(e.fy1 - e.fy0) / e.flyLen;
         const py = (e.fx1 - e.fx0) / e.flyLen;
         const taper = Math.min(1, e.flyT, e.flyLen - e.flyT);
-        const amp = this.fanUntil > t ? 0.7 : 0.25;
+        const amp = 0.25;
         const off = Math.sin(e.flyT * 2.2 + e.flyPhase) * amp * taper;
         const nx = bx + px * off;
         const ny = by + py * off;
@@ -2226,11 +2143,6 @@ export class World implements IWorld {
       if (e.affixes.includes('regen') && e.hp < e.maxHp) {
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.02 * DT * (e.inkStacks > 0 ? 0.5 : 1));
       }
-      // 茶歇时间：全场回血（Boss 减半，钢笔墨水再减半）
-      if (this.teaUntil > t && e.hp < e.maxHp) {
-        const r = this.teaRate * (e.boss ? MONSTER_EVENTS.teaBossMul : 1) * (e.inkStacks > 0 ? 0.5 : 1);
-        e.hp = Math.min(e.maxHp, e.hp + e.maxHp * r * DT);
-      }
       // 金币袋怪：一段时间没挨打就快速回血
       if (e.id === 'goldbag' && e.hp < e.maxHp && t - e.lastHit >= MONSTER_EVENTS.goldbag.regenDelay) {
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * MONSTER_EVENTS.goldbag.regen * DT * (e.inkStacks > 0 ? 0.5 : 1));
@@ -2424,7 +2336,7 @@ export class World implements IWorld {
     }
     if (a > 1e-6) {
       if ((flags & (F_IGNORE_ARMOR | F_DOT | F_TRUE)) === 0) {
-        let armor = e.armor + (this.homeworkUntil > now ? 3 : 0) - (t ? t.pierce : 0);
+        let armor = e.armor + (t ? t.pierce : 0);
         if (armor < 0) armor = 0;
         a = Math.max(1, a - armor);
       }
@@ -3900,7 +3812,6 @@ export class World implements IWorld {
     const s = this.state;
     const ps = s.projectiles;
     const n0 = ps.length;
-    const windy = this.windUntil > s.time;
     for (let i = 0; i < n0; i++) {
       const p = ps[i] as Proj;
       if (p.dead) continue;
@@ -3922,16 +3833,11 @@ export class World implements IWorld {
         p.y = p.ty;
         p.dead = true;
         if (e && !e.dead) {
-          // 窗外起风：弹道偏移，30% 落空（胶团落在偏一点的位置）
-          if (windy && this.rng.next() < 0.3) {
-            if (p.kind === 'glue') this.glueLand(p.tower, p.x + this.windDir * 0.7, p.y, p.dmg);
-            else this.emit({ type: 'dodge', x: e.x, y: e.y });
-          } else this.projHit(p, e);
+          this.projHit(p, e);
         } else if (p.kind === 'glue') this.glueLand(p.tower, p.x, p.y, p.dmg);
       } else {
         p.x += (dx / d) * step;
         p.y += (dy / d) * step;
-        if (windy) p.x += this.windDir * 0.8 * DT;
         p.angle = Math.atan2(dy, dx);
       }
     }
@@ -4062,13 +3968,6 @@ export class World implements IWorld {
 
   private moveRuler(p: Proj): void {
     const step = p.speed * DT;
-    if (this.windUntil > this.state.time) {
-      p.vx += this.windDir * 0.3 * DT;
-      const l = Math.hypot(p.vx, p.vy) || 1;
-      p.vx /= l;
-      p.vy /= l;
-      p.angle = Math.atan2(p.vy, p.vx);
-    }
     p.x += p.vx * step;
     p.y += p.vy * step;
     p.travelled += step;
@@ -4842,55 +4741,17 @@ export class World implements IWorld {
     let area: RandomEventState['area'];
     const inWave = s.phase === 'wave' && this.lastStarted !== null && this.active.includes(this.lastStarted);
     switch (id) {
-      case 'drop_box': {
-        const drops = s.spawners.filter((k) => k.kind === 'drop').length;
-        if (drops >= s.params.maxDrops) return false;
-        const i = this.findDropCell();
-        if (i < 0) return false;
-        const cx = i % s.grid.cols;
-        const cy = (i - cx) / s.grid.cols;
-        const dropId = `drop-${++this.dropSeq}`;
-        const sp: SpawnerState = liveText(
-          {
-            id: dropId,
-            kind: 'drop',
-            cells: [{ x: cx, y: cy }],
-            active: false,
-            warnUntil: now + warn,
-            demolishCost: this.demolishCost(),
-            icon: this.dropIcon(),
-          } as SpawnerState,
-          { name: () => spawnerName(dropId) },
-        );
-        s.spawners.push(sp);
-        this.reserved.set(i, 'drop');
-        fx.spawner = sp.id;
-        area = { x: cx, y: cy, w: 1, h: 1 };
-        this.emit({ type: 'spawnerDrop', id: sp.id, x: cx, y: cy, phase: 'warn' });
-        break;
-      }
       case 'lamp_outage':
         if (!this.towerList.some((t) => t.id === 'lamp')) return false;
         break;
-      case 'books_fall': {
-        const b = this.findBooks();
-        if (!b) return false;
-        fx.books = b;
-        area = { ...b };
-        break;
-      }
-      case 'homework_check':
       case 'nap':
       case 'reinforce':
-      case 'praise':
         if (!inWave) return false;
         break;
-      case 'tea_break':
       case 'shield_supply':
       case 'frenzy':
         if (!inWave || !s.enemies.some((e) => !(e as Enemy).dead)) return false;
         break;
-      case 'medic_squad':
       case 'goldbag': {
         if (!inWave) return false;
         const from = this.pickSpawnSlot(this.lastStarted!.plan.wave);
@@ -4900,9 +4761,6 @@ export class World implements IWorld {
         if (sp) area = cellBounds(sp.cells);
         break;
       }
-      case 'golden_elite':
-        if (!inWave || !this.goldenTarget()) return false;
-        break;
       case 'coffee_spill': {
         const atk = this.towerList.filter((t) => t.def.attacks);
         if (!atk.length) return false;
@@ -4916,44 +4774,9 @@ export class World implements IWorld {
         fx.area = area;
         break;
       }
-      case 'inspiration':
-        if (!this.towerList.some((t) => this.canGainHalf(t))) return false;
-        break;
       case 'supply_crate':
         if (s.pickups.some((p) => p.kind === 'crate') || s.crateChoice) return false;
         break;
-      case 'tidy': {
-        const td = this.findTidy();
-        if (!td) return false;
-        fx.tidy = td;
-        area = { x: td.from.x, y: td.from.y, w: td.from.w, h: td.from.h };
-        break;
-      }
-      case 'secret_door': {
-        const g = s.grid;
-        const cands = s.spawners.filter(
-          (k) =>
-            k.kind === 'hidden' &&
-            !k.active &&
-            k.cells.every((c) => {
-              const i = c.y * g.cols + c.x;
-              return g.cells[i] === CellKind.Empty && !this.reserved.has(i) && g.dist[i] < Infinity;
-            }),
-        );
-        if (!cands.length) return false;
-        const sp = cands[this.evRng.int(cands.length)];
-        for (const c of sp.cells) this.reserved.set(c.y * g.cols + c.x, 'door');
-        fx.spawner = sp.id;
-        const xs = sp.cells.map((c) => c.x);
-        const ys = sp.cells.map((c) => c.y);
-        area = {
-          x: Math.min(...xs),
-          y: Math.min(...ys),
-          w: Math.max(...xs) - Math.min(...xs) + 1,
-          h: Math.max(...ys) - Math.min(...ys) + 1,
-        };
-        break;
-      }
       default:
         break;
     }
@@ -4993,36 +4816,12 @@ export class World implements IWorld {
     s.eventLog.push(liveText({ wave: s.wave, id: ev.id } as WorldState['eventLog'][number], { name: () => evDef.name }));
     this.emitRandomEvent(ev, 'start');
     switch (ev.id) {
-      case 'drop_box': {
-        const sp = s.spawners.find((k) => k.id === fx.spawner);
-        if (sp && !sp.active) this.landDrop(sp);
-        break;
-      }
       case 'lamp_outage':
         for (const t of this.towerList) {
           if (t.id !== 'lamp') continue;
           t.disabledUntil = Math.max(t.disabledUntil, ev.endsAt);
           this.emit({ type: 'towerDisabled', uid: t.uid, until: t.disabledUntil });
         }
-        break;
-      case 'fan':
-        this.fanUntil = Math.max(this.fanUntil, ev.endsAt);
-        break;
-      case 'books_fall': {
-        let b = fx.books && this.booksPlan(fx.books, true) ? fx.books : null;
-        if (!b) {
-          const alt = this.findBooks();
-          if (alt && this.booksPlan(alt, true)) b = alt;
-        }
-        if (b) ev.area = { ...b };
-        break;
-      }
-      case 'homework_check':
-        this.homeworkUntil = Math.max(this.homeworkUntil, ev.endsAt);
-        break;
-      case 'tea_break':
-        this.teaUntil = Math.max(this.teaUntil, ev.endsAt);
-        this.teaRate = MONSTER_EVENTS.teaRegen * eventSeverity(s.params.eventHostile);
         break;
       case 'shield_supply': {
         const ratio = MONSTER_EVENTS.shieldRatio * eventSeverity(s.params.eventHostile);
@@ -5037,12 +4836,6 @@ export class World implements IWorld {
         this.toast('core.toast.shieldSupply', 'warn', { n });
         break;
       }
-      case 'medic_squad': {
-        const G = MONSTER_EVENTS;
-        const n = Math.min(G.medicMax, G.medicBase + Math.floor(Math.max(1, s.wave) / G.medicPerWaves));
-        if (this.injectGroup('whiteout', n, G.medicInterval, fx.spawner)) this.toast('core.toast.medicSquad', 'warn', { n });
-        break;
-      }
       case 'frenzy':
         this.frenzyUntil = Math.max(this.frenzyUntil, ev.endsAt);
         break;
@@ -5053,14 +4846,6 @@ export class World implements IWorld {
       }
       case 'bounty':
         this.bountyUntil = Math.max(this.bountyUntil, ev.endsAt);
-        break;
-      case 'golden_elite': {
-        const name = this.makeGolden();
-        if (name) this.toast('core.toast.goldenElite', 'good', { name });
-        break;
-      }
-      case 'training':
-        this.trainingUntil = Math.max(this.trainingUntil, ev.endsAt);
         break;
       case 'coffee_spill': {
         const a = fx.area ?? ev.area;
@@ -5082,15 +4867,6 @@ export class World implements IWorld {
         for (let k = 0; k < n; k++) this.spawnPickup('coin', v, ev.endsAt);
         break;
       }
-      case 'inspiration': {
-        const cands = this.towerList.filter((t) => this.canGainHalf(t));
-        if (cands.length) {
-          const t = cands[this.evRng.int(cands.length)];
-          this.grantHalfLevel(t);
-          this.toast('core.toast.inspiration', 'good', { tower: t.def.name });
-        }
-        break;
-      }
       case 'nap':
         for (const e0 of s.enemies) {
           const e = e0 as Enemy;
@@ -5100,30 +4876,9 @@ export class World implements IWorld {
         }
         this.emit({ type: 'pulse', x: s.grid.cols / 2, y: s.grid.rows / 2, r: 9, color: 'cyan' });
         break;
-      case 'praise':
-        if (this.lastStarted) this.praiseWaves.add(this.lastStarted.plan.wave);
-        break;
       case 'supply_crate':
         this.spawnPickup('crate', 0, ev.endsAt);
         break;
-      case 'tidy': {
-        let td = fx.tidy && this.tidyOk(fx.tidy) ? fx.tidy : null;
-        if (!td) td = this.findTidy();
-        if (td) {
-          this.applyTidy(td);
-          ev.area = { x: td.to.x, y: td.to.y, w: td.to.w, h: td.to.h };
-        }
-        break;
-      }
-      case 'wind':
-        this.windUntil = Math.max(this.windUntil, ev.endsAt);
-        this.windDir = this.evRng.next() < 0.5 ? -1 : 1;
-        break;
-      case 'secret_door': {
-        const sp = s.spawners.find((k) => k.id === fx.spawner);
-        if (sp) this.openHidden(sp);
-        break;
-      }
     }
     void now;
   }
@@ -5133,24 +4888,6 @@ export class World implements IWorld {
     ev.phase = 'done';
     this.eventFx.delete(ev.uid);
     this.emitRandomEvent(ev, 'end');
-  }
-
-  private canGainHalf(t: Tower): boolean {
-    if (t.id === 'wall') return false;
-    if (t.level >= 10) return this.canEvolveKind(t) && t.evoXpNext > 0 && t.evoXp < t.evoXpNext;
-    return !(t.level === 9 && t.xp >= t.xpNext);
-  }
-
-  /** 半级经验（灵感闪现事件） */
-  private grantHalfLevel(t: Tower): void {
-    if (t.level >= 10) {
-      t.evoXp += 0.5 * xpForLevel(9);
-      this.processEvoXp(t);
-    } else if (t.level === 9) t.xp = Math.min(t.xpNext, t.xp + 0.5 * t.xpNext);
-    else {
-      t.xp += 0.5 * t.xpNext;
-      this.processXpLevels(t);
-    }
   }
 
   /** 敌军增援：给最近开始的一波追加一组敌人，从随机出生点出来 */
@@ -5207,55 +4944,6 @@ export class World implements IWorld {
       .sort((a, b) => a.at - b.at);
     aw.plan.entries.push(...tail);
     return true;
-  }
-
-  private canBeGolden(id: EnemyId, boss: boolean): boolean {
-    return !boss && !AFFIXES.golden.notOn?.includes(id);
-  }
-
-  /** 金色精英的目标：本波还没出场的第一个合适敌人；没有就选场上离出口最远的 */
-  private goldenTarget(): { entry: SpawnEntry } | { enemy: Enemy } | null {
-    const aw = this.lastStarted;
-    if (aw && this.active.includes(aw)) {
-      for (let i = aw.idx; i < aw.plan.entries.length; i++) {
-        const en = aw.plan.entries[i];
-        if (en.gi >= 0 && this.canBeGolden(en.enemy, ENEMIES[en.enemy].boss) && !en.affixes.includes('golden')) return { entry: en };
-      }
-    }
-    let best: Enemy | null = null;
-    for (const e0 of this.state.enemies) {
-      const e = e0 as Enemy;
-      if (e.dead || !this.canBeGolden(e.id, e.boss) || e.affixes.includes('golden')) continue;
-      if (!best || e.remaining > best.remaining) best = e;
-    }
-    return best ? { enemy: best } : null;
-  }
-
-  /** 金色精英：把一个敌人变成带 golden 词缀的精英；返回敌人名 */
-  private makeGolden(): string | null {
-    const tg = this.goldenTarget();
-    if (!tg) return null;
-    if ('entry' in tg) {
-      const en = tg.entry;
-      en.affixes = [...en.affixes.filter((a) => !(AFFIXES.golden.excludes ?? []).includes(a)), 'golden'];
-      en.elite = true;
-      return ENEMIES[en.enemy].name;
-    }
-    const e = tg.enemy;
-    const mul = (e.elite ? 1 : ELITE.hp) * GOLDEN.hp;
-    e.hp *= mul;
-    e.maxHp *= mul;
-    e.armor += GOLDEN.armor;
-    if (!e.elite) {
-      e.bounty *= ELITE.bounty;
-      e.xpVal *= ELITE.xp;
-      e.scale *= ELITE.scale;
-      e.radius *= ELITE.scale;
-      e.elite = true;
-    }
-    e.affixes = [...e.affixes.filter((a) => !(AFFIXES.golden.excludes ?? []).includes(a)), 'golden'];
-    this.emit({ type: 'pulse', x: e.x, y: e.y, r: 1, color: 'gold' });
-    return ENEMIES[e.id].name;
   }
 
   /** 在 (x,y) 附近爆出 n 枚硬币（总额 total），可点击收集 */
@@ -5356,112 +5044,6 @@ export class World implements IWorld {
     return DROP.demolishBase + DROP.demolishPerWave * Math.max(1, this.state.wave);
   }
 
-  private dropIcon(): EnemyId {
-    const groups = this.state.nextWave.groups.filter((g) => !ENEMIES[g.enemy].boss);
-    if (!groups.length) return 'crumb';
-    return groups[this.evRng.int(groups.length)].enemy;
-  }
-
-  private isHiddenCell(i: number): boolean {
-    const g = this.state.grid;
-    const x = i % g.cols;
-    const y = (i - x) / g.cols;
-    for (const sp of this.state.spawners) if (sp.kind === 'hidden' && sp.cells.some((c) => c.x === x && c.y === y)) return true;
-    return false;
-  }
-
-  /** 空降点候选：空地、离出口 ≥ DROP.minExitDist 格、周围 1 格内没有塔、落地后所有出生点与敌人仍可达 */
-  private findDropCell(exclude = -1): number {
-    const s = this.state;
-    const g = s.grid;
-    const cands: number[] = [];
-    for (let i = 0; i < g.cells.length; i++) {
-      if (i === exclude || g.cells[i] !== CellKind.Empty || this.reserved.has(i) || !(g.dist[i] < Infinity) || this.isHiddenCell(i))
-        continue;
-      const x = i % g.cols;
-      const y = (i - x) / g.cols;
-      let near = false;
-      for (const ex of g.exits) if (Math.hypot(ex.x - x, ex.y - y) < DROP.minExitDist) near = true;
-      if (near) continue;
-      for (let k = 0; k < 8 && !near; k++) {
-        const nx = x + N8X[k];
-        const ny = y + N8Y[k];
-        if (nx < 0 || ny < 0 || nx >= g.cols || ny >= g.rows) continue;
-        if (g.towerAt[ny * g.cols + nx]) near = true;
-      }
-      if (near) continue;
-      cands.push(i);
-    }
-    for (let k = cands.length - 1; k > 0; k--) {
-      const j = this.evRng.int(k + 1);
-      const t = cands[k];
-      cands[k] = cands[j];
-      cands[j] = t;
-    }
-    for (let k = 0; k < Math.min(40, cands.length); k++) {
-      const i = cands[k];
-      const tmp = this.tempCells(-1, -1);
-      tmp[i] = CellKind.Obstacle;
-      if (this.validate(tmp, this.distScratch) !== 0) continue;
-      if (this.exitStep(i, tmp, this.distScratch) < 0) continue;
-      return i;
-    }
-    return -1;
-  }
-
-  /** 落地：占格、推开 3×3 内的敌人、重算流场、开始出怪 */
-  private landDrop(sp: SpawnerState): void {
-    const s = this.state;
-    const g = s.grid;
-    let c = sp.cells[0];
-    let i = c.y * g.cols + c.x;
-    this.reserved.delete(i);
-    const tmp = this.tempCells(-1, -1);
-    tmp[i] = CellKind.Obstacle;
-    const ok = g.cells[i] === CellKind.Empty && this.validate(tmp, this.distScratch) === 0 && this.exitStep(i, tmp, this.distScratch) >= 0;
-    if (!ok) {
-      // 原落点不再可行（极少见）：换一个候选点
-      const alt = this.findDropCell(i);
-      if (alt < 0) {
-        this.closeDrop(sp, 'close');
-        return;
-      }
-      i = alt;
-      c = { x: i % g.cols, y: Math.floor(i / g.cols) };
-      sp.cells = [c];
-    }
-    g.cells[i] = CellKind.Obstacle;
-    sp.active = true;
-    const waves = DROP.minWaves + this.evRng.int(DROP.maxWaves - DROP.minWaves + 1);
-    sp.expiresAfterWave = s.wave + waves;
-    sp.demolishCost = this.demolishCost();
-    this.dropRatio.set(sp.id, Math.round((DROP.ratioMin + this.evRng.next() * (DROP.ratioMax - DROP.ratioMin)) * 100) / 100);
-    this.pushEnemies(c.x + 0.5, c.y + 0.5);
-    this.terrainChanged();
-    this.fixEnemies();
-    this.spawnersChanged();
-    this.emit({ type: 'spawnerDrop', id: sp.id, x: c.x, y: c.y, phase: 'land' });
-    this.emit({ type: 'terrainChanged', reason: 'drop' });
-  }
-
-  /** 落地冲击：3×3 内的地面敌人向外推开（不越过当前路段） */
-  private pushEnemies(x: number, y: number): void {
-    for (const e0 of this.state.enemies) {
-      const e = e0 as Enemy;
-      if (e.dead || e.flying) continue;
-      const dx = e.x - x;
-      const dy = e.y - y;
-      if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) continue;
-      const d = Math.hypot(dx, dy) || 1;
-      const x0 = Math.min(e.ccx, e.tcx) + 0.1;
-      const x1 = Math.max(e.ccx, e.tcx) + 0.9;
-      const y0 = Math.min(e.ccy, e.tcy) + 0.1;
-      const y1 = Math.max(e.ccy, e.tcy) + 0.9;
-      e.x = Math.max(x0, Math.min(x1, e.x + (dx / d) * 0.35));
-      e.y = Math.max(y0, Math.min(y1, e.y + (dy / d) * 0.35));
-    }
-  }
-
   private closeDrop(sp: SpawnerState, reason: 'close' | 'demolish'): void {
     const s = this.state;
     const g = s.grid;
@@ -5503,20 +5085,6 @@ export class World implements IWorld {
 
   // ───────────────────────── 暗门（隐藏出生点） ─────────────────────────
 
-  private openHidden(sp: SpawnerState): void {
-    const s = this.state;
-    const g = s.grid;
-    for (const c of sp.cells) this.reserved.delete(c.y * g.cols + c.x);
-    if (sp.cells.some((c) => g.cells[c.y * g.cols + c.x] !== CellKind.Empty)) return;
-    for (const c of sp.cells) g.cells[c.y * g.cols + c.x] = CellKind.Spawn;
-    sp.active = true;
-    sp.expiresAfterWave = s.wave + 3;
-    this.terrainChanged();
-    this.spawnersChanged();
-    this.emit({ type: 'terrainChanged', reason: 'event' });
-    this.toast('core.toast.secretDoor', 'warn', { name: spawnerName(sp.id) });
-  }
-
   private closeHidden(sp: SpawnerState): void {
     const g = this.state.grid;
     for (const c of sp.cells) {
@@ -5531,160 +5099,6 @@ export class World implements IWorld {
   }
 
   // ───────────────────────── 书本倒下 / 桌面整理 ─────────────────────────
-
-  private enemyOnCell(i: number): boolean {
-    const g = this.state.grid;
-    for (const e0 of this.state.enemies) {
-      const e = e0 as Enemy;
-      if (e.dead || e.flying) continue;
-      if (e.ccy * g.cols + e.ccx === i || e.tcy * g.cols + e.tcx === i) return true;
-    }
-    return false;
-  }
-
-  private findBooks(): { x: number; y: number; w: number; h: number } | null {
-    const g = this.state.grid;
-    for (let tries = 0; tries < 60; tries++) {
-      const horiz = this.evRng.next() < 0.5;
-      const w = horiz ? 3 : 1;
-      const h = horiz ? 1 : 3;
-      const x0 = this.evRng.int(g.cols - w + 1);
-      const y0 = this.evRng.int(g.rows - h + 1);
-      const rect = { x: x0, y: y0, w, h };
-      let ok = true;
-      for (let y = y0; y < y0 + h && ok; y++)
-        for (let x = x0; x < x0 + w; x++) {
-          const i = y * g.cols + x;
-          const k = g.cells[i];
-          if ((k !== CellKind.Empty && k !== CellKind.Tower) || this.reserved.has(i) || this.isHiddenCell(i)) {
-            ok = false;
-            break;
-          }
-        }
-      if (ok && this.booksPlan(rect, false)) return rect;
-    }
-    return null;
-  }
-
-  /**
-   * 书本落下的可行性（commit = true 时执行）：三格变成障碍；压到的塔推到最近的空格（等级保留），
-   * 任何时候都不能堵死出生点或困住敌人。
-   */
-  private booksPlan(rect: { x: number; y: number; w: number; h: number }, commit: boolean): boolean {
-    const s = this.state;
-    const g = s.grid;
-    const tmp = new Uint8Array(this.tempCells(-1, -1));
-    const hit: Tower[] = [];
-    for (let y = rect.y; y < rect.y + rect.h; y++)
-      for (let x = rect.x; x < rect.x + rect.w; x++) {
-        const i = y * g.cols + x;
-        const k = g.cells[i];
-        if ((k !== CellKind.Empty && k !== CellKind.Tower) || this.reserved.has(i)) return false;
-        if (k === CellKind.Tower) {
-          const t = s.towers.get(g.towerAt[i]) as Tower | undefined;
-          if (t) hit.push(t);
-        }
-        tmp[i] = CellKind.Obstacle;
-      }
-    const d = new Float32Array(g.cells.length);
-    if (this.validate(tmp, d) !== 0) return false;
-    const moves: { t: Tower; x: number; y: number }[] = [];
-    for (const t of hit) {
-      const order: number[] = [];
-      for (let i = 0; i < tmp.length; i++) if (tmp[i] === CellKind.Empty && !this.reserved.has(i)) order.push(i);
-      const dd = (i: number) => {
-        const x = i % g.cols;
-        const y = (i - x) / g.cols;
-        return (x - t.cx) * (x - t.cx) + (y - t.cy) * (y - t.cy);
-      };
-      order.sort((a, b) => dd(a) - dd(b) || a - b);
-      let placed = -1;
-      for (const i of order) {
-        if (this.enemyOnCell(i)) continue;
-        tmp[i] = CellKind.Tower;
-        if (this.validate(tmp, d) === 0) {
-          placed = i;
-          break;
-        }
-        tmp[i] = CellKind.Empty;
-      }
-      if (placed < 0) return false;
-      moves.push({ t, x: placed % g.cols, y: Math.floor(placed / g.cols) });
-    }
-    if (!commit) return true;
-    for (const m of moves) {
-      const fx = m.t.cx;
-      const fy = m.t.cy;
-      this.moveTowerTo(m.t, m.x, m.y);
-      this.emit({ type: 'towerMoved', uid: m.t.uid, fromX: fx, fromY: fy, cx: m.x, cy: m.y });
-    }
-    for (let y = rect.y; y < rect.y + rect.h; y++)
-      for (let x = rect.x; x < rect.x + rect.w; x++) {
-        const i = y * g.cols + x;
-        g.cells[i] = CellKind.Obstacle;
-        g.towerAt[i] = 0;
-      }
-    g.obstacles.push({ kind: 'books', x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-    this.terrainChanged();
-    this.fixEnemies();
-    this.emit({ type: 'terrainChanged', reason: 'event' });
-    return true;
-  }
-
-  private findTidy(): { from: Obstacle; to: Obstacle } | null {
-    const g = this.state.grid;
-    const pieces = g.obstacles.filter((o) => !this.landmarkKeys.has(`${o.kind}@${o.x},${o.y}`));
-    if (!pieces.length) return null;
-    const from = pieces[this.evRng.int(pieces.length)];
-    for (let tries = 0; tries < 60; tries++) {
-      const rot = from.w !== from.h && this.evRng.next() < 0.5;
-      const w = rot ? from.h : from.w;
-      const h = rot ? from.w : from.h;
-      const to: Obstacle = { kind: from.kind, x: this.evRng.int(g.cols - w + 1), y: this.evRng.int(g.rows - h + 1), w, h };
-      if (to.x === from.x && to.y === from.y) continue;
-      const td = { from, to };
-      if (this.tidyOk(td)) return td;
-    }
-    return null;
-  }
-
-  private inRect(o: { x: number; y: number; w: number; h: number }, x: number, y: number): boolean {
-    return x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h;
-  }
-
-  /** 整理后的位置：空地（或原位置）、离出生点 / 出口至少 1 格、通过可达性校验 */
-  private tidyOk(td: { from: Obstacle; to: Obstacle }): boolean {
-    const s = this.state;
-    const g = s.grid;
-    if (!g.obstacles.includes(td.from)) return false;
-    const special: { x: number; y: number }[] = [...g.exits];
-    for (const sp of s.spawners) special.push(...sp.cells);
-    const { to } = td;
-    for (let y = to.y; y < to.y + to.h; y++)
-      for (let x = to.x; x < to.x + to.w; x++) {
-        const i = y * g.cols + x;
-        const own = this.inRect(td.from, x, y);
-        if (!own && (g.cells[i] !== CellKind.Empty || this.reserved.has(i) || this.isHiddenCell(i) || this.enemyOnCell(i))) return false;
-        for (const c of special) if (Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1) return false;
-      }
-    const tmp = new Uint8Array(this.tempCells(-1, -1));
-    for (let y = td.from.y; y < td.from.y + td.from.h; y++)
-      for (let x = td.from.x; x < td.from.x + td.from.w; x++) tmp[y * g.cols + x] = CellKind.Empty;
-    for (let y = to.y; y < to.y + to.h; y++) for (let x = to.x; x < to.x + to.w; x++) tmp[y * g.cols + x] = CellKind.Obstacle;
-    return this.validate(tmp, this.distScratch) === 0;
-  }
-
-  private applyTidy(td: { from: Obstacle; to: Obstacle }): void {
-    const g = this.state.grid;
-    const { from, to } = td;
-    for (let y = from.y; y < from.y + from.h; y++) for (let x = from.x; x < from.x + from.w; x++) g.cells[y * g.cols + x] = CellKind.Empty;
-    for (let y = to.y; y < to.y + to.h; y++) for (let x = to.x; x < to.x + to.w; x++) g.cells[y * g.cols + x] = CellKind.Obstacle;
-    const k = g.obstacles.indexOf(from);
-    if (k >= 0) g.obstacles[k] = { ...to };
-    this.terrainChanged();
-    this.fixEnemies();
-    this.emit({ type: 'terrainChanged', reason: 'tidy' });
-  }
 
   // ───────────────────────── 塔信息 ─────────────────────────
 

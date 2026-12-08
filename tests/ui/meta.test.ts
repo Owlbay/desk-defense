@@ -260,12 +260,18 @@ describe('custom share code · dynamic battlefield (doc 09)', () => {
       waveGap: 9,
       waveMax: 45,
     };
-    const code = encodeShare({ params, map: 'ch2', base: 'nightmare', events: { fan: false, coins: false, nap: true }, autoWave: false });
+    const code = encodeShare({
+      params,
+      map: 'ch2',
+      base: 'nightmare',
+      events: { lamp_outage: false, coins: false, nap: true },
+      autoWave: false,
+    });
     const r = decodeShare(code, NORMAL);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.params).toEqual(params);
-    expect(r.value.events).toEqual({ fan: false, coins: false });
+    expect(r.value.events).toEqual({ lamp_outage: false, coins: false });
     expect(r.value.autoWave).toBe(false);
   });
 
@@ -279,7 +285,7 @@ describe('custom share code · dynamic battlefield (doc 09)', () => {
     expect(r.value.events).toBeUndefined();
     expect(r.value.autoWave).toBeUndefined();
     const bad = decodeShare(
-      btoa(JSON.stringify({ v: 1, p: { ...old, spawnMode: 'teleport', waveGap: 999, eventHostile: -1 }, e: ['fan', 'nope', 3] })),
+      btoa(JSON.stringify({ v: 1, p: { ...old, spawnMode: 'teleport', waveGap: 999, eventHostile: -1 }, e: ['coins', 'nope', 3] })),
       NORMAL,
     );
     expect(bad.ok).toBe(true);
@@ -287,7 +293,7 @@ describe('custom share code · dynamic battlefield (doc 09)', () => {
     expect(bad.value.params.spawnMode).toBe('roundRobin');
     expect(bad.value.params.waveGap).toBe(30);
     expect(bad.value.params.eventHostile).toBe(0);
-    expect(bad.value.events).toEqual({ fan: false });
+    expect(bad.value.events).toEqual({ coins: false });
   });
 });
 

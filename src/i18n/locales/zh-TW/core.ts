@@ -62,16 +62,13 @@ export default {
   'core.toast.bossIncoming': 'Boss 來襲：{name}！',
   'core.toast.legendPromoted': '{tower} 晉升傳奇·{branch}',
   'core.toast.legendHalfCost': '{tower} 傳奇升級費用減半',
-  'core.toast.inspiration': '靈光一閃：{tower} 獲得半級經驗',
   'core.toast.reinforce': '敵軍增援：{name} ×{n}',
   'core.toast.crate': '補給：{name}',
   'core.toast.secretDoor': '暗門開啟：{name}',
   'core.toast.shieldSupply': '護盾補給：{n} 個敵人獲得護盾',
-  'core.toast.medicSquad': '急救小隊：修正液 ×{n} 趕來',
   'core.toast.goldbag': '金幣袋怪出現了 ×{n}，快打！',
   'core.toast.goldbagKilled': '金幣袋怪被打爆了，硬幣自動收下！',
   'core.toast.goldbagEscaped': '金幣袋怪跑了，捲走 {n} 金幣',
-  'core.toast.goldenElite': '金色菁英：{name}',
 
   // ── 塔資訊面板（TowerInfo） ──
   'core.info.tierMythic': '神話·{form}',

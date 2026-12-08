@@ -835,7 +835,7 @@ describe('budget policy (soft / hard / ask)', () => {
 
 // ───────────────────────── 进攻路线 ─────────────────────────
 
-function checkRoutes(w: IWorld): { drops: number; warns: number } {
+function checkRoutes(w: IWorld): void {
   const rs = groundRoutes(w);
   for (const r of rs) {
     expect(expandWaypoints(compressWaypoints(r.cells))).toEqual(r.cells);
@@ -846,13 +846,10 @@ function checkRoutes(w: IWorld): { drops: number; warns: number } {
   // 开放的路线与世界自己的路线一致
   const open = rs.filter((r) => r.status === 'open').map((r) => r.cells);
   expect(open).toEqual(w.currentPaths());
-  return { drops: rs.filter((r) => r.kind === 'drop').length, warns: rs.filter((r) => r.status === 'warn').length };
 }
 
 describe('attack routes', () => {
-  it('waypoint compression is exact on all maps, random layouts and drop spawners', async () => {
-    let drops = 0;
-    let warns = 0;
+  it('waypoint compression is exact on all maps and random layouts', async () => {
     for (const map of ['ch1', 'ch2', 'ch3'] as MapId[]) {
       for (const seed of ['r1', 'r2']) {
         const w = createWorld({ ...OPTS, map, difficulty: 'hard', seed: `${map}-${seed}` });
@@ -861,14 +858,10 @@ describe('attack routes', () => {
         for (let p = sched.advance(); p; p = sched.advance()) {
           await bot.decide(p.reasons);
           sched.markDecided();
-          const c = checkRoutes(w);
-          drops += c.drops;
-          warns += c.warns;
+          checkRoutes(w);
         }
       }
     }
-    expect(drops).toBeGreaterThan(0);
-    expect(warns).toBeGreaterThan(0);
   }, 60_000);
 
   it('compressWaypoints keeps only turn points', () => {

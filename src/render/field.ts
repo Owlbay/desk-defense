@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import type { EnemyId, GameEvent, Obstacle, PickupState, RandomEventState, SpawnerState, WorldState } from '../core/types';
 import { ui } from '../game/UiStore';
 import { t } from '../i18n';
-import { cellBounds, drawObstacle, obstacleKey } from './background';
+import { cellBounds } from './background';
 import type { RenderCtx } from './ctx';
 import { enemyAsset } from './enemies';
 import { dashCircle } from './input';
@@ -42,17 +42,8 @@ interface Flyer {
   delay: number;
 }
 
-interface FallingObstacle {
-  o: Obstacle;
-  key: string;
-  t: number;
-  g: Phaser.GameObjects.Graphics;
-  drawn: boolean;
-}
-
 const FALL_T = 0.45;
 const FOLD_T = 0.45;
-const OBST_FALL_T = 0.5;
 const COIN_TARGET = { x: 14, y: 12 };
 
 /** 小敌人图标（预告 / 纸箱印章） */
@@ -99,8 +90,7 @@ export class FieldLayer {
   private iconN = 0;
   private stampIcons = new Map<string, MiniIcon>();
   private coins: Flyer[] = [];
-  private falling: FallingObstacle[] = [];
-  /** 正在下落、暂不画进背景的障碍物 */
+  /** 暂不画进背景的障碍物（目前总是空的） */
   readonly hiddenObstacles = new Set<string>();
   private pickupBorn = new Map<number, number>();
   private pickupSeen = new Set<number>();
@@ -244,23 +234,8 @@ export class FieldLayer {
     const low = this.ctx.quality === 'low';
     const areaC = ev.area ? { x: P(ev.area.x + ev.area.w / 2), y: P(ev.area.y + ev.area.h / 2) } : null;
     switch (ev.id) {
-      case 'praise': {
-        for (let i = 0; i < (low ? 6 : 14); i++) fx.sparkle(Math.random() * BOARD_W, Math.random() * BOARD_H, C.goldLight, 2, 12);
-        fx.ring(BOARD_W / 2, BOARD_H / 2, 10, BOARD_H * 0.6, C.goldLight, 0.7, 4, true);
-        break;
-      }
-      case 'inspiration': {
-        if (areaC) {
-          fx.sparkle(areaC.x, areaC.y - 6, C.goldLight, 10, 30);
-          fx.ring(areaC.x, areaC.y, 30, 6, C.goldLight, 0.4, 4);
-        } else for (const t of st.towers.values()) if (t.id !== 'wall') fx.sparkle(P(t.cx + 0.5), P(t.cy + 0.5), C.goldLight, 2, 16);
-        break;
-      }
       case 'nap':
         for (const e of st.enemies) if (!e.flying) fx.text(P(e.x), P(e.y) - 14, 'z', 'info');
-        break;
-      case 'homework_check':
-        for (const e of st.enemies) fx.sparkle(P(e.x), P(e.y) - 6, C.white, 1, 8);
         break;
       case 'coffee_spill':
         if (areaC) {
@@ -270,19 +245,6 @@ export class FieldLayer {
           fx.disc(areaC.x, areaC.y, r, C.coffee, 0.5, false, 0.35);
         }
         break;
-      case 'secret_door': {
-        const cells = ev.area ? [ev.area] : [];
-        if (!cells.length && st.spawners)
-          for (const sp of st.spawners) if (sp.kind === 'hidden' && sp.active) cells.push(cellBounds(sp.cells));
-        for (const b of cells) {
-          const x = P(b.x + b.w / 2),
-            y = P(b.y + b.h / 2);
-          fx.ring(x, y, 4, CELL * 1.3, C.magenta, 0.5, 4);
-          fx.dust(x, y, 24, C.ink);
-          fx.shatter(x, y, C.deskDark, 6, 4);
-        }
-        break;
-      }
       case 'reinforce':
         if (st.spawners)
           for (const sp of st.spawners) {
@@ -295,15 +257,6 @@ export class FieldLayer {
         for (const t of st.towers.values()) if (t.id === 'lamp') fx.shatter(P(t.cx + 0.5), P(t.cy + 0.3), C.lampLight, 3, 3);
         break;
       // ── 怪物类事件 ──
-      case 'tea_break': {
-        let n = 0;
-        for (const e of st.enemies) {
-          if (e.hidden || n++ > (low ? 12 : 30)) continue;
-          fx.ring(P(e.x), P(e.y), 4, CELL * 0.6, C.screen, 0.5, 3, true);
-          fx.plus(P(e.x), P(e.y) - 10, C.screen);
-        }
-        break;
-      }
       case 'shield_supply': {
         let n = 0;
         for (const e of st.enemies) {
@@ -313,7 +266,6 @@ export class FieldLayer {
         }
         break;
       }
-      case 'medic_squad':
       case 'goldbag':
         if (areaC) {
           const col = ev.id === 'goldbag' ? C.goldLight : C.whiteoutBlue;
@@ -334,45 +286,20 @@ export class FieldLayer {
         for (let i = 0; i < (low ? 5 : 12); i++) fx.sparkle(Math.random() * BOARD_W, Math.random() * BOARD_H, C.goldLight, 2, 12);
         fx.ring(BOARD_W / 2, BOARD_H / 2, 10, BOARD_H * 0.55, C.gold, 0.6, 4, true);
         break;
-      case 'golden_elite': {
-        const g = st.enemies.find((e) => e.affixes.includes('golden'));
-        if (g) {
-          fx.ring(P(g.x), P(g.y), 4, CELL * 0.9, C.goldLight, 0.5, 3, true);
-          fx.sparkle(P(g.x), P(g.y) - 6, C.goldLight, 8, 20);
-        }
-        break;
-      }
-      case 'training':
-        for (const t of st.towers.values()) {
-          if (t.id === 'wall') continue;
-          fx.ring(P(t.cx + 0.5), P(t.cy + 0.5), 4, CELL * 0.6, C.teal, 0.45, 3, true);
-          if (!low) fx.sparkle(P(t.cx + 0.5), P(t.cy + 0.3), C.screen, 2, 12);
-        }
-        break;
       default:
         break;
     }
   }
 
-  /** 地形差异（由 Board 在背景重画前调用）：新出现的书本播放下落，其余杂物扬尘 */
+  /** 地形差异（由 Board 在背景重画前调用）：增减的杂物扬尘 */
   terrainDiff(added: Obstacle[], removed: Obstacle[]): void {
     const fx = this.ctx.fx;
-    const st = this.ctx.session.world.state;
-    const booksFalling = !!st.events?.some((e) => e.id === 'books_fall' && e.phase !== 'done');
     for (const o of removed) fx.dust((o.x + o.w / 2) * CELL, (o.y + o.h / 2) * CELL, Math.max(o.w, o.h) * CELL * 0.4, C.deskDark);
     for (const o of added) {
-      if (o.kind === 'books' && booksFalling && this.falling.length < 4) {
-        const key = obstacleKey(o);
-        if (this.hiddenObstacles.has(key)) continue;
-        this.hiddenObstacles.add(key);
-        const g = this.ctx.scene.add.graphics().setDepth(DEPTH.fieldTop + 0.5);
-        this.falling.push({ o, key, t: 0, g, drawn: false });
-      } else {
-        const x = (o.x + o.w / 2) * CELL,
-          y = (o.y + o.h / 2) * CELL;
-        fx.dust(x, y, Math.max(o.w, o.h) * CELL * 0.45, C.paper);
-        fx.ring(x, y, 4, Math.max(o.w, o.h) * CELL * 0.7, C.deskDark, 0.35, 3);
-      }
+      const x = (o.x + o.w / 2) * CELL,
+        y = (o.y + o.h / 2) * CELL;
+      fx.dust(x, y, Math.max(o.w, o.h) * CELL * 0.45, C.paper);
+      fx.ring(x, y, 4, Math.max(o.w, o.h) * CELL * 0.7, C.deskDark, 0.35, 3);
     }
   }
 
@@ -467,7 +394,6 @@ export class FieldLayer {
     this.drawDrops(st, rdt);
     this.drawEvents(st);
     this.drawPickups(st);
-    this.drawFalling(rdt);
     this.drawCoins(rdt);
     this.drawGlobal(st, now);
     this.drawEdgePulse(rdt);
@@ -722,33 +648,6 @@ export class FieldLayer {
       if (e.phase !== 'active' || e.endsAt <= now) continue;
       const fade = Math.min(1, (e.endsAt - now) / 0.6, (now - e.startsAt) / 0.4 + 0.2);
       switch (e.id) {
-        case 'fan': {
-          // 飞行敌人周围的气流线
-          tg.lineStyle(1.5, C.white, 0.6 * fade);
-          let n = 0;
-          for (const en of st.enemies) {
-            if (!en.flying || n++ > (low ? 12 : 30)) continue;
-            const x = en.x * CELL,
-              y = en.y * CELL - 8;
-            for (let k = 0; k < 2; k++) {
-              const ph = (vt * 2.5 + k * 0.5 + en.uid * 0.37) % 1;
-              const ox = x - 10 - ph * 18,
-                oy = y - 6 + k * 10 + Math.sin(vt * 6 + k) * 2;
-              tg.beginPath();
-              tg.moveTo(ox, oy);
-              tg.lineTo(ox + 8, oy - 2);
-              tg.lineTo(ox + 14, oy + 1);
-              tg.strokePath();
-            }
-          }
-          this.streaks(tg, vt, fade * 0.5, low ? 6 : 12, 1, 0.35);
-          break;
-        }
-        case 'wind': {
-          const dir = /左/.test(e.desc) ? -1 : 1;
-          this.streaks(tg, vt, fade, low ? 8 : 18, dir, 0);
-          break;
-        }
         case 'nap': {
           // 地面敌人头顶的 Zzz
           let n = 0;
@@ -761,38 +660,6 @@ export class FieldLayer {
             const a = fade * (ph < 0.2 ? ph / 0.2 : 1 - (ph - 0.2) / 0.8);
             zGlyph(tg, x, y, s, a);
             if (!low) zGlyph(tg, x + s * 1.6, y - s * 1.8, s * 0.7, a * 0.8);
-          }
-          break;
-        }
-        case 'homework_check': {
-          // 护甲反光：一道扫过的白色亮线 + 小盾牌
-          let n = 0;
-          for (const en of st.enemies) {
-            if (en.hidden || n++ > (low ? 15 : 40)) continue;
-            const x = en.x * CELL,
-              y = en.y * CELL;
-            const r = Math.max(6, en.radius * CELL) * (en.scale || 1);
-            const ph = (vt * 0.9 + en.uid * 0.41) % 1;
-            if (ph < 0.35) {
-              const q = ph / 0.35;
-              const a = Math.sin(q * Math.PI) * fade;
-              tg.lineStyle(2.5, C.white, 0.85 * a);
-              const lx = x - r + q * r * 2;
-              tg.lineBetween(lx - 3, y - r * 0.6, lx + 3, y + r * 0.6);
-            }
-            tg.fillStyle(C.metal, 0.85 * fade);
-            tg.lineStyle(1.2, C.ink, 0.9 * fade);
-            const sx = x + r * 0.75,
-              sy = y + r * 0.35;
-            const pts = [
-              { x: sx - 3.5, y: sy - 4 },
-              { x: sx + 3.5, y: sy - 4 },
-              { x: sx + 3, y: sy + 1 },
-              { x: sx, y: sy + 4.5 },
-              { x: sx - 3, y: sy + 1 },
-            ];
-            tg.fillPoints(pts, true);
-            tg.strokePoints(pts, true);
           }
           break;
         }
@@ -826,31 +693,6 @@ export class FieldLayer {
           }
           break;
         }
-        case 'praise': {
-          if (!low && this.ctx.vdt > 0 && Math.random() < 0.08)
-            this.ctx.fx.sparkle(Math.random() * BOARD_W, Math.random() * BOARD_H, C.goldLight, 1, 4);
-          break;
-        }
-        case 'tea_break': {
-          // 回血：敌人身上一圈一圈往外扩的绿色脉冲 + 冒出的小十字
-          let n = 0;
-          for (const en of st.enemies) {
-            if (en.hidden || en.hp >= en.maxHp || n++ > (low ? 15 : 40)) continue;
-            const x = en.x * CELL,
-              y = en.y * CELL;
-            const r = Math.max(6, en.radius * CELL) * (en.scale || 1);
-            const ph = (vt * 1.2 + en.uid * 0.37) % 1;
-            tg.lineStyle(2, C.screen, 0.8 * fade * (1 - ph));
-            tg.strokeCircle(x, y, r * (0.8 + ph * 0.8));
-            if (!low) {
-              const py = y - r - 4 - ph * 10;
-              tg.lineStyle(2, C.screen, 0.9 * fade * (1 - ph));
-              tg.lineBetween(x + r * 0.6 - 3, py, x + r * 0.6 + 3, py);
-              tg.lineBetween(x + r * 0.6, py - 3, x + r * 0.6, py + 3);
-            }
-          }
-          break;
-        }
         case 'frenzy': {
           // 速度线：敌人身后的红色拖尾
           let n = 0;
@@ -878,15 +720,6 @@ export class FieldLayer {
             this.ctx.fx.sparkle(Math.random() * BOARD_W, Math.random() * BOARD_H, C.gold, 1, 4);
           break;
         }
-        case 'training': {
-          // 加练：塔顶上缓缓上升的经验光点
-          if (low || this.ctx.vdt <= 0) break;
-          for (const t of st.towers.values()) {
-            if (t.id === 'wall' || Math.random() > 0.05) continue;
-            this.ctx.fx.mote((t.cx + 0.5) * CELL + (Math.random() - 0.5) * 16, (t.cy + 0.4) * CELL, C.screen, -22, 0.8, 2);
-          }
-          break;
-        }
         default:
           break;
       }
@@ -911,26 +744,6 @@ export class FieldLayer {
     dashed(this.top, X + W, Y + H, X, Y + H, col, 2.5, 7, 5, off, 0.95);
     dashed(this.top, X, Y + H, X, Y, col, 2.5, 7, 5, off, 0.95);
     if (e.startsAt > now) this.text(X + W / 2, Y + H / 2, String(Math.ceil(left)), C.paper, 18, col);
-  }
-
-  /** 横向气流线（风扇 / 起风） */
-  private streaks(g: Phaser.GameObjects.Graphics, vt: number, a: number, n: number, dir: number, wobble: number): void {
-    for (let i = 0; i < n; i++) {
-      const seed = i * 7.31;
-      const speed = 0.35 + (i % 5) * 0.08;
-      let ph = (vt * speed + (seed % 1)) % 1;
-      if (dir < 0) ph = 1 - ph;
-      const y = ((i * 0.618 + 0.05) % 1) * BOARD_H + Math.sin(vt * 2 + i) * 6 * (1 + wobble * 4);
-      const x = ph * (BOARD_W + 120) - 60;
-      const len = 26 + (i % 4) * 10;
-      const al = a * 0.75 * Math.sin(ph * Math.PI);
-      g.lineStyle(2.5, C.white, al);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - dir * len * 0.5, y - 2);
-      g.lineTo(x - dir * len, y + 1);
-      g.strokePath();
-    }
   }
 
   private drawPickups(st: WorldState): void {
@@ -994,39 +807,6 @@ export class FieldLayer {
       if (p >= 1) {
         this.ctx.fx.sparkle(COIN_TARGET.x, COIN_TARGET.y, C.goldLight, 2, 8);
         this.coins.splice(i, 1);
-      }
-    }
-  }
-
-  private drawFalling(rdt: number): void {
-    for (let i = this.falling.length - 1; i >= 0; i--) {
-      const f = this.falling[i];
-      f.t += rdt;
-      const p = Math.min(1, f.t / OBST_FALL_T);
-      if (!f.drawn) {
-        drawObstacle(f.g, f.o);
-        f.drawn = true;
-      }
-      // 以障碍物中心为轴：先放大后落下
-      const ox = (f.o.x + f.o.w / 2) * CELL,
-        oy = (f.o.y + f.o.h / 2) * CELL;
-      const s = 1 + (1 - p) * 0.35;
-      const yOff = -(1 - p * p) * 120;
-      f.g.setScale(s);
-      f.g.setPosition(ox - ox * s, oy - oy * s + yOff);
-      f.g.setAlpha(Math.min(1, 0.3 + p * 1.5));
-      if (p >= 1) {
-        const fx = this.ctx.fx;
-        fx.dust(ox, oy + 8, Math.max(f.o.w, f.o.h) * CELL * 0.5, C.deskDark);
-        fx.shatter(ox, oy, C.bookPage, 6, 4);
-        fx.ring(ox, oy, 6, Math.max(f.o.w, f.o.h) * CELL * 0.8, C.ink, 0.35, 4);
-        // 书本倒下：沉一点的下砸
-        this.ctx.cam.shake(320, 0.14, 'thud');
-        this.hiddenObstacles.delete(f.key);
-        // 背景下一帧会重画并包含这摞书；稍等一帧再移除，避免闪一下
-        const g = f.g;
-        this.ctx.scene.time.delayedCall(60, () => g.destroy());
-        this.falling.splice(i, 1);
       }
     }
   }
@@ -1121,11 +901,9 @@ export class FieldLayer {
     for (const m of this.icons) m.destroy();
     for (const m of this.stampIcons.values()) m.destroy();
     for (const t of this.texts) t.destroy();
-    for (const f of this.falling) f.g.destroy();
     this.icons = [];
     this.stampIcons.clear();
     this.texts = [];
-    this.falling = [];
     this.under.destroy();
     this.boxG.destroy();
     this.top.destroy();

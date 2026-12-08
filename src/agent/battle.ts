@@ -506,12 +506,9 @@ export function idleLine(w: IWorld, ps?: PlannerState): string | undefined {
 
 /** 需要模型应对的怪物类事件（ev 行的补充，按当前局面给一句话；速查表里有对策） */
 const EVENT_HINT: Record<string, string> = {
-  tea_break: 'enemies heal: burst damage / pen ink',
   shield_supply: 'shields up: eraser / burst damage',
-  medic_squad: 'healers: kill wo first (pen/aoe)',
   frenzy: 'fast enemies, +50% kill gold: slow, buy DPS',
   bounty: '2x kill gold: buy DPS now',
-  training: '2x XP: keep towers firing',
 };
 
 /**

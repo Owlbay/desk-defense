@@ -125,8 +125,9 @@ describe('verifyRun（纯函数）', () => {
     // 回放时执行失败的指令（客户端日志里只有成功的指令）
     const bogus = verifyRun({ ...input(r), log: [{ tick: 0, cmd: { type: 'sell', uid: 99999 } }, ...r.log] });
     expect(bogus).toMatchObject({ status: 'rejected', code: 'command_failed' });
-    // 换种子：同一份日志打不出同样的结果
-    const seed = verifyRun({ ...input(r), seed: 'other-seed' });
+    // 换种子：同一份日志打不出同样的结果（造了塔的一局：布局随种子变，指令就对不上）
+    const built = playBuilt('verify-built', 60 * 60 * 4);
+    const seed = verifyRun({ opts: built.opts, seed: 'other-seed', log: built.log, result: built.result });
     expect(seed.status).toBe('rejected');
   });
 

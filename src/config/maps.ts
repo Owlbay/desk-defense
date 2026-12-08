@@ -99,15 +99,6 @@ export const MAPS: Record<MapId, MapDef> = {
         openFromWave: 25,
         campaignOpen: 0,
       }),
-      sp({
-        id: 'hidden-1',
-        cells: [
-          { x: 11, y: 4 },
-          { x: 11, y: 5 },
-        ],
-        kind: 'hidden',
-        weight: 0.5,
-      }),
     ],
     exits: EXIT,
     landmarks: [],
@@ -152,15 +143,6 @@ export const MAPS: Record<MapId, MapDef> = {
         openFromWave: 30,
         campaignOpen: 15,
       }),
-      sp({
-        id: 'hidden-1',
-        cells: [
-          { x: 0, y: 4 },
-          { x: 0, y: 5 },
-        ],
-        kind: 'hidden',
-        weight: 0.5,
-      }),
     ],
     exits: EXIT,
     landmarks: [
@@ -204,15 +186,6 @@ export const MAPS: Record<MapId, MapDef> = {
         weight: 0.4,
         openFromWave: 30,
         campaignOpen: 16,
-      }),
-      sp({
-        id: 'hidden-1',
-        cells: [
-          { x: 11, y: 5 },
-          { x: 11, y: 6 },
-        ],
-        kind: 'hidden',
-        weight: 0.5,
       }),
     ],
     exits: EXIT,

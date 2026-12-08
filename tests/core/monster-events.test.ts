@@ -17,16 +17,7 @@ import {
 } from '../../src/core';
 
 /** 文档 09 §3.2：怪物类随机事件 */
-const NEW_EVENTS: RandomEventId[] = [
-  'tea_break',
-  'medic_squad',
-  'shield_supply',
-  'frenzy',
-  'goldbag',
-  'bounty',
-  'golden_elite',
-  'training',
-];
+const NEW_EVENTS: RandomEventId[] = ['shield_supply', 'frenzy', 'goldbag', 'bounty'];
 
 const opts = (o: Partial<RunOptions> = {}, c: RunOptions['custom'] = {}): RunOptions => ({
   mode: 'custom',
@@ -73,7 +64,7 @@ describe('monster events: config', () => {
       expect(d.minWave).toBeGreaterThanOrEqual(2);
       expect(d.name.length).toBeGreaterThan(0);
     }
-    expect(RANDOM_EVENTS.tea_break.tone).toBe('bad');
+    expect(RANDOM_EVENTS.shield_supply.tone).toBe('bad');
     expect(RANDOM_EVENTS.frenzy.tone).toBe('neutral');
     expect(RANDOM_EVENTS.goldbag.tone).toBe('good');
     // golden 只由事件赋予
@@ -86,28 +77,6 @@ describe('monster events: config', () => {
 });
 
 describe('monster events: effects', () => {
-  it('tea_break regenerates enemies; pen ink halves it', () => {
-    const w = inWave();
-    const es = alive(w);
-    expect(es.length).toBeGreaterThan(1);
-    for (const e of es) e.hp = e.maxHp * 0.3;
-    (es[0] as EnemyState & { inkStacks: number; inkUntil: number }).inkStacks = 1;
-    (es[0] as EnemyState & { inkUntil: number }).inkUntil = 999;
-    expect(w.forceEvent('tea_break')).toBe(true);
-    run(w, 2 + 1); // 预警 2 秒 + 生效 1 秒
-    const rate = MONSTER_EVENTS.teaRegen * eventSeverity(w.state.params.eventHostile);
-    const inked = es[0].hp / es[0].maxHp - 0.3;
-    const plain = es[1].hp / es[1].maxHp - 0.3;
-    expect(plain).toBeGreaterThan(rate * 0.9);
-    expect(plain).toBeLessThan(rate * 1.1);
-    expect(inked).toBeCloseTo(plain / 2, 2);
-    // 结束后不再回血
-    run(w, 10);
-    const h = es[1].hp;
-    run(w, 1);
-    expect(es[1].hp).toBeCloseTo(h, 5);
-  });
-
   it('shield_supply gives every enemy a shield of 25% max HP', () => {
     const w = inWave();
     const es = alive(w);
@@ -138,16 +107,6 @@ describe('monster events: effects', () => {
     expect(boss.shield).toBe(0);
   });
 
-  it('medic_squad spawns correction-fluid healers from one spawner', () => {
-    const w = inWave();
-    let n = 0;
-    expect(w.forceEvent('medic_squad')).toBe(true);
-    run(w, 8, (e) => {
-      if (e.type === 'spawn' && e.enemy === 'whiteout') n++;
-    });
-    expect(n).toBe(MONSTER_EVENTS.medicBase);
-  });
-
   it('frenzy: +30% speed and ×1.5 kill gold; bounty: ×2 kill gold', () => {
     const w = inWave();
     const e = alive(w)[0];
@@ -170,25 +129,6 @@ describe('monster events: effects', () => {
     const d = b.drainEvents().find((x) => x.type === 'death');
     expect(d && d.type === 'death' && d.goldMul).toBe(2);
     expect(b.state.gold - g0).toBeGreaterThanOrEqual(Math.floor((v as unknown as { bounty: number }).bounty * 2) - 1);
-  });
-
-  it('training doubles tower XP while active', () => {
-    const w = createWorld(opts()) as World;
-    w.command({ type: 'place', tower: 'pencil', cx: 2, cy: 2 });
-    const t = [...w.state.towers.values()][0];
-    w.command({ type: 'startWave' });
-    run(w, 1);
-    const x0 = t.xp;
-    inner(w).gainXp(t, 2);
-    const plain = t.xp - x0;
-    expect(w.forceEvent('training')).toBe(true);
-    const x1 = t.xp;
-    inner(w).gainXp(t, 2);
-    expect(t.xp - x1).toBeCloseTo(plain * MONSTER_EVENTS.trainingXp, 5);
-    run(w, 21);
-    const x2 = t.xp;
-    inner(w).gainXp(t, 2);
-    expect(t.xp - x2).toBeCloseTo(plain, 5);
   });
 });
 
@@ -249,24 +189,6 @@ describe('goldbag (doc 09 §3.2)', () => {
     });
     expect(leaked).toBe(true);
     expect(w.state.enemies.some((e) => e.id === 'goldbag')).toBe(false);
-  });
-});
-
-describe('golden elite', () => {
-  it('converts one upcoming enemy into a golden elite that drops coins', () => {
-    const w = inWave({}, {}, 1);
-    expect(w.forceEvent('golden_elite')).toBe(true);
-    let g: EnemyState | undefined;
-    for (let i = 0; i < 60 * 15 && !g; i++) {
-      run(w, 1 / 60);
-      g = w.state.enemies.find((e) => e.affixes.includes('golden'));
-    }
-    expect(g).toBeTruthy();
-    expect(g!.elite).toBe(true);
-    expect(g!.affixes).not.toContain('split');
-    const n0 = w.state.pickups.length;
-    inner(w).damage(g!, 1e7, null, 0);
-    expect(w.state.pickups.length - n0).toBe(MONSTER_EVENTS.golden.coins);
   });
 });
 
