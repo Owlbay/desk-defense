@@ -93,7 +93,7 @@ describe('操作归属到决策', () => {
       }),
     );
     // 决策里、工具外（推进保证 / 兜底）
-    runCmd(rec, w, { type: 'setTarget', uid: 12, mode: 'air' }, { apply: () => (w.state.towers.get(12)!.targetMode = 'air') });
+    runCmd(rec, w, { type: 'setTarget', uid: 12, mode: 'strong' }, { apply: () => (w.state.towers.get(12)!.targetMode = 'strong') });
     // 兜底机器人直接下指令：只有事件
     rec.onGameEvent({ type: 'levelUp', uid: 12, level: 2, tier: 1, tierChanged: false, byXp: false } as unknown as GameEvent);
     rec.onGameEvent({ type: 'levelUp', uid: 12, level: 3, tier: 1, tierChanged: false, byXp: true } as unknown as GameEvent); // 经验升级不算
@@ -122,7 +122,7 @@ describe('操作归属到决策', () => {
     expect(act.ops[1].wave).toBe(4);
     expect(act.ops[2].note).toBe('hold');
     expect(auto.ops.map((o) => [o.k, o.from, o.to])).toEqual([
-      ['target', 'first', 'air'],
+      ['target', 'first', 'strong'],
       ['upgrade', 1, 2],
     ]);
     expect(auto.ops[1].src).toBe('event');
@@ -323,7 +323,7 @@ describe('文案', () => {
   const place: Op = { k: 'place', ok: true, tower: 'pencil', cells: [{ x: 5, y: 4 }], gold: -20 };
   const sell: Op = { k: 'sell', ok: true, tower: 'wall', uid: 3, cells: [{ x: 3, y: 6 }], gold: 3 };
   const up: Op = { k: 'upgrade', ok: true, tower: 'pencil', uid: 12, from: 2, to: 3, gold: -29 };
-  const target: Op = { k: 'target', ok: true, tower: 'pencil', uid: 12, from: 'first', to: 'air' };
+  const target: Op = { k: 'target', ok: true, tower: 'pencil', uid: 12, from: 'first', to: 'strong' };
   const wave: Op = { k: 'wave', ok: true, wave: 9, gold: 12 };
   const end: Op = { k: 'end', ok: true, note: 'hold' };
   const rej: Op = { k: 'place', ok: false, tower: 'stapler', cells: [{ x: 6, y: 11 }], code: 'enemyHere', reason: 'x' };
@@ -343,7 +343,7 @@ describe('文案', () => {
     expect(opLine(sell)).toBe(`拆除 ${TOWER_META.wall.name}#3 @ (3,6)`);
     expect(opGold(sell)).toBe('+3 金');
     expect(opLine(up)).toBe(`升级 ${P}#12 Lv2→Lv3`);
-    expect(opLine(target)).toBe(`设置目标 ${P}#12：最前→优先飞行`);
+    expect(opLine(target)).toBe(`设置目标 ${P}#12：最前→最强`);
     expect(opLine(wave)).toBe('开始第 9 波（提前 +12 金）');
     expect(opGold(wave)).toBeNull();
     expect(opLine(end)).toBe('结束本回合（笔记：hold）');
@@ -361,7 +361,7 @@ describe('文案', () => {
     expect(opLine(place)).toBe(`Build ${P} @ (5,4)`);
     expect(opGold(place)).toBe('−20g');
     expect(opLine(up)).toBe(`Upgrade ${P}#12 Lv2→Lv3`);
-    expect(opLine(target)).toBe(`Set target ${P}#12: First→Air first`);
+    expect(opLine(target)).toBe(`Set target ${P}#12: First→Strongest`);
     expect(opLine(wave)).toBe('Start wave 9 (early +12g)');
     expect(opLine(rej)).toMatch(/^✗ Rejected: Build .+ @ \(6,11\) — /);
     expect(opLine(rej)).not.toMatch(/[一-鿿]/);

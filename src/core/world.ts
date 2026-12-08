@@ -57,6 +57,7 @@ import {
   type RunOptions,
   type SpawnerState,
   type SpecLine,
+  TARGET_MODES,
   type TargetMode,
   type Tier,
   TOWER_IDS,
@@ -1069,9 +1070,7 @@ export class World implements IWorld {
 
   private targetModes(t: Tower): TargetMode[] {
     if (!t.def.attacks || t.id === 'stapler' || t.id === 'compass') return [];
-    const m: TargetMode[] = ['first', 'last', 'strong', 'weak', 'close'];
-    if (t.def.hitsAir && t.def.hitsGround) m.push('air');
-    return m;
+    return [...TARGET_MODES];
   }
 
   private ensureStats(): void {
@@ -2721,21 +2720,13 @@ export class World implements IWorld {
     const mode = t.targetMode;
     let best: Enemy | null = null;
     let bv = 0;
-    let bestAir: Enemy | null = null;
-    let bvAir = 0;
     for (let i = 0; i < n; i++) {
       const e = this.qA[i];
       if (e.uid === exclude || !this.targetable(e) || !this.canHit(t, e)) continue;
       let v: number;
       switch (mode) {
-        case 'last':
-          v = e.remaining;
-          break;
         case 'strong':
           v = e.hp + e.shield;
-          break;
-        case 'weak':
-          v = -(e.hp + e.shield);
           break;
         case 'close': {
           const dx = e.x - x;
@@ -2750,15 +2741,7 @@ export class World implements IWorld {
         best = e;
         bv = v;
       }
-      if (mode === 'air' && e.flying) {
-        const va = -e.remaining;
-        if (bestAir === null || va > bvAir) {
-          bestAir = e;
-          bvAir = va;
-        }
-      }
     }
-    if (mode === 'air' && bestAir) return bestAir;
     return best;
   }
 

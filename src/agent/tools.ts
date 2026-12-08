@@ -44,7 +44,7 @@ export interface AgentToolDef {
   roles: AgentRole[];
 }
 
-const TARGET_MODES: TargetMode[] = ['first', 'last', 'strong', 'weak', 'close', 'air'];
+const TARGET_MODES: TargetMode[] = ['first', 'strong', 'close'];
 const CATALOG_SECTIONS: CatalogSection[] = ['all', 'towers', 'enemies', 'perks', 'abilities', 'events'];
 
 const obj = (properties: Record<string, JsonSchema>, required: string[] = []): ObjectSchema => ({
@@ -148,7 +148,7 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     kind: 'action',
     roles: P,
     description: "Set an attacking tower's targeting priority.",
-    input_schema: obj({ uid: UID, mode: str('first|last|strong|weak|close|air', TARGET_MODES) }, ['uid', 'mode']),
+    input_schema: obj({ uid: UID, mode: str('first|strong|close', TARGET_MODES) }, ['uid', 'mode']),
   },
   {
     name: 'choose_perk',

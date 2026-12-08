@@ -122,7 +122,9 @@ export type ModeId = 'campaign' | 'endless' | 'custom';
 export type Branch = 'A' | 'B';
 /** 1 草稿 / 2 精良 / 3 镀金 / 4 传奇 / 5 神话（传奇 ★3，文档 11） */
 export type Tier = 1 | 2 | 3 | 4 | 5;
-export type TargetMode = 'first' | 'last' | 'strong' | 'weak' | 'close' | 'air';
+/** 攻击目标：最前面（离终点最近）/ 血最厚 / 离塔最近 */
+export type TargetMode = 'first' | 'strong' | 'close';
+export const TARGET_MODES: readonly TargetMode[] = ['first', 'strong', 'close'];
 export type Rarity = 'common' | 'rare' | 'epic';
 export type MapId = 'ch1' | 'ch2' | 'ch3';
 

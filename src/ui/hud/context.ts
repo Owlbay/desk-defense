@@ -27,20 +27,11 @@ export const TARGET_NAME: Record<TargetMode, string> = {
   get first() {
     return t('ui.game.target.first');
   },
-  get last() {
-    return t('ui.game.target.last');
-  },
   get strong() {
     return t('ui.game.target.strong');
   },
-  get weak() {
-    return t('ui.game.target.weak');
-  },
   get close() {
     return t('ui.game.target.close');
-  },
-  get air() {
-    return t('ui.game.target.air');
   },
 };
 

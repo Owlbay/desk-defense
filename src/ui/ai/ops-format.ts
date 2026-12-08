@@ -21,7 +21,7 @@ const branchName = (tower: string | undefined, b: string | undefined): string =>
   const n = b === 'A' ? def?.A?.name : b === 'B' ? def?.B?.name : undefined;
   return n ?? '';
 };
-const TARGETS = new Set(['first', 'last', 'strong', 'weak', 'close', 'air']);
+const TARGETS = new Set(['first', 'strong', 'close']);
 const CRATES = new Set(['gold', 'lives', 'xp', 'caffeine']);
 const targetName = (m: unknown): string => (typeof m === 'string' && TARGETS.has(m) ? t(`agent.actions.target.${m}`) : String(m ?? '?'));
 const crateName = (o: string | undefined): string => (o && CRATES.has(o) ? t(`agent.actions.crate.${o}`) : (o ?? '?'));

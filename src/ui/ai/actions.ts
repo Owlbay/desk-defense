@@ -114,7 +114,7 @@ export function applyAction(world: IWorld, send: (c: Command) => CommandResult, 
 
 const towerName = (id: unknown): string =>
   typeof id === 'string' ? (TOWER_META[id as keyof typeof TOWER_META]?.name ?? id) : t('agent.actions.tower');
-const TARGET_MODES = new Set(['first', 'last', 'strong', 'weak', 'close', 'air']);
+const TARGET_MODES = new Set(['first', 'strong', 'close']);
 const CRATE_OPTIONS = new Set(['gold', 'lives', 'xp', 'caffeine']);
 const targetName = (m: string): string => (TARGET_MODES.has(m) ? t(`agent.actions.target.${m}`) : m);
 const crateName = (o: string): string => (CRATE_OPTIONS.has(o) ? t(`agent.actions.crate.${o}`) : o);

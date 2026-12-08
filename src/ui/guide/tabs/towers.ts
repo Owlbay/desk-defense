@@ -10,7 +10,7 @@ import { type TowerSheet, towerSheet } from '../towerData';
 
 const BRANCHES: Branch[] = ['A', 'B'];
 /** 目标策略的名称沿用对局界面的文案（ui.game.target.*），不在图鉴里另写一份 */
-const TARGET_MODES = ['first', 'last', 'strong', 'weak', 'close', 'air'] as const;
+const TARGET_MODES = ['first', 'strong', 'close'] as const;
 const isTower = (id: string | undefined): id is TowerId => !!id && (TOWER_IDS as string[]).includes(id);
 
 function link(ctx: TabContext, id: TowerId | undefined, cls: string, ...children: (Node | string)[]): HTMLElement {
