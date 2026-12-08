@@ -126,8 +126,6 @@ export interface DifficultyParams {
   // ── 文档 09：动态战场 ──
   spawnMode: SpawnMode; // 默认出怪策略
   maxActiveSpawners: number; // 同时开放的出生点上限（含空降）
-  maxDrops: number; // 同时存在的空降出生点上限
-  dropWarn: number; // 空降预警秒数
   eventRate: number; // 随机事件频率倍率（0 = 关闭）
   eventHostile: number; // 负面事件占比 0..1
   waveGap: number; // 自动波次：本波刷完到下一波的倒计时（秒）

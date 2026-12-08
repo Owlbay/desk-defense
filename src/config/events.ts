@@ -12,8 +12,8 @@ export interface RandomEventDef {
   minWave: number;
   /** 冷却（波） */
   cooldown: number;
-  /** 预警秒数；'drop' = 用难度的 dropWarn */
-  warn: number | 'drop';
+  /** 预警秒数 */
+  warn: number;
   /** 生效持续秒数（0 = 瞬时） */
   duration: number;
   /** 互斥标签：同标签的事件不会同时处于预警 / 进行中 */

@@ -59,8 +59,6 @@ export const CUSTOM_FIELDS: CustomField[] = [
   field({ key: 'scoreMul', min: 0, max: 6, step: 0.1, fmt: x(1) }),
   // ── 文档 09：动态战场 ──
   field({ key: 'maxActiveSpawners', group: 'dyn', min: 1, max: 4, step: 1, fmt: int }),
-  field({ key: 'maxDrops', group: 'dyn', min: 0, max: 3, step: 1, fmt: (v) => (v <= 0 ? t('core.custom.fmt.none') : int(v)) }),
-  field({ key: 'dropWarn', group: 'dyn', min: 2, max: 8, step: 0.5, fmt: (v) => t('core.custom.fmt.seconds', { n: v.toFixed(1) }) }),
   field({
     key: 'eventRate',
     group: 'dyn',

@@ -45,8 +45,6 @@ const NORMAL: DifficultyParams = {
   scoreMul: 1,
   spawnMode: 'roundRobin',
   maxActiveSpawners: 2,
-  maxDrops: 1,
-  dropWarn: 5,
   eventRate: 1,
   eventHostile: 0.5,
   waveGap: 15,
@@ -253,8 +251,6 @@ describe('custom share code · dynamic battlefield (doc 09)', () => {
     const params = {
       ...NORMAL,
       spawnMode: 'focus' as const,
-      maxDrops: 3,
-      dropWarn: 3.5,
       eventRate: 2.2,
       eventHostile: 0.8,
       waveGap: 9,

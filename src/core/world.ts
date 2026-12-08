@@ -4731,7 +4731,7 @@ export class World implements IWorld {
     const s = this.state;
     const d = RANDOM_EVENTS[id];
     const now = s.time;
-    const warn = d.warn === 'drop' ? s.params.dropWarn : d.warn;
+    const warn = d.warn;
     const fx: EventFx = {};
     let area: RandomEventState['area'];
     const inWave = s.phase === 'wave' && this.lastStarted !== null && this.active.includes(this.lastStarted);

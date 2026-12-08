@@ -23,8 +23,6 @@ export const PRESETS: Record<Exclude<DifficultyId, 'abyss'>, DifficultyParams> =
     scoreMul: 0.5,
     spawnMode: 'roundRobin',
     maxActiveSpawners: 2,
-    maxDrops: 1,
-    dropWarn: 6,
     eventRate: 0.6,
     eventHostile: 0.3,
     waveGap: 20,
@@ -51,8 +49,6 @@ export const PRESETS: Record<Exclude<DifficultyId, 'abyss'>, DifficultyParams> =
     scoreMul: 1.0,
     spawnMode: 'random',
     maxActiveSpawners: 3,
-    maxDrops: 1,
-    dropWarn: 5,
     eventRate: 1.0,
     eventHostile: 0.4,
     waveGap: 20,
@@ -79,8 +75,6 @@ export const PRESETS: Record<Exclude<DifficultyId, 'abyss'>, DifficultyParams> =
     scoreMul: 1.5,
     spawnMode: 'random',
     maxActiveSpawners: 4,
-    maxDrops: 2,
-    dropWarn: 5,
     eventRate: 1.1,
     eventHostile: 0.55,
     waveGap: 17,
@@ -107,8 +101,6 @@ export const PRESETS: Record<Exclude<DifficultyId, 'abyss'>, DifficultyParams> =
     scoreMul: 2.0,
     spawnMode: 'random',
     maxActiveSpawners: 4,
-    maxDrops: 3,
-    dropWarn: 4,
     eventRate: 1.2,
     eventHostile: 0.6,
     waveGap: 16,
@@ -138,8 +130,6 @@ export const ABYSS_BASE: DifficultyParams = {
   scoreMul: 3.0,
   spawnMode: 'random',
   maxActiveSpawners: 5,
-  maxDrops: 3,
-  dropWarn: 3,
   eventRate: 1.25,
   eventHostile: 0.62,
   waveGap: 15,
@@ -164,7 +154,6 @@ export const ABYSS_PER_LEVEL: Partial<DifficultyParams> = {
   // 文档 09：间隔更短、事件更频繁（有上下限，见 abyssParams）
   waveGap: -0.3,
   waveMax: -1,
-  dropWarn: -0.05,
   eventRate: 0.03,
   eventHostile: 0.01,
 };
@@ -206,7 +195,6 @@ export function abyssParams(level: number): DifficultyParams {
   p.maxAffix = L >= 5 ? 4 : 3;
   p.waveGap = Math.max(10, p.waveGap);
   p.waveMax = Math.max(40, p.waveMax);
-  p.dropWarn = Math.max(2.5, p.dropWarn);
   p.eventRate = Math.min(1.5, p.eventRate);
   p.eventHostile = Math.min(0.72, p.eventHostile);
   return p;
