@@ -731,7 +731,7 @@ function genDifficulty(): string {
           Object.entries(per).map(([k, v]) => [PARAM_LABEL[k] ?? k, (Number(v) > 0 ? '+' : '') + num(Number(v), 4)]),
         );
       s +=
-        '> 另有上下限（见 `abyssParams`）：生命每 2 级 −1（最少 5），护甲间隔每 3 级 −1（最少 4），速度 ≤1.3，金币/经验倍率 ≥0.6，精英起始 ≥3，精英上限 ≤70%，V 级起最多 4 个词缀，开波间隔 ≥10 秒，每波最长 ≥40 秒，空降预警 ≥2.5 秒，事件频率 ≤1.5，负面占比 ≤72%。上表已经是应用这些限制后的实际值。\n\n';
+        '> 另有上下限（见 `abyssParams`）：生命每 2 级 −1（最少 5），护甲间隔每 3 级 −1（最少 4），速度 ≤1.3，金币/经验倍率 ≥0.6，精英起始 ≥3，精英上限 ≤70%，V 级起最多 4 个词缀，开波间隔 ≥10 秒，每波最长 ≥40 秒，事件频率 ≤1.5，负面占比 ≤72%。上表已经是应用这些限制后的实际值。\n\n';
     }
     if (C.resolveParams && C.MAP_META) {
       const rows: string[][] = [];
@@ -1006,43 +1006,18 @@ function genPerks(): string {
     const ME = EV.MONSTER_EVENTS;
     if (ME) {
       const G = ME.goldbag;
-      const GE = ME.golden;
       s +=
         '### 怪物类事件数值\n\n负面事件强度 × 难度系数 clamp(0.6 + eventHostile, 0.8, 1.35)（普通 = 1.0）。\n\n' +
         table(
           ['事件', '数值'],
           [
-            ['茶歇时间', `场上敌人每秒回复 ${pct(ME.teaRegen, 1)} 最大生命（Boss ×${ME.teaBossMul}，钢笔墨水再减半）`],
-            [
-              '急救小队',
-              `修正液 ×(${ME.medicBase} + ⌊波数 / ${ME.medicPerWaves}⌋)，最多 ${ME.medicMax} 个，间隔 ${ME.medicInterval} 秒，同一出生点`,
-            ],
             ['护盾补给', `护盾 + 最大生命 × ${pct(ME.shieldRatio, 0)}`],
             ['狂暴', `敌人速度 ×${ME.frenzySpeed}，击杀金币 ×${ME.frenzyGold}`],
             ['赏金时刻', `击杀金币 ×${ME.bountyGold}`],
-            ['加练', `塔获得的经验 ×${ME.trainingXp}`],
             [
               '金币袋怪',
               `${G.regenDelay} 秒没挨打每秒回复 ${pct(G.regen, 0)} 最大生命；击杀爆出 ${G.coinsMin}～${G.coinsMax} 枚硬币，总额 ${G.burst} × 金币成长（${G.coinLife} 秒内收集）；漏走偷走 max(${G.stealMin}, 当前金币 × ${pct(G.stealPct, 0)})，不扣命；第 ${G.count2Wave} 波起一次 2 只`,
             ],
-            [
-              '金色精英',
-              `生命 ×1.5、护甲 +1（在精英基础上）；死亡掉落 ${GE.coins} 枚硬币，总额 ${GE.burst} × 金币成长（${GE.coinLife} 秒内收集）`,
-            ],
-          ],
-        );
-    }
-    const DROP = C.DROP;
-    if (DROP) {
-      s +=
-        '### 空降出生点\n\n' +
-        table(
-          ['参数', '数值'],
-          [
-            ['离出口最短距离', `${DROP.minExitDist} 格`],
-            ['持续', `${DROP.minWaves}～${DROP.maxWaves} 波`],
-            ['分走本波敌人比例', `${pct(DROP.ratioMin, 0)}～${pct(DROP.ratioMax, 0)}`],
-            ['拆除费用', `${DROP.demolishBase} + ${DROP.demolishPerWave}×波数 金币`],
           ],
         );
     }
@@ -1079,7 +1054,7 @@ function genPerks(): string {
           [
             img('art/events/goldbag.svg', 'goldbag', 24),
             '硬币堆',
-            '击杀金币袋怪 / 金色精英',
+            '击杀金币袋怪',
             '在死亡位置附近爆出，10 秒内点击收集（数值见「怪物类事件数值」）',
           ],
         ],
