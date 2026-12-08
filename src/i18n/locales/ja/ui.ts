@@ -217,6 +217,7 @@ export default {
   'ui.info.sp.boxIcon': '段ボールに「{name}」の絵。一部の敵がここから出てきます。',
   'ui.info.sp.edgeFixed': '入口は撤去できません。',
   'ui.info.target': '標的',
+  'ui.info.more': '詳細',
   'ui.info.deselect': '選択解除',
   'ui.info.maxLevel': '最大レベル',
   'ui.info.xpFullGold': '経験値MAX · ゴールドで強化',

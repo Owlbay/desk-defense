@@ -47,6 +47,17 @@ export function menuScreen(app: App): Screen {
       h('span.menu-label', null, label, sub ? h('small', null, sub) : null),
     );
 
+  /** 次要入口：小图标 + 名字（说明放进悬停提示），排在大按钮下面 */
+  const mini = (label: string, glyph: string, onclick: () => void, sub?: string, cls = '') =>
+    h(`button.menu-btn.mini${cls}`, { onclick, title: sub ?? label }, h('span.gi', { html: glyph }), h('span.menu-label', null, label));
+  const lockedMini = (label: string, glyph: string, hint: string) => {
+    const b = lockedBtn(label, glyph, hint);
+    b.classList.add('mini');
+    b.title = hint;
+    b.querySelector('small')?.remove();
+    return b;
+  };
+
   const endlessOk = endlessUnlocked(p);
   const clearedCount = (['ch1', 'ch2', 'ch3'] as const).filter((m) => chapterCleared(p, m)).length;
 
@@ -138,17 +149,18 @@ export function menuScreen(app: App): Screen {
         ? btn(t('ui.menu.mode.endless'), G.infinity, go({ name: 'endless' }), t('ui.menu.endlessSub'))
         : lockedBtn(t('ui.menu.mode.endless'), G.infinity, t('ui.menu.unlockCh1')),
       dailyBtn,
-      customUnlocked(p)
-        ? btn(t('ui.menu.mode.custom'), G.sliders, go({ name: 'custom' }), t('ui.menu.customSub'))
-        : lockedBtn(t('ui.menu.mode.custom'), G.sliders, t('ui.menu.unlockCh1')),
-      btn(t('ui.menu.ai'), AI_GLYPH, go({ name: 'ai' }), t('ui.menu.aiSub'), '.ai-entry'),
-      btn(t('guide.menu.label'), G.list, go({ name: 'guide' }), t('guide.menu.sub'), '.guide-entry'),
+      // 其余入口收成一排小图标：主菜单只突出三种主要玩法
       h(
-        'div.menu-grid',
+        'div.menu-grid.menu-icons',
         null,
-        btn(t('ui.menu.talents'), G.bag, go({ name: 'talents' }), t('ui.menu.talentsSub')),
-        btn(t('ui.menu.leaderboard'), G.trophy, go({ name: 'leaderboard' }), t('ui.lb.menuSub')),
-        btn(t('ui.menu.settings'), G.gear, go({ name: 'settings' }), t('ui.menu.settingsSub')),
+        customUnlocked(p)
+          ? mini(t('ui.menu.mode.custom'), G.sliders, go({ name: 'custom' }), t('ui.menu.customSub'))
+          : lockedMini(t('ui.menu.mode.custom'), G.sliders, t('ui.menu.unlockCh1')),
+        mini(t('ui.menu.ai'), AI_GLYPH, go({ name: 'ai' }), t('ui.menu.aiSub'), '.ai-entry'),
+        mini(t('guide.menu.label'), G.list, go({ name: 'guide' }), t('guide.menu.sub'), '.guide-entry'),
+        mini(t('ui.menu.talents'), G.bag, go({ name: 'talents' }), t('ui.menu.talentsSub')),
+        mini(t('ui.menu.leaderboard'), G.trophy, go({ name: 'leaderboard' }), t('ui.lb.menuSub')),
+        mini(t('ui.menu.settings'), G.gear, go({ name: 'settings' }), t('ui.menu.settingsSub')),
       ),
     ),
     h(

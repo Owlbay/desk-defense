@@ -81,6 +81,8 @@ const TIER_CLS = ['', 't1', 't2', 't3', 't4', 't5'];
 const isLegend = (i: TowerInfo): boolean => i.id !== 'wall' && i.level >= i.maxLevel && i.branch !== null && !!i.spec?.length;
 
 export class InfoPanel {
+  /** 「更多信息」是否展开（本次打开游戏内记住） */
+  private static moreOpen = false;
   readonly el: HTMLElement;
   private body: HTMLElement;
   private refs: TowerRefs | null = null;
@@ -505,15 +507,17 @@ export class InfoPanel {
       h('div.actions', null, upBtn, specHead, sellBtn),
       specBox,
       quick.row,
-      modeRow,
-      h(
-        'dl.stats-grid',
-        null,
-        i.stats.map((s, k) => h('div', null, h('dt', null, s.label), h('dd', null, statEls[k]))),
+      this.moreBox(
+        modeRow,
+        h(
+          'dl.stats-grid',
+          null,
+          i.stats.map((s, k) => h('div', null, h('dt', null, s.label), h('dd', null, statEls[k]))),
+        ),
+        specList,
+        traitList(i.traits),
+        h('div.record', null, record),
       ),
-      specList,
-      traitList(i.traits),
-      h('div.record', null, record),
     );
     this.swap(node, `tower:${i.uid}`);
     // ── 成长演出（同一座塔重建时才有）──
@@ -568,6 +572,25 @@ export class InfoPanel {
       spec,
       quick,
     };
+  }
+
+  /**
+   * 「更多信息」折叠区：攻击目标、数值、能力说明、战绩默认收起，只留等级 / 升级 / 出售在外面。
+   * 展开状态在各座塔之间共用（展开过一次，之后点别的塔也保持展开）。
+   */
+  private moreBox(...children: (HTMLElement | null)[]): HTMLElement {
+    const box = h<HTMLDetailsElement>(
+      'details.info-more',
+      null,
+      h('summary.info-more-sum', null, h('span', null, t('ui.info.more'))),
+      h('div.info-more-body', null, ...children),
+    );
+    box.open = InfoPanel.moreOpen;
+    box.addEventListener('toggle', () => {
+      InfoPanel.moreOpen = box.open;
+      this.markScroll();
+    });
+    return box;
   }
 
   /** 快捷行：再放一个同种塔 */

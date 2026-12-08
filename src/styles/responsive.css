@@ -1389,6 +1389,9 @@ body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
+  .menu-grid.menu-icons {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
   .menu-grid .menu-btn {
     flex-direction: column;
     justify-content: center;

@@ -215,6 +215,7 @@ export default {
   'ui.info.sp.boxIcon': '纸箱上画着「{name}」，部分敌人会从这里出来。',
   'ui.info.sp.edgeFixed': '入口无法拆除。',
   'ui.info.target': '目标',
+  'ui.info.more': '更多信息',
   'ui.info.deselect': '取消选中',
   'ui.info.maxLevel': '满级',
   'ui.info.xpFullGold': '经验已满 · 需花钱升级',

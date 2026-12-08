@@ -870,6 +870,49 @@ textarea.input.code {
   font-size: 16px;
 }
 
+/* 次要入口：三列小图标（图标在上、名字在下） */
+.menu-grid.menu-icons {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.menu-grid .menu-btn.mini {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.menu-grid .menu-btn.mini > .gi {
+  width: 22px;
+  height: 22px;
+}
+
+.menu-grid .menu-btn.mini .menu-label {
+  flex: none;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.menu-grid .menu-btn.mini.locked .lock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+}
+
+.menu-grid .menu-btn.mini.locked {
+  position: relative;
+}
+
 .menu-foot {
   font-size: 12px;
   margin-top: auto;
@@ -2264,6 +2307,53 @@ textarea.input.code {
 .quick-again .gi {
   width: 14px;
   height: 14px;
+}
+
+/* 塔面板「更多信息」折叠区 */
+.info-more {
+  border-top: 1.5px dashed var(--border);
+  padding-top: 4px;
+}
+
+.info-more-sum {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.info-more-sum::-webkit-details-marker {
+  display: none;
+}
+
+.info-more-sum::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.info-more[open] > .info-more-sum::before {
+  transform: rotate(45deg);
+}
+
+.info-more-sum:hover {
+  color: var(--ink);
+}
+
+.info-more-body {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
 }
 
 .stats-grid {

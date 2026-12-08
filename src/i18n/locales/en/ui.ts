@@ -217,6 +217,7 @@ export default {
   'ui.info.sp.boxIcon': 'The box has a {name} drawn on it. Some enemies will come out here.',
   'ui.info.sp.edgeFixed': 'Entrances can’t be demolished.',
   'ui.info.target': 'Target',
+  'ui.info.more': 'More details',
   'ui.info.deselect': 'Deselect',
   'ui.info.maxLevel': 'Max level',
   'ui.info.xpFullGold': 'XP full · upgrade with gold',
