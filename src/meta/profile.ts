@@ -45,8 +45,13 @@ export interface LeaderEntry {
   ai?: boolean;
 }
 
+/** 对局规则版本：规则改动会让旧的中途存档回放对不上时加 1（2 = v0.3.15 精简事件 / 增益） */
+export const MID_RUN_RULES = 2;
+
 export interface MidRun {
   v: 1;
+  /** 存档时的对局规则版本（缺省 = 1）；低于 MID_RUN_RULES 的读档时丢弃 */
+  rules?: number;
   opts: RunOptions;
   /** 存档时的逻辑帧号 */
   tick: number;
@@ -170,6 +175,7 @@ function leaderEntries(x: unknown): LeaderEntry[] {
 
 function midRunOf(x: unknown): MidRun | null {
   if (!isObj(x) || x.v !== 1 || !isObj(x.opts) || !Array.isArray(x.log)) return null;
+  if (num(x.rules, 1) < MID_RUN_RULES) return null;
   // 旧存档的 opts 里可能还带着已移除的技能字段（skills / skillLevels），去掉免得提交成绩时被服务端拒绝
   const { skills: _skills, skillLevels: _levels, ...rest } = x.opts as Record<string, unknown>;
   const opts = rest as unknown as RunOptions;
@@ -178,7 +184,16 @@ function midRunOf(x: unknown): MidRun | null {
     (e): e is { tick: number; cmd: Command } => isObj(e) && typeof e.tick === 'number' && isObj(e.cmd),
   );
   const aiAssist = sanitizeAssist(x.aiAssist);
-  return { v: 1, opts, tick: num(x.tick, 0), log, wave: num(x.wave, 0), savedAt: num(x.savedAt, 0), ...(aiAssist ? { aiAssist } : {}) };
+  return {
+    v: 1,
+    rules: MID_RUN_RULES,
+    opts,
+    tick: num(x.tick, 0),
+    log,
+    wave: num(x.wave, 0),
+    savedAt: num(x.savedAt, 0),
+    ...(aiAssist ? { aiAssist } : {}),
+  };
 }
 
 /** 已移除的天赋：每级退还的星星（按星星价，见 v0.3.10 移除技能） */

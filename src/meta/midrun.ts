@@ -1,6 +1,6 @@
 import type { Command, IWorld, RunOptions } from '../core/types';
 import { type AiAssist, cloneAssist } from './aiAssist';
-import type { MidRun } from './profile';
+import { MID_RUN_RULES, type MidRun } from './profile';
 
 /**
  * 中途存档：保存「开局参数（含种子）+ 指令序列 + 帧号」，
@@ -20,6 +20,7 @@ export function makeMidRun(
   const assist = cloneAssist(aiAssist);
   return {
     v: 1,
+    rules: MID_RUN_RULES,
     opts: JSON.parse(JSON.stringify(opts)) as RunOptions,
     tick: world.state.tick,
     log: world.log.map((e) => ({ tick: e.tick, cmd: JSON.parse(JSON.stringify(e.cmd)) as Command })),

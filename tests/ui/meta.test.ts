@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { DifficultyParams, RunOptions } from '../../src/core/types';
 import { CUSTOM_FIELDS, decodeShare, ELITE_OFF, encodeShare, paramValue, sanitizeParams, sliderValue } from '../../src/meta/custom';
 import { makeMidRun, replaySync, type ReplayWorld } from '../../src/meta/midrun';
-import { defaultProfile, loadProfile, normalizeProfile, PROFILE_KEY, ProfileStore, saveProfile } from '../../src/meta/profile';
+import {
+  defaultProfile,
+  loadProfile,
+  MID_RUN_RULES,
+  normalizeProfile,
+  PROFILE_KEY,
+  ProfileStore,
+  saveProfile,
+} from '../../src/meta/profile';
 import {
   buyTalent,
   campaignDiffUnlocked,
@@ -67,7 +75,15 @@ describe('profile save/load', () => {
     p.talents.wallet = 2;
     p.settings.music = 0.25;
     p.leaderboard.normal = [{ wave: 12, score: 999, seed: 'abc', date: '2026-11-19', map: 'ch1', perks: ['x'], kills: 40 }];
-    p.midRun = { v: 1, opts: endlessOpts({ seed: 's1' }), tick: 600, log: [{ tick: 3, cmd: { type: 'startWave' } }], wave: 1, savedAt: 1 };
+    p.midRun = {
+      v: 1,
+      rules: MID_RUN_RULES,
+      opts: endlessOpts({ seed: 's1' }),
+      tick: 600,
+      log: [{ tick: 3, cmd: { type: 'startWave' } }],
+      wave: 1,
+      savedAt: 1,
+    };
     expect(saveProfile(kv, p)).toBe(true);
     const q = loadProfile(kv);
     expect(q).toEqual(p);
@@ -516,10 +532,16 @@ describe('profile migration: removed skills / pure mode (v0.3.10)', () => {
     expect(loadProfile(kv)).toEqual(once);
   });
 
+  it('drops a mid-run saved under older rules (it would not replay the same)', () => {
+    const old = normalizeProfile({ midRun: { v: 1, opts: endlessOpts({ seed: 'm' }), tick: 1, log: [], wave: 0, savedAt: 0 } });
+    expect(old.midRun).toBeNull();
+  });
+
   it('drops removed skill fields from a saved mid-run', () => {
     const p = normalizeProfile({
       midRun: {
         v: 1,
+        rules: MID_RUN_RULES,
         opts: { ...endlessOpts({ seed: 'm' }), skills: ['bell'], skillLevels: { bell: 2 } },
         tick: 1,
         log: [],
