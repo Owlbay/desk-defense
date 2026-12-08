@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.3.15",
+    "date": "2026-12-08",
+    "notes": {
+      "zh-CN": [
+        "精简规则：随机事件从 23 种减到 10 种，局内增益从 18 个减到 10 个，去掉三张地图的暗门、空降出生点和「金色」精英词缀",
+        "去掉「改建」（原地换成另一种塔）；攻击目标只保留最前、最强、最近三种",
+        "界面更清爽：塔面板只显示要紧信息，攻击目标、数值和能力说明收进「更多信息」；主菜单只留四个大按钮，其他入口收成一排小图标；下一波预告只显示敌人图标和数量，路线长度和入口放进悬停提示",
+        "规则变了，旧版本留下的中途存档无法继续，更新后需要重新开局"
+      ],
+      "zh-TW": [
+        "精簡規則：隨機事件從 23 種減到 10 種，局內增益從 18 個減到 10 個，移除三張地圖的暗門、空降出生點和「金色」精英詞綴",
+        "移除「改建」（原地換成另一種塔）；攻擊目標只保留最前、最強、最近三種",
+        "介面更清爽：塔面板只顯示重要資訊，攻擊目標、數值和能力說明收進「更多資訊」；主選單只留四個大按鈕，其他入口收成一排小圖示；下一波預告只顯示敵人圖示和數量，路線長度和入口放進滑鼠懸停提示",
+        "規則改變，舊版本留下的中途存檔無法繼續，更新後需要重新開局"
+      ],
+      "en": [
+        "Simpler rules: random events cut from 23 to 10 and in-run perks from 18 to 10; hidden doors on three maps, mid-run air-drop spawners and the Golden elite affix are gone",
+        "Removed in-place tower swapping; targeting now offers only First, Strongest and Closest",
+        "Cleaner UI: the tower panel shows the essentials, with targeting, stats and ability text folded under \"More details\"; the main menu keeps four big buttons and moves the rest to a row of small icons; the next-wave preview shows only enemy icons and counts, with route length and entrance in the hover tooltip",
+        "Because the rules changed, a mid-run save from an older version can't be resumed; start a new run after updating"
+      ],
+      "ja": [
+        "ルールを簡素化：ランダムイベントを 23 種から 10 種、ラン内強化を 18 個から 10 個に。3 つのマップの隠し扉、空中投下の出現ポイント、「ゴールド」エリート接辞を削除",
+        "「建て替え」（その場で別のタワーに交換）を削除。攻撃対象は先頭・最強・最寄りの 3 種のみに",
+        "UI をすっきり：タワーパネルは要点のみ表示し、攻撃対象・数値・能力説明は「詳細」に格納。メインメニューは大きなボタン 4 つだけにし、他の入口は小さなアイコンの列に。次のウェーブ予告は敵アイコンと数のみ表示し、ルートの長さと入口はホバー時のツールチップに",
+        "ルール変更のため、旧バージョンの途中セーブは続行できません。アップデート後は新しくランを始めてください"
+      ]
+    }
+  },
+  {
     "version": "0.3.14",
     "date": "2026-12-07",
     "notes": {
