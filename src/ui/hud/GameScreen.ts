@@ -634,11 +634,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   const BUILD_KEY_INDEX: Record<string, number> = Object.fromEntries(BUILD_KEYS.map((k, i) => [k, i]));
   /** 按物理键兜底（不同键盘布局 / 小键盘 / Shift+= 输入 '+'） */
   const BUILD_CODE_INDEX: Record<string, number> = { Minus: 10, NumpadSubtract: 10, Equal: 11, NumpadAdd: 11 };
-  const SWAP_CODE_INDEX: Record<string, number> = {
-    ...Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d, i) => [`Digit${d}`, i])),
-    Minus: 10,
-    Equal: 11,
-  };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Shift') ui.set({ shift: true });
     if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -661,13 +656,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
     }
     if (perkModal.isOpen) {
       if (k === 'p') openPause();
-      return;
-    }
-    // 选中塔时 Shift + 塔栏快捷键 = 换成那种塔（按物理键，Shift 会改变字符）
-    const swapIdx = e.shiftKey && ui.state.selected !== null ? SWAP_CODE_INDEX[e.code] : undefined;
-    if (swapIdx !== undefined) {
-      e.preventDefault();
-      if (!e.repeat) info.swapIndex(swapIdx);
       return;
     }
     const buildIdx = BUILD_KEY_INDEX[k] ?? (k === '+' ? 11 : BUILD_CODE_INDEX[e.code]);

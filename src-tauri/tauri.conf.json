@@ -6,7 +6,7 @@
   "identifier": "games.jjjj.deskdefense",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://localhost:5288",
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build"
   },

@@ -35,7 +35,9 @@ export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // 原生壳工程（Tauri 的 Rust 构建产物、Capacitor 复制进去的 dist）不参与热更新监听
-  server: { port: 5173, watch: { ignored: ['**/src-tauri/**', '**/ios/**', '**/android/**'] } },
+  // 不用 Vite 默认的 5173 / 4173，避免和本机其他项目冲突；被占用时 Vite 会自动换下一个端口
+  server: { port: 5288, watch: { ignored: ['**/src-tauri/**', '**/ios/**', '**/android/**'] } },
+  preview: { port: 4288 },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 2500,
