@@ -64,12 +64,6 @@ export const MONSTER_EVENTS = {
     /** 第 count2Wave 波起一次召唤 2 只 */
     count2Wave: 25,
   },
-  /** 金色精英：死亡掉落硬币总额 = burst × goldScale(D, 波)，分成 coins 枚 */
-  golden: {
-    burst: 20,
-    coins: 5,
-    coinLife: 10,
-  },
 };
 
 /** 负面事件强度倍率（按难度的 eventHostile） */

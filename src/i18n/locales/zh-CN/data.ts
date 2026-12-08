@@ -230,8 +230,6 @@ export default {
   'data.affix.reflect.desc': '受到光束伤害 −50%',
   'data.affix.rally.name': '激励',
   'data.affix.rally.desc': '1.5 格内队友速度 +20%',
-  'data.affix.golden.name': '金色',
-  'data.affix.golden.desc': '更耐打（生命 ×1.5、护甲 +1）；死亡时掉落一堆可收集的硬币（只由「金色精英」事件出现）',
 
   // ── 技能 ──
 

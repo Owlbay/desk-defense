@@ -233,8 +233,6 @@ export default {
   'data.affix.reflect.desc': '光線から受けるダメージ −50%',
   'data.affix.rally.name': '鼓舞',
   'data.affix.rally.desc': '1.5 マス内の仲間の速度 +20%',
-  'data.affix.golden.name': '黄金',
-  'data.affix.golden.desc': 'より頑丈（HP ×1.5、アーマー +1）。倒すと回収できる硬貨を大量に落とす（「黄金エリート」イベント専用）',
 
   // ── スキル ──
 

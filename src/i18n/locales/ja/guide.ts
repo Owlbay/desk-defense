@@ -574,6 +574,4 @@ export default {
   'guide.enemy.goldbag.behavior':
     'ルートをすばやく駆け抜け、2 秒攻撃されないと急速に回復します。倒すと硬貨を大量にばらまき（自動で回収）、逃すとライフは減りませんが大量のゴールドを盗まれます。',
   'guide.enemy.goldbag.counter': '火力を集中して一気に倒しましょう。減速やスタンで長く攻撃を当て、回復する隙を与えないこと。',
-  'guide.affix.golden.counter':
-    '黄金エリートは頑丈ですが、倒すと硬貨を大量に落とします。優先して集中攻撃しましょう。硬貨は自動で回収されます。',
 } satisfies Dict;

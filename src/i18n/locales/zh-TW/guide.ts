@@ -511,5 +511,4 @@ export default {
   'guide.enemy.goldbag.behavior':
     '飛快地沿路線逃跑；2 秒沒挨打就快速回血。被擊殺時爆出一大把硬幣（自動收下）；漏走不扣生命，但會偷走一大筆金幣。',
   'guide.enemy.goldbag.counter': '集中火力一口氣打掉；減速 / 定身讓它多挨幾下，別給它喘息回血的機會。',
-  'guide.affix.golden.counter': '金色菁英更耐打，但擊殺後掉落一堆硬幣——優先集火，硬幣會自動收下。',
 } satisfies Dict;

@@ -110,9 +110,7 @@ export function attackObservation(w: IWorld, ledger?: AttackLedger): { info: Att
     tags: info.tags,
     boss: info.bosses,
     pool: info.pool.map((id) => `${id} $${enemyPrice(id)} hp${ENEMIES[id].hp}${flags(id)}`),
-    affixes: Object.values(AFFIXES)
-      .filter((a) => a.id !== 'golden')
-      .map((a) => a.id),
+    affixes: Object.values(AFFIXES).map((a) => a.id),
     spawners: info.spawners.map((s) => (s.drop ? `${s.id}(drop)` : s.id)),
     default: info.base.map((g) => `${g.enemy}×${g.count}${g.elite ? ` e${g.elite}` : ''}${g.spawner ? `@${g.spawner}` : ''}`),
     ...(info.current ? { planned: info.current.cost } : {}),

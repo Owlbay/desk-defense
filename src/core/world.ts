@@ -1,7 +1,7 @@
 import { attackBudget, attackHpCap, checkAttackPlan } from '../config/attack';
 import { CAMPAIGN_WAVES } from '../config/campaign';
 import { CAPS } from '../config/difficulty';
-import { ELITE, ENEMIES, GOLDEN } from '../config/enemies';
+import { ELITE, ENEMIES } from '../config/enemies';
 import { CRATE_OPTIONS, DROP, EVENT_DIRECTOR, eventSeverity, MONSTER_EVENTS, RANDOM_EVENTS } from '../config/events';
 import { ABILITIES, ABILITY_FX, evoBranch, SPEC } from '../config/evolution';
 import { spawnerName } from '../config/maps';
@@ -1486,10 +1486,8 @@ export class World implements IWorld {
       if (k > 1) hp *= k * 0.9;
     }
     hp = Math.max(1, hp);
-    if (o.hpAbs === undefined && affixes.includes('golden')) hp *= GOLDEN.hp;
     let armor = armorAt(D, def.armor, effWave);
     if (affixes.includes('hard')) armor += 3;
-    if (affixes.includes('golden')) armor += GOLDEN.armor;
     let speed = def.speed * speedScale(D, effWave);
     if (affixes.includes('swift')) speed *= 1.35;
     let bounty = def.bounty * goldScale(D, effWave) * k * (elite ? ELITE.bounty : 1);
@@ -2435,15 +2433,12 @@ export class World implements IWorld {
     const death: GameEvent = { type: 'death', enemyUid: e.uid, enemy: e.id, x: e.x, y: e.y, gold: got, boss: e.boss, elite: e.elite };
     if (goldMul !== 1) death.goldMul = goldMul;
     this.emit(death);
-    // 金币袋怪 / 金色精英：爆出一把可点击收集的硬币
+    // 金币袋怪：爆出一把可点击收集的硬币
     if (e.id === 'goldbag') {
       const G = MONSTER_EVENTS.goldbag;
       const n = G.coinsMin + this.evRng.int(G.coinsMax - G.coinsMin + 1);
       this.coinBurst(e.x, e.y, G.burst * goldScale(s.params, e.wave), n, G.coinLife);
       this.toast('core.toast.goldbagKilled', 'good');
-    } else if (e.affixes.includes('golden')) {
-      const G = MONSTER_EVENTS.golden;
-      this.coinBurst(e.x, e.y, G.burst * goldScale(s.params, e.wave) * Math.min(e.group, 3), G.coins, G.coinLife);
     }
     // 分裂
     if (e.id === 'paperball') {

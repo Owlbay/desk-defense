@@ -56,7 +56,7 @@ export type EnemyId =
   | 'boss_inkbottle'
   | 'boss_alarm';
 
-export type AffixId = 'hard' | 'swift' | 'regen' | 'shield' | 'split' | 'stealth' | 'reflect' | 'unstoppable' | 'rally' | 'golden'; // 金色精英：只由随机事件赋予，不参与随机抽取
+export type AffixId = 'hard' | 'swift' | 'regen' | 'shield' | 'split' | 'stealth' | 'reflect' | 'unstoppable' | 'rally';
 
 /** 随机事件（文档 09 §3.2） */
 export type RandomEventId =

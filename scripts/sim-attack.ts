@@ -174,7 +174,7 @@ function policyFor(name: string): Policy | null {
   const m = /^(affix|air):([a-z+]+)$/.exec(name);
   if (!m) throw new Error(`unknown policy ${name}`);
   const want = m[2] === 'none' ? [] : (m[2].split('+') as AffixId[]);
-  for (const a of want) if (!AFFIXES[a] || a === 'golden') throw new Error(`unknown affix ${a}`);
+  for (const a of want) if (!AFFIXES[a]) throw new Error(`unknown affix ${a}`);
   const air = m[1] === 'air';
   return (_w, info) => {
     const id = info.pool.filter((x) => !air || ENEMIES[x].flying).sort(byPerInk)[0];

@@ -234,8 +234,6 @@ export default {
   'data.affix.reflect.desc': 'Beam damage taken −50%',
   'data.affix.rally.name': 'Rallying',
   'data.affix.rally.desc': 'Allies within 1.5 tiles get speed +20%',
-  'data.affix.golden.name': 'Golden',
-  'data.affix.golden.desc': 'Tougher (HP ×1.5, armor +1); drops a pile of collectible coins on death (only from the Golden Elite event)',
 
   // ── Skills ──
 

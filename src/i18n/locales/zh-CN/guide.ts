@@ -511,5 +511,4 @@ export default {
   'guide.enemy.goldbag.behavior':
     '飞快地沿路线逃跑；2 秒没挨打就快速回血。被击杀时爆出一大把硬币（自动收下）；漏走不扣生命，但会偷走一大笔金币。',
   'guide.enemy.goldbag.counter': '集中火力一口气打掉；减速 / 定身让它多挨几下，别给它喘息回血的机会。',
-  'guide.affix.golden.counter': '金色精英更耐打，但击杀后掉落一堆硬币——优先集火，硬币会自动收下。',
 } satisfies Dict;

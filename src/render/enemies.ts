@@ -402,8 +402,8 @@ class EnemyView {
       if (this.fxT <= 0) {
         this.fxT = 0.18;
         const fx = ctx.fx;
-        // 金币袋怪 / 金色精英：往上冒的小金星
-        if ((e.id === 'goldbag' || e.affixes.includes('golden')) && Math.random() < 0.5)
+        // 金币袋怪：往上冒的小金星
+        if (e.id === 'goldbag' && Math.random() < 0.5)
           fx.mote(this.x + (Math.random() - 0.5) * 14, this.y - 6 - this.lift, C.goldLight, -18, 0.5, 1.8);
         if (e.burnUntil > now)
           fx.mote(this.x + (Math.random() - 0.5) * 10, this.y - 4 - this.lift, Math.random() < 0.3 ? C.goldLight : C.lamp, -26, 0.45, 2.2);
@@ -434,8 +434,8 @@ class EnemyView {
     const r = this.rpx(e); // 世界像素
     const liftW = this.lift * s;
     const bodyY = -liftW * k;
-    // 金币袋怪 / 金色精英：脉动的金色光晕；否则深色主题下身下的浅色光晕
-    const golden = e.id === 'goldbag' || e.affixes.includes('golden');
+    // 金币袋怪：脉动的金色光晕；否则深色主题下身下的浅色光晕
+    const golden = e.id === 'goldbag';
     if (golden) {
       const gp = 0.5 + 0.5 * Math.sin(this.ctx.vtime * 4 + this.phase);
       const d = r * (4 + 0.6 * gp) * k;
@@ -459,7 +459,7 @@ class EnemyView {
       const sh = 0.5 + 0.5 * Math.sin(this.ctx.vtime * 3.2 + this.phase);
       this.eliteRing
         .setVisible(true)
-        .setTint(e.affixes.includes('golden') ? C.goldLight : C.white)
+        .setTint(C.white)
         .setPosition(0, r * 0.55 * k)
         .setDisplaySize(r * (2.3 + 0.12 * sh) * k, r * (0.95 + 0.05 * sh) * k)
         .setAlpha(0.7 + 0.3 * sh);

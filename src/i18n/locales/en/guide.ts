@@ -587,6 +587,4 @@ export default {
     'Runs along the route very fast and regenerates quickly after 2s without being hit. Drops a big burst of coins when killed (collected automatically); if it escapes it costs no lives but steals a large chunk of gold.',
   'guide.enemy.goldbag.counter':
     "Focus fire to take it down in one go. Slows and stuns keep it in range longer, so don't give it time to heal.",
-  'guide.affix.golden.counter':
-    'Golden elites are tougher, but drop a pile of coins when killed. Focus them down; the coins are collected automatically.',
 } satisfies Dict;

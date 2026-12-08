@@ -230,8 +230,6 @@ export default {
   'data.affix.reflect.desc': '受到光束傷害 −50%',
   'data.affix.rally.name': '激勵',
   'data.affix.rally.desc': '1.5 格內隊友速度 +20%',
-  'data.affix.golden.name': '金色',
-  'data.affix.golden.desc': '更耐打（生命 ×1.5、護甲 +1）；死亡時掉落一堆可收集的硬幣（只由「金色菁英」事件出現）',
 
   // ── 技能 ──
 

@@ -161,7 +161,7 @@ export function compactObservation(w: IWorld, o: CompactOptions = {}): CompactOb
       if (!front || d < front.d) front = { d, txt };
       if (e.boss) bosses.push(txt);
       // 金币袋怪 / 金色精英：击杀掉硬币（事件，值得集火）
-      if (e.id === 'goldbag' || e.affixes.includes('golden')) gold.push(txt);
+      if (e.id === 'goldbag') gold.push(txt);
     }
     obs.E = [...groups]
       .sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1))

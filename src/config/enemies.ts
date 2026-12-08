@@ -389,19 +389,11 @@ export const AFFIXES: Record<AffixId, AffixDef> = {
   unstoppable: affix({ id: 'unstoppable', excludes: ['swift'], notOn: ['tape'] }),
   rally: affix({ id: 'rally' }),
   /** 金色精英：只由「金色精英」事件赋予（不参与随机抽取）；死亡掉落一堆可收集硬币 */
-  golden: affix({
-    id: 'golden',
-    excludes: ['split'],
-    notOn: ['crumbmini', 'goldbag', 'boss_coffee', 'boss_coffee_small', 'boss_shredder', 'boss_inkbottle', 'boss_alarm'],
-  }),
 };
 
 /** 全部词缀（图鉴 / 文档用） */
-export const AFFIX_IDS: AffixId[] = ['hard', 'swift', 'regen', 'shield', 'split', 'stealth', 'reflect', 'unstoppable', 'rally', 'golden'];
-/** 波次生成时随机抽取的词缀（不含事件专属的 golden） */
-export const AFFIX_ROLL_IDS: AffixId[] = AFFIX_IDS.filter((a) => a !== 'golden');
+export const AFFIX_IDS: AffixId[] = ['hard', 'swift', 'regen', 'shield', 'split', 'stealth', 'reflect', 'unstoppable', 'rally'];
+/** 波次生成时随机抽取的词缀 */
+export const AFFIX_ROLL_IDS: AffixId[] = AFFIX_IDS;
 
 export const ELITE = { hp: 2.5, scale: 1.2, bounty: 2, xp: 2 };
-
-/** 金色精英（事件词缀 golden）：额外生命倍率 / 护甲 */
-export const GOLDEN = { hp: 1.5, armor: 1 };

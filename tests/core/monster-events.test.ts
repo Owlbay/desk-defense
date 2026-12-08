@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AFFIX_ROLL_IDS, AFFIXES, ENEMIES } from '../../src/config/enemies';
+import { ENEMIES } from '../../src/config/enemies';
 import {
   createWorld,
   type EnemyState,
@@ -67,9 +67,6 @@ describe('monster events: config', () => {
     expect(RANDOM_EVENTS.shield_supply.tone).toBe('bad');
     expect(RANDOM_EVENTS.frenzy.tone).toBe('neutral');
     expect(RANDOM_EVENTS.goldbag.tone).toBe('good');
-    // golden 只由事件赋予
-    expect(AFFIX_ROLL_IDS).not.toContain('golden');
-    expect(AFFIXES.golden.excludes).toContain('split');
     expect(ENEMIES.goldbag.lives).toBe(0);
     expect(ENEMIES.goldbag.weight).toBe(0);
     expect(eventSeverity(0.4)).toBeCloseTo(1, 5);

@@ -63,7 +63,6 @@ export const AFFIX_PURPOSE: Partial<Record<AffixId, Purpose>> = {
   unstoppable: 'dps',
   rally: 'aoe',
   reflect: 'dps',
-  golden: 'dps',
 };
 
 /** 用途 → 速查表里的简写："armor(eraser/lamp)" */

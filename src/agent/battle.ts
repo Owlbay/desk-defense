@@ -512,7 +512,7 @@ const EVENT_HINT: Record<string, string> = {
 };
 
 /**
- * EVT 行：进行中的怪物类事件 + 金色目标（金币袋怪 / 金色精英，击杀掉硬币）。
+ * EVT 行：进行中的怪物类事件 + 金币袋怪（击杀掉硬币）。
  * 没有相关事件时返回 undefined。
  */
 export function eventLine(w: IWorld): string | undefined {
@@ -526,7 +526,7 @@ export function eventLine(w: IWorld): string | undefined {
       e.phase === 'warn' ? `in ${Math.ceil(Math.max(0, e.startsAt - s.time))}s` : `${Math.ceil(Math.max(0, e.endsAt - s.time))}s`;
     parts.push(`${e.id} ${left}: ${h}`);
   }
-  const gold = s.enemies.filter((e) => e.hp > 0 && (e.id === 'goldbag' || e.affixes.includes('golden')));
+  const gold = s.enemies.filter((e) => e.hp > 0 && e.id === 'goldbag');
   if (gold.length) {
     parts.push(
       `coin targets ${gold
