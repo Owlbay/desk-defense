@@ -4,7 +4,7 @@ import type { RandomEventState, WavePreview, WavePreviewGroup, WorldState } from
 import { emptyBoardBaselines, fmtRatio, routeLength } from '../../game/route-length';
 import type { Speed } from '../../game/Session';
 import { getLocale, t } from '../../i18n';
-import { affixIcon, enemyIcon } from '../assets';
+import { enemyIcon } from '../assets';
 import { audio } from '../audio';
 import { AFFIX_META, ENEMY_META, spawnerName } from '../coreMeta';
 import { h, img, setText, toggle } from '../dom';
@@ -86,7 +86,8 @@ export class WavePanel {
     this.el = h(
       'div.wavepanel',
       null,
-      h('div.preview', null, h('div.preview-head', null, this.previewTitle, this.routeChip), this.preview, this.upcoming),
+      // 路线长度不单独占一块：放进标题的悬停提示（routeChip 仍维护文本，只是不显示）
+      h('div.preview', null, h('div.preview-head', null, this.previewTitle), this.preview, this.upcoming),
       h('div.wave-actions', null, this.startBtn, this.speedBtn),
     );
     this.syncSpeed();
@@ -147,6 +148,7 @@ export class WavePanel {
     const p = { n: r.cells, r: fmtRatio(r.ratio) };
     setText(this.routeLong, t('ui.wave.route', p));
     setText(this.routeShort, t('ui.wave.routeShort', p));
+    this.previewTitle.title = `${t('ui.wave.route', p)}\n${t('ui.wave.routeTip')}`;
   }
 
   /** 自动开波倒计时剩 3/2/1 秒：按钮闪一下（提示音由 audio 处理） */
@@ -316,24 +318,20 @@ export class WavePanel {
       );
     }
     for (const tag of nw.tags) items.push(h(`span.wave-tag.${tag}`, null, h('span.gi', { html: TAG[tag].glyph }), t(TAG[tag].key)));
-    // 按出生点分组（文档 09 §1.2）
-    const bySpawner = new Map<string, WavePreviewGroup[]>();
+    // 只显示「敌人图标 × 数量」：同一种敌人跨入口合并成一张卡片，从哪个入口来、精英和词缀放进悬停提示
+    const merged = new Map<string, { g: WavePreviewGroup; from: string[] }>();
     for (const g of nw.groups) {
-      const k = g.spawner ?? '';
-      const arr = bySpawner.get(k);
-      if (arr) arr.push(g);
-      else bySpawner.set(k, [g]);
+      const from = g.spawner ? spawnerName(g.spawner, st.spawners) : '';
+      const m = merged.get(g.enemy);
+      if (!m) merged.set(g.enemy, { g: { ...g, affixes: g.affixes.slice() }, from: from ? [from] : [] });
+      else {
+        m.g.count += g.count;
+        m.g.elite += g.elite;
+        for (const a of g.affixes) if (!m.g.affixes.includes(a)) m.g.affixes.push(a);
+        if (from && !m.from.includes(from)) m.from.push(from);
+      }
     }
-    const single = bySpawner.size <= 1;
-    for (const [sp, groups] of bySpawner) {
-      const spState = st.spawners.find((s) => s.id === sp);
-      const showLabel = sp !== '' && (!single || sp === '*' || (spState !== undefined && spState.kind !== 'edge'));
-      const kind = sp === '*' ? 'split' : (spState?.kind ?? 'edge');
-      const chips = groups.map((g) => this.groupChip(g));
-      if (showLabel) {
-        items.push(h(`span.pv-spawner.k-${kind}`, null, h('span.pv-sp-name', null, spawnerName(sp, st.spawners)), ...chips));
-      } else items.push(...chips);
-    }
+    for (const { g, from } of merged.values()) items.push(this.groupChip(g, from));
     if (items.length === 0) items.push(h('span.muted.small', null, '—'));
     // 预览变化：小卡片依次弹入
     items.forEach((it, k) => {
@@ -348,27 +346,19 @@ export class WavePanel {
     return this.ctx.root.classList.contains('ai-attacker');
   }
 
-  private groupChip(g: WavePreviewGroup): HTMLElement {
+  private groupChip(g: WavePreviewGroup, from: string[] = []): HTMLElement {
     const name = ENEMY_META[g.enemy]?.name ?? g.enemy;
     const affixNames = g.affixes.map((a) => AFFIX_META[a]?.name ?? a).join(t('ui.wave.listSep'));
+    const what = g.elite
+      ? affixNames
+        ? t('ui.wave.groupEliteAffix', { name, n: g.count, elite: g.elite, affixes: affixNames })
+        : t('ui.wave.groupElite', { name, n: g.count, elite: g.elite })
+      : `${name} ×${g.count}`;
     return h(
       `span.pv-group${g.elite > 0 ? '.elite' : ''}`,
-      {
-        title: g.elite
-          ? affixNames
-            ? t('ui.wave.groupEliteAffix', { name, n: g.count, elite: g.elite, affixes: affixNames })
-            : t('ui.wave.groupElite', { name, n: g.count, elite: g.elite })
-          : `${name} ×${g.count}`,
-      },
+      { title: from.length ? `${what}\n${from.join(t('ui.wave.listSep'))}` : what },
       img(enemyIcon(g.enemy), 'ico'),
       h('b', null, `×${g.count}`),
-      g.affixes.length
-        ? h(
-            'span.pv-affixes',
-            null,
-            g.affixes.slice(0, 4).map((a) => img(affixIcon(a), 'ico affix')),
-          )
-        : null,
     );
   }
 }
