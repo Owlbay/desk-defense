@@ -119,7 +119,6 @@ describe('tools', () => {
     reroll_perks: [{}, 'rerollPerks'],
     collect_pickup: [{ uid: 7 }, 'collect'],
     choose_crate: [{ option: 'gold' }, 'chooseCrate'],
-    demolish_spawner: [{ id: 'drop-1' }, 'demolishSpawner'],
     start_wave: [{}, 'startWave'],
   };
 

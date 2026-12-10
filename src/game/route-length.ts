@@ -73,7 +73,7 @@ export interface GridLike {
 
 /**
  * 每条路线的基准格数：拆掉所有塔（杂物、出生格等保持不变）后，从同一起点到出口的最短路线格数。
- * 起点本身不可走（空降纸箱）时，从相邻离出口最近的格子出发再 +1。
+ * 起点本身不可走时，从相邻离出口最近的格子出发再 +1。
  */
 export function emptyBoardBaselines(grid: GridLike, paths: readonly (readonly RouteCell[])[]): number[] {
   const { cols, rows } = grid;

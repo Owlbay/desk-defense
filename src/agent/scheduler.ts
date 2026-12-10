@@ -12,7 +12,7 @@
  *   game_start  开局第一帧
  *   build       建造阶段（手动开波：每次等待开波时；自动开波：每波结束时）
  *   wave_interval 波次进行中每 N 秒（默认 10 秒）
- *   event_warn / drop_warn  随机事件预警（含无预警但相关的怪物类事件开始）/ 空降出生点预警
+ *   event_warn  随机事件预警（含无预警但相关的怪物类事件开始）
  *   boss_spawn  Boss 出场
  *   perk        增益三选一（世界已自动暂停）
  *   crate       补给箱打开待选
@@ -58,9 +58,6 @@ export class DecisionDetector {
       case 'randomEvent':
         // 预警；或没有预警、直接开始且与当前局面相关的怪物类事件（gating.eventNeedsDecision）
         if (ev.phase === 'warn' || (ev.phase === 'start' && eventNeedsDecision(ev.id, w))) this.pending.add('event_warn');
-        break;
-      case 'spawnerDrop':
-        if (ev.phase === 'warn') this.pending.add('drop_warn');
         break;
       case 'spawn':
         if (ev.boss) this.pending.add('boss_spawn');

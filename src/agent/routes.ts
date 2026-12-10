@@ -1,15 +1,13 @@
 /**
  * 进攻路线（文档 10 §5.3）：给 Agent 看"敌人从哪来、走哪条路、哪里适合放塔"，并能无副作用地预览改动。
  *
- *  - 地面路线：每个开放出生点（边缘 / 已打开的暗门 / 已落地的空降箱）以及预警中的空降箱（"将会出现的路线"）
- *    沿流场走到出口的格序列 → 只保留拐点的航点（相邻航点之间是 8 方向直线，可逐格还原，见 expandWaypoints）；
+ *  - 地面路线：每个开放出生点沿流场走到出口的格序列 → 只保留拐点的航点（相邻航点之间是 8 方向直线，可逐格还原，见 expandWaypoints）；
  *  - 最长直线段 + 段旁可建格数；全局"好位置"（射程 2.5 内覆盖路线格最多的可建空格）；
  *  - 飞行线：飞行敌人从出生格中心直线飞向（横向最近的）出口；沿线每 0.25 格采样，统计防空塔覆盖比例；
  *  - 覆盖：每座攻击塔射程内的路线格数（地面）与飞行线长度（空中）；
  *  - preview：一组假设的放置 / 拆除 → 合法性、每条路线的新航点与长度变化、覆盖得失。只读世界状态、不下指令、不改任何字段。
  *
- * 纯 TS、只依赖 core 的流场函数；与 World 内部的路线 / 校验逻辑保持同一规则（预警中的空降格视为障碍、
- * 空降箱从相邻格出发、不能贴墙角斜穿）。
+ * 纯 TS、只依赖 core 的流场函数；与 World 内部的路线 / 校验逻辑保持同一规则（不能贴墙角斜穿）。
  */
 import { ENEMIES } from '../config/enemies';
 import { TOWERS } from '../config/towers';
@@ -23,15 +21,11 @@ export interface P {
 
 export interface Route {
   id: string;
-  kind: 'edge' | 'hidden' | 'drop';
-  /** open = 正在出怪；warn = 空降预警中（落地后会出现的路线） */
-  status: 'open' | 'warn';
+  kind: 'edge';
   cells: P[];
   /** 路线格数（与 observe 的 path 相同口径） */
   len: number;
   wp: P[];
-  /** 预警剩余秒数（status = warn） */
-  eta?: number;
   /** 走不到出口（理论上不会发生：放置校验保证连通） */
   blocked?: boolean;
 }
@@ -93,17 +87,10 @@ export const fmtWp = (wp: readonly P[]): string => wp.map((p) => `${p.x},${p.y}`
 
 // ───────────────────────── 地形副本与流场 ─────────────────────────
 
-/** 当前格子的副本（预警中的空降格视为障碍，与 World.tempCells 同规则） */
+/** 当前格子的副本 */
 export function baseCells(w: IWorld): Uint8Array {
-  const s = w.state;
-  const g = s.grid;
-  const tmp = new Uint8Array(g.cells);
-  for (const sp of s.spawners) if (isWarnDrop(w, sp)) for (const c of sp.cells) tmp[c.y * g.cols + c.x] = CellKind.Obstacle;
-  return tmp;
+  return new Uint8Array(w.state.grid.cells);
 }
-
-const isWarnDrop = (w: IWorld, sp: IWorld['state']['spawners'][number]): boolean =>
-  sp.kind === 'drop' && !sp.active && sp.warnUntil !== undefined && sp.warnUntil > w.state.time;
 
 function exitStep(cols: number, rows: number, cells: Uint8Array, d: Float32Array, i: number): number {
   const x = i % cols;
@@ -180,37 +167,24 @@ export function distFor(w: IWorld, cells: Uint8Array): Float32Array {
 }
 
 /**
- * 每个开放出生点 + 预警中的空降点 → 地面路线。
- * 不传 cells：开放路线用世界真实的格子与流场（敌人实际怎么走），预警路线用"箱子落地后"的格子（预警格视为障碍）；
- * 传 cells（preview 的假设地形）：全部按给定格子计算。
+ * 每个开放出生点 → 地面路线。
+ * 不传 cells：用世界真实的格子与流场（敌人实际怎么走）；传 cells（preview 的假设地形）：按给定格子计算。
  */
 export function groundRoutes(w: IWorld, cells?: Uint8Array, d?: Float32Array): Route[] {
-  if (!cells) {
-    const g = w.state.grid;
-    const real = groundRoutesOn(w, g.cells, g.dist, 'open');
-    if (!w.state.spawners.some((sp) => isWarnDrop(w, sp))) return real;
-    const bc = baseCells(w);
-    const warn = groundRoutesOn(w, bc, distFor(w, bc), 'warn');
-    // 保持出生点顺序
-    return w.state.spawners
-      .map((sp) => real.find((r) => r.id === sp.id) ?? warn.find((r) => r.id === sp.id))
-      .filter((r): r is Route => !!r);
-  }
-  return groundRoutesOn(w, cells, d ?? distFor(w, cells), 'all');
+  if (!cells) return groundRoutesOn(w, w.state.grid.cells, w.state.grid.dist);
+  return groundRoutesOn(w, cells, d ?? distFor(w, cells));
 }
 
-function groundRoutesOn(w: IWorld, cells: Uint8Array, d: Float32Array, which: 'open' | 'warn' | 'all'): Route[] {
+function groundRoutesOn(w: IWorld, cells: Uint8Array, d: Float32Array): Route[] {
   const s = w.state;
   const g = s.grid;
   const out: Route[] = [];
   for (const sp of s.spawners) {
-    const warn = isWarnDrop(w, sp);
-    if (!sp.active && !warn) continue;
-    if ((which === 'open' && warn) || (which === 'warn' && !warn)) continue;
+    if (!sp.active) continue;
     const c = sp.cells[0];
     const i = c.y * g.cols + c.x;
     let path: P[];
-    if (sp.kind === 'drop' || !isPassableKind(cells[i])) {
+    if (!isPassableKind(cells[i])) {
       const n = exitStep(g.cols, g.rows, cells, d, i);
       path = n < 0 ? [{ x: c.x, y: c.y }] : [{ x: c.x, y: c.y }, ...trace(g.cols, g.rows, cells, d, n)];
     } else path = trace(g.cols, g.rows, cells, d, i);
@@ -219,12 +193,10 @@ function groundRoutesOn(w: IWorld, cells: Uint8Array, d: Float32Array, which: 'o
     const r: Route = {
       id: sp.id,
       kind: sp.kind,
-      status: warn ? 'warn' : 'open',
       cells: path,
       len: path.length,
       wp: compressWaypoints(path),
     };
-    if (warn) r.eta = Math.round(Math.max(0, (sp.warnUntil ?? 0) - s.time) * 10) / 10;
     if (blocked) r.blocked = true;
     out.push(r);
   }
@@ -290,7 +262,7 @@ export function flightLines(w: IWorld, sh: Shooter[] = shooters(w)): FlightLine[
   const exits = s.grid.exits;
   const out: FlightLine[] = [];
   for (const sp of s.spawners) {
-    if (!sp.active && !isWarnDrop(w, sp)) continue;
+    if (!sp.active) continue;
     const c = sp.cells[0];
     const x0 = c.x + 0.5;
     const y0 = c.y + 0.5;
@@ -425,7 +397,7 @@ export function bestSpots(
   r = 2.5,
 ): { x: number; y: number; n: number }[] {
   const g = w.state.grid;
-  const rc = uniqueCells(routes.filter((x) => x.status === 'open'));
+  const rc = uniqueCells(routes);
   const onRoute = new Set(rc.map((c) => c.y * 100 + c.x));
   const out: { x: number; y: number; n: number }[] = [];
   for (let y = 0; y < g.rows; y++)
@@ -441,7 +413,7 @@ export function bestSpots(
 // ───────────────────────── 观测摘要 ─────────────────────────
 
 export interface RouteSummary {
-  /** "north:5,0>5,4>9,4>9,13 L24" 每条一行（预警的加 "warn 8s"） */
+  /** "north:5,0>5,4>9,4>9,13 L24" 每条一行 */
   ground: string[];
   /** 最长直线段："north 5,4>9,4 L5 b7"（b = 段旁可建空格数） */
   segs: string[];
@@ -459,9 +431,7 @@ export function routeSummary(w: IWorld): RouteSummary {
   const onRoute = new Set(uniqueCells(routes).map((c) => c.y * 100 + c.x));
   const sh = shooters(w);
   const lines = flightLines(w, sh);
-  const ground = routes.map(
-    (r) => `${r.id}:${fmtWp(r.wp)} L${r.len}${r.status === 'warn' ? ` warn ${r.eta}s` : ''}${r.blocked ? ' BLOCKED' : ''}`,
-  );
+  const ground = routes.map((r) => `${r.id}:${fmtWp(r.wp)} L${r.len}${r.blocked ? ' BLOCKED' : ''}`);
   const segs: string[] = [];
   for (const r of routes)
     for (const sg of longestSegments(w, r, cells, onRoute, routes.length > 2 ? 1 : 2))
@@ -485,7 +455,6 @@ export function routeSummary(w: IWorld): RouteSummary {
  * 下一波的进攻路线（观测 AR，每个建造 / 波中决策都发；格式在规则术语表里定义一次）：
  *   地面  "north: cr×9 pc×3(e1) | 5,0>5,4>9,4>9,13 L24 | gap 6,2>6,5(4) 9,9>9,12(4)"
  *         = 出生点: 下一波走这条线的地面组 | 航点（拐点，最后一个是出口）与长度 | 没有任何对地塔够得着的路段（≥2 格，最长 3 段）
- *   预警  "drop-3 lands 8s: - | …"（空降箱落地后会出现的路线）
  *   空中  "air:north: pl×6 | 5,0>5,13 L13 aa38% #3,#7"（飞行线：起点>出口格、对空覆盖比例与覆盖它的塔）
  *   任意  "*: cr×5"（出生点未定的组：可能走任一条线）
  * 没有组的线写 "-"。下一波已被进攻方改写时同样读 state.nextWave（改写后的计划）。
@@ -523,8 +492,7 @@ export function attackRoutes(w: IWorld, code: (id: string) => string = (x) => x)
           .map((x) => `${x.a.x},${x.a.y}>${x.b.x},${x.b.y}(${x.n})`)
           .join(' ')
       : '-';
-    const head = r.status === 'warn' ? `${r.id} lands ${r.eta}s` : r.id;
-    out.push(`${head}: ${gs(ground, r.id)} | ${fmtWp(r.wp)} L${r.len}${r.blocked ? ' BLOCKED' : ''} | gap ${gap}`);
+    out.push(`${r.id}: ${gs(ground, r.id)} | ${fmtWp(r.wp)} L${r.len}${r.blocked ? ' BLOCKED' : ''} | gap ${gap}`);
   }
   for (const l of lines) {
     // 覆盖它的塔最多列 4 座（后期一条线有二三十座对空塔，整串 uid 很费 token）
@@ -677,8 +645,6 @@ function geomCheck(w: IWorld, cells: Uint8Array, x: number, y: number): string |
   const d = distFor(w, tmp);
   const reach = (j: number): boolean => d[j] < Infinity || (!isPassableKind(tmp[j]) && exitStep(g.cols, g.rows, tmp, d, j) >= 0);
   for (const sp of s.spawners) {
-    const need = sp.kind === 'edge' || sp.active || (sp.kind === 'drop' && sp.warnUntil !== undefined);
-    if (!need) continue;
     for (const c of sp.cells) if (!reach(c.y * g.cols + c.x)) return '会堵死道路';
   }
   for (const e of s.enemies) {

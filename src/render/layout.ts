@@ -11,7 +11,7 @@ export const DEPTH = {
   zone: 6,
   fieldUnder: 7, // 出生点高亮、事件预警底色
   under: 8,
-  box: 9.5, // 已落地的空降纸箱（与塔不重叠） // 精英环、定身胶团等脚下标记
+  box: 9.5, // 精英环、定身胶团等脚下标记
   tower: 10, // + cy * 0.01
   ghost: 18,
   ground: 20,
@@ -20,7 +20,7 @@ export const DEPTH = {
   pickup: 36, // 硬币 / 补给箱（在敌人之上，便于点击）
   over: 40, // 血条、状态
   overIcons: 41,
-  fieldTop: 48, // 事件覆盖（风、Zzz、预警框、下落的纸箱）
+  fieldTop: 48, // 事件覆盖（Zzz、预警框）
   fx: 50,
   inputOver: 55,
   text: 60,

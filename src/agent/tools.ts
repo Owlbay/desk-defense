@@ -180,13 +180,6 @@ export const LEGACY_TOOLS: AgentToolDef[] = [
     input_schema: obj({ option: str('crate option id', ['gold', 'lives', 'xp', 'caffeine']) }, ['option']),
   },
   {
-    name: 'demolish_spawner',
-    kind: 'action',
-    roles: P,
-    description: 'Pay gold to demolish an active air-drop spawner (box) so no more enemies come from it.',
-    input_schema: obj({ id: str('drop spawner id, e.g. drop-3') }, ['id']),
-  },
-  {
     name: 'start_wave',
     kind: 'action',
     roles: P,
@@ -264,7 +257,6 @@ export const ACT_TO_LEGACY: Record<string, string> = {
   choose_perk: 'choose_perk',
   reroll_perks: 'reroll_perks',
   choose_crate: 'choose_crate',
-  demolish: 'demolish_spawner',
   start_wave: 'start_wave',
 };
 export const ACT_KINDS_V1 = [...Object.keys(ACT_TO_LEGACY), 'end_turn'];
@@ -326,7 +318,6 @@ const ACT_FIELDS: Record<string, string[]> = {
   choose_perk: ['id', 'uid', 'branch'],
   reroll_perks: [],
   choose_crate: ['option'],
-  demolish: ['id'],
   start_wave: [],
 };
 
@@ -360,7 +351,7 @@ const ACTION_FIELDS: Record<string, JsonSchema> = {
   branch: BRANCH,
   mode: str('target mode', TARGET_MODES),
   track: int('specialize: 0 trait I | 1 trait II | 2 mythic ability'),
-  id: str('choose_perk id / demolish spawner id'),
+  id: str('choose_perk id'),
   option: str('choose_crate option', ['gold', 'lives', 'xp', 'caffeine']),
   note: str('end_turn memo'),
 };
@@ -403,7 +394,7 @@ export const SLIM_TOOLS: AgentToolDef[] = [
     kind: 'action',
     roles: P,
     description:
-      'Run actions in order, one result line each; ONE call per decision incl. end. Intents (planner picks cells): spend | maze (rebuild) | build_near tower|purpose|pair (purpose air = anti-air; tower calculator/piggy = aura/economy spot) | upgrade_best | save | reclaim target. Low-level: place tower,x,y (auto-moved if blocked) | upgrade/sell uid | branch uid,branch | specialize uid,track | target uid,mode | collect | choose_perk id (+uid,branch) | choose_crate option | demolish id | start_wave.',
+      'Run actions in order, one result line each; ONE call per decision incl. end. Intents (planner picks cells): spend | maze (rebuild) | build_near tower|purpose|pair (purpose air = anti-air; tower calculator/piggy = aura/economy spot) | upgrade_best | save | reclaim target. Low-level: place tower,x,y (auto-moved if blocked) | upgrade/sell uid | branch uid,branch | specialize uid,track | target uid,mode | collect | choose_perk id (+uid,branch) | choose_crate option | start_wave.',
     input_schema: obj(
       {
         actions: { type: 'array', items: ACTION, description: 'ordered actions (max 16)' },
@@ -471,7 +462,7 @@ export const ATTACK_PLAN_TOOL: AgentToolDef = {
   name: 'attack_plan',
   kind: 'action',
   roles: ['attacker'],
-  description: `Attacker: replace the NEXT wave with your groups (build phase only). Cost = count × (price + affixes × surcharge + drop-spawner surcharge) ≤ budget; HP-equivalent ≤ hpCap; enemies from pool only; bosses are kept. Max ${ATTACK.maxGroups} groups, ${ATTACK.maxCount} per group, ${ATTACK.maxAffixes} affixes. Success ends your turn; on rejection fix and retry.`,
+  description: `Attacker: replace the NEXT wave with your groups (build phase only). Cost = count × (price + affixes × surcharge) ≤ budget; HP-equivalent ≤ hpCap; enemies from pool only; bosses are kept. Max ${ATTACK.maxGroups} groups, ${ATTACK.maxCount} per group, ${ATTACK.maxAffixes} affixes. Success ends your turn; on rejection fix and retry.`,
   input_schema: obj(
     {
       groups: {
@@ -484,7 +475,7 @@ export const ATTACK_PLAN_TOOL: AgentToolDef = {
             ),
             count: int('how many'),
             affixes: { type: 'array', items: str('affix', AFFIX_ROLL_IDS), description: 'optional elite affixes' },
-            spawner: str('optional spawner id (drop spawners cost extra)'),
+            spawner: str('optional spawner id'),
             delay: num('optional start second of this group (0..30)'),
           },
           ['enemy', 'count'],
@@ -503,7 +494,7 @@ export const ACT_TOOL_V1: AgentToolDef = {
   kind: 'action',
   roles: P,
   description:
-    'Run game actions in order (each validated; per-action results). Put ALL actions of this decision in one call and include end to finish the turn. Fields per do: place tower,x,y | upgrade/sell uid | branch uid,branch | specialize uid,track (0/1 traits, 2 mythic ability, auto-cast) | target uid,mode | collect [uid] | choose_perk id [uid,branch] | reroll_perks | choose_crate option | demolish id | start_wave | end_turn [note].',
+    'Run game actions in order (each validated; per-action results). Put ALL actions of this decision in one call and include end to finish the turn. Fields per do: place tower,x,y | upgrade/sell uid | branch uid,branch | specialize uid,track (0/1 traits, 2 mythic ability, auto-cast) | target uid,mode | collect [uid] | choose_perk id [uid,branch] | reroll_perks | choose_crate option | start_wave | end_turn [note].',
   input_schema: obj(
     {
       actions: { type: 'array', items: ACTION_V1, description: 'ordered actions (max 16)' },
@@ -615,8 +606,6 @@ export function toCommand(_w: IWorld | null, name: string, input: In): Command |
       return { type: 'rerollPerks' };
     case 'choose_crate':
       return { type: 'chooseCrate', option: s(input.option)! };
-    case 'demolish_spawner':
-      return { type: 'demolishSpawner', id: s(input.id)! };
     case 'choose_perk': {
       const c: Command = { type: 'choosePerk', id: s(input.id)! };
       if (n(input.uid) !== undefined) c.uid = n(input.uid);
@@ -744,7 +733,7 @@ function executeToolInner(ctx: ToolContext, name: string, rawInput: unknown): To
         const rs = groundRoutes(w);
         return {
           ok: true,
-          text: rs.map((r) => `${r.id}${r.status === 'warn' ? '(warn)' : ''} L${r.len}: ${fmtWp(r.wp)}`).join('\n') || 'no routes',
+          text: rs.map((r) => `${r.id} L${r.len}: ${fmtWp(r.wp)}`).join('\n') || 'no routes',
         };
       }
       return { ok: true, text: previewText(previewChanges(w, { place: place.slice(0, 8), remove: remove.slice(0, 8) })) };
@@ -846,7 +835,7 @@ function executeAttackPlan(ctx: ToolContext, input: In): ToolResult {
   const groups = (input.groups as Record<string, unknown>[]).map((g) => {
     const o: Record<string, unknown> = { enemy: g.enemy, count: g.count };
     if (Array.isArray(g.affixes) && g.affixes.length) o.affixes = g.affixes;
-    if (typeof g.spawner === 'string' && g.spawner) o.spawner = g.spawner.replace(/\(drop\)$/, '');
+    if (typeof g.spawner === 'string' && g.spawner) o.spawner = g.spawner;
     if (typeof g.delay === 'number') o.delay = g.delay;
     return o;
   });

@@ -119,7 +119,7 @@ export class ContextBuilder {
     const evs = this.carry.length ? [...this.carry, ...recent] : recent;
     const obs = compactObservation(w, { recent: evs });
     const routes = groundRoutes(w);
-    const routeSig = routes.map((r) => `${r.id}${r.status}${fmtWp(r.wp)}`).join('|');
+    const routeSig = routes.map((r) => `${r.id}${fmtWp(r.wp)}`).join('|');
     const fullMode = this.spec.observation === 'full';
     const full = fullMode || !this.last;
     // 均衡 / 完整：地形版本（含放塔）变化就重发；省流：只在地形（不含塔，塔的位置在 T 里）或路线变化时重发

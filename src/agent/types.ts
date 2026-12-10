@@ -17,7 +17,6 @@ export type DecisionReason =
   | 'build' // 建造阶段（开局、手动开波前、自动模式下本波结束）
   | 'wave_interval' // 波次进行中每 N 秒
   | 'event_warn' // 随机事件预警
-  | 'drop_warn' // 空降出生点预警
   | 'boss_spawn' // Boss 出场
   | 'perk' // 增益三选一（世界已暂停）
   | 'crate' // 补给箱待选择

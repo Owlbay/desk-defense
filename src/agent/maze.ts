@@ -30,7 +30,7 @@ export interface Sample {
 const planCache = new Map<string, MazePlan>();
 
 /**
- * 所有必须连通的出生点（全部边缘入口 + 开放的隐藏出生点 + 空降点的相邻格）都可达时，
+ * 所有出生点（全部边缘入口）都可达时，
  * 返回开放入口（取各入口格平均）的路线长度中的最小值；不连通返回 -1
  */
 export function routeLength(w: IWorld, cells: Uint8Array, scratch: Float32Array): number {
@@ -38,11 +38,6 @@ export function routeLength(w: IWorld, cells: Uint8Array, scratch: Float32Array)
   const d = computeDist(g.cols, g.rows, cells, g.exits, scratch);
   let min = Infinity;
   for (const sp of w.state.spawners) {
-    if (sp.kind === 'hidden' && !sp.active) continue;
-    if (sp.kind === 'drop') {
-      if (dropStart(w, sp.cells[0], cells, d) < 0) return -1;
-      continue;
-    }
     let s = 0;
     for (const c of sp.cells) {
       const v = d[c.y * g.cols + c.x];
@@ -54,27 +49,7 @@ export function routeLength(w: IWorld, cells: Uint8Array, scratch: Float32Array)
   return min === Infinity ? 0 : min;
 }
 
-/** 空降点（本身是障碍）出发的第一格：相邻可走格里离出口最近的；-1 = 无 */
-export function dropStart(w: IWorld, c: { x: number; y: number }, cells: Uint8Array, d: Float32Array): number {
-  const g = w.state.grid;
-  let best = -1;
-  let bv = Infinity;
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const x = c.x + dx;
-      const y = c.y + dy;
-      if ((dx === 0 && dy === 0) || x < 0 || y < 0 || x >= g.cols || y >= g.rows) continue;
-      const i = y * g.cols + x;
-      if (cells[i] === CellKind.Obstacle || cells[i] === CellKind.Tower || !(d[i] < Infinity)) continue;
-      if (d[i] < bv) {
-        bv = d[i];
-        best = i;
-      }
-    }
-  return best;
-}
-
-/** 开放的出生点（每个出生点一组格子）；空降点给出其格子 */
+/** 开放的出生点（每个出生点一组格子） */
 export function entranceGroups(w: IWorld): { x: number; y: number }[][] {
   return w.state.spawners.filter((sp) => sp.active).map((sp) => sp.cells);
 }
@@ -247,9 +222,8 @@ export function groundSamples(w: IWorld, cells: Uint8Array, scratch: Float32Arra
   const wt = 1 / Math.max(1, ents.length);
   for (const sp of ents) {
     const c0 = sp.cells[0];
-    let start = c0.y * g.cols + c0.x;
-    if (sp.kind === 'drop') start = dropStart(w, c0, cells, d);
-    if (start < 0 || !(d[start] < Infinity)) continue;
+    const start = c0.y * g.cols + c0.x;
+    if (!(d[start] < Infinity)) continue;
     const p = tracePath(g.cols, g.rows, cells, d, start);
     for (let k = 0; k < p.length; k++) {
       const f = k / Math.max(1, p.length - 1);

@@ -14,7 +14,7 @@ import { threatEstimate } from './battle';
 import { comboState, crowdedCells, idleTowers, outOfReach, refreshStats, shortensRoutes, uselessWalls, wallInfo } from './board';
 import { coreWeight, type DoctrineState, MAZE_TARGET, MAZE_WALL_SHARE, rotationFor } from './doctrine';
 import type { BattleIntel } from './intel';
-import { coverage as sampleCov, dropStart, layers, type MazePlan, planMaze, routeLength, type Sample, targetCells } from './maze';
+import { coverage as sampleCov, layers, type MazePlan, planMaze, routeLength, type Sample, targetCells } from './maze';
 import { type Purpose, PURPOSE_TARGET, PURPOSE_TOWERS, PURPOSES } from './purpose';
 
 export { PURPOSES, PURPOSE_TOWERS, type Purpose } from './purpose';
@@ -1370,7 +1370,7 @@ export class Planner {
     return { ok: done > 0, text: `reclaim cells: ${lines.join('; ')}`, spent, done };
   }
 
-  /** rebuild_maze：路线变了（空降点没了 / 入口变了）→ 拆掉不再有用的旧墙，再按规划重建 */
+  /** rebuild_maze：路线变了（入口变了）→ 拆掉不再有用的旧墙，再按规划重建 */
   rebuildMaze(style: 'serpentine' | 'funnel' = 'serpentine', route?: string, budget?: number): IntentOutcome {
     const before = this.pathLens();
     const r1 = this.reclaim('useless_walls', 12);
@@ -1433,9 +1433,8 @@ export function routeSamples(w: IWorld, cells: Uint8Array, scratch: Float32Array
   const wt = 1 / Math.max(1, ents.length);
   for (const sp of ents) {
     const c0 = sp.cells[0];
-    let start = c0.y * g.cols + c0.x;
-    if (sp.kind === 'drop') start = dropStart(w, c0, cells, d);
-    if (start < 0 || !(d[start] < Infinity)) continue;
+    const start = c0.y * g.cols + c0.x;
+    if (!(d[start] < Infinity)) continue;
     const p = tracePath(g.cols, g.rows, cells, d, start);
     for (let k = 0; k < p.length; k++) {
       const f = k / Math.max(1, p.length - 1);

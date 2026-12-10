@@ -18,7 +18,7 @@ import { append, type Child, clear, copyText, h, setText } from '../dom';
 import { G } from '../icons';
 import { reasonName } from './actions';
 import { fmtCost, fmtTokens, providerLabel } from './format';
-import { type Cell, type DecisionOps, type Op, type OpsSource, opsTotals } from './ops';
+import { type Cell, type DecisionOps, type OpsSource, opsTotals } from './ops';
 import { groupSummary, groupTitle, opGold, opIcon, opLine, totalsItems } from './ops-format';
 
 type Ev<K extends TraceEvent['k']> = Extract<TraceEvent, { k: K }>;
@@ -1056,11 +1056,10 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
       : null;
 
   /**
-   * 操作 / 意图组涉及的路线 → data-route（"*" = 全部开放路线；"north,drop-3"；带 "|air" = 同时画飞行线）。
-   * 来源：意图参数 route / target / near（route、route:<id>、air、airline:<id>），maze / rebuild_maze / anti_air 意图，
-   * 施法 / 拆除的出生点。
+   * 意图组涉及的路线 → data-route（"*" = 全部开放路线；"north,west"；带 "|air" = 同时画飞行线）。
+   * 来源：意图参数 route / target / near（route、route:<id>、air、airline:<id>），maze / rebuild_maze / anti_air 意图。
    */
-  const routeAttr = (args: Record<string, unknown> | undefined, intent: string | undefined, ops: readonly Op[]): string | null => {
+  const routeAttr = (args: Record<string, unknown> | undefined, intent: string | undefined): string | null => {
     const ids = new Set<string>();
     let all = false;
     let air = false;
@@ -1087,7 +1086,6 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
       air = true;
       if (!ids.size) all = true;
     }
-    for (const op of ops) if (op.spawner) ids.add(op.spawner);
     if (!all && !ids.size) return null;
     return `${all ? '*' : [...ids].join(',')}${air ? '|air' : ''}`;
   };
@@ -1155,14 +1153,11 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
       const items = g.ops.map((op) => {
         const gold = opGold(op);
         const cells = cellsAttr(op.cells);
-        const route = op.spawner ? routeAttr(undefined, undefined, [op]) : null;
         const li = h(
           `li.tr-op.k-${op.k}${op.ok ? '' : '.bad'}`,
           {
             attrs: {
-              ...(cells || route ? { tabindex: 0 } : {}),
-              ...(cells ? { 'data-cells': cells } : {}),
-              ...(route ? { 'data-route': route } : {}),
+              ...(cells ? { tabindex: 0, 'data-cells': cells } : {}),
             },
           },
           h('span.gi', { html: G[opIcon(op) as keyof typeof G] ?? G.list }),
@@ -1175,7 +1170,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
       const titleText = groupTitle(g);
       const sum = groupSummary(g);
       const allCells = cellsAttr(g.ops.flatMap((op) => (op.ok ? (op.cells ?? []) : [])));
-      const gRoute = routeAttr(g.args, g.intent, g.ops);
+      const gRoute = routeAttr(g.args, g.intent);
       const gh = titleText
         ? h(
             `div.tr-opg-head${g.noop ? '.noop' : ''}`,

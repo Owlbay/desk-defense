@@ -81,8 +81,6 @@ export function opWhat(op: Op): string {
       return t('agent.ops.reroll');
     case 'crate':
       return t('agent.ops.crate', { option: crateName(op.option) });
-    case 'demolish':
-      return t('agent.ops.demolish', { spawner: op.spawner ? spawnerName(op.spawner) : t('agent.ops.aSpawner'), at });
     case 'collect':
       return op.pickup === 'crate' ? t('agent.ops.collectCrate', { at }) : t('agent.ops.collectCoin', { at });
     case 'wave': {
@@ -130,7 +128,6 @@ const ICON: Record<OpKind, string> = {
   perk: 'gift',
   reroll: 'refresh',
   crate: 'crate',
-  demolish: 'parachute',
   collect: 'coin',
   wave: 'wave',
   end: 'check',

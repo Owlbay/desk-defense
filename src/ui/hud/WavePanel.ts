@@ -321,7 +321,7 @@ export class WavePanel {
     // 只显示「敌人图标 × 数量」：同一种敌人跨入口合并成一张卡片，从哪个入口来、精英和词缀放进悬停提示
     const merged = new Map<string, { g: WavePreviewGroup; from: string[] }>();
     for (const g of nw.groups) {
-      const from = g.spawner ? spawnerName(g.spawner, st.spawners) : '';
+      const from = g.spawner ? spawnerName(g.spawner) : '';
       const m = merged.get(g.enemy);
       if (!m) merged.set(g.enemy, { g: { ...g, affixes: g.affixes.slice() }, from: from ? [from] : [] });
       else {

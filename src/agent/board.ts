@@ -44,17 +44,14 @@ export function shortensRoutes(w: IWorld, remove: number[], add: number[] = []):
 export function routeCellSet(w: IWorld): Set<number> {
   const cols = w.state.grid.cols;
   const out = new Set<number>();
-  for (const r of groundRoutes(w)) if (r.status === 'open') for (const c of r.cells) out.add(c.y * cols + c.x);
+  for (const r of groundRoutes(w)) for (const c of r.cells) out.add(c.y * cols + c.x);
   return out;
 }
 
 /** 射程 r 内的开放路线格数（重复经过的路线分别计：每条路线各算一次） */
 export function cellCoverage(w: IWorld, x: number, y: number, r = 2.5, routes: Route[] = groundRoutes(w)): number {
   let n = 0;
-  for (const rt of routes) {
-    if (rt.status !== 'open') continue;
-    for (const c of rt.cells) if (Math.hypot(c.x - x, c.y - y) <= r) n++;
-  }
+  for (const rt of routes) for (const c of rt.cells) if (Math.hypot(c.x - x, c.y - y) <= r) n++;
   return n;
 }
 
@@ -304,7 +301,7 @@ export function mazeStatus(
   plan: MazePlan = planMaze(w),
 ): { len: number; plan: number; base: number; built: number; total: number; left: number; idleObstacles: string[] } {
   const g = w.state.grid;
-  const routes = groundRoutes(w).filter((r) => r.status === 'open' && r.kind !== 'drop');
+  const routes = groundRoutes(w);
   const len = routes.length ? Math.min(...routes.map((r) => r.len)) : 0;
   let built = 0;
   let left = 0;

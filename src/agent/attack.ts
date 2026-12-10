@@ -6,7 +6,7 @@
  * - 防守方是真人（「出题人」模式）；无头评测里由兜底机器人防守。
  * 纯 TS，无 DOM。
  */
-import { affixPrice, ATTACK, checkAttackPlan, dropPrice, enemyPrice, hpUnits } from '../config/attack';
+import { affixPrice, ATTACK, checkAttackPlan, enemyPrice, hpUnits } from '../config/attack';
 import { AFFIXES, ENEMIES } from '../config/enemies';
 import { TOWERS } from '../config/towers';
 import type { AffixId, AttackContextInfo, AttackGroup, EnemyId, GameEvent, IWorld } from '../core/types';
@@ -92,7 +92,7 @@ export function defenderSummary(w: IWorld): { towers: string; air: number; route
       .sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1))
       .map(([id, e]) => (id === 'wall' ? `wall×${e.n}` : `${id}×${e.n} L${(e.lv / e.n).toFixed(1)}`))
       .join(', ') || 'none';
-  const routes = groundRoutes(w).map((r) => `${r.id} L${r.len}${r.status === 'warn' ? '(warn)' : ''}`);
+  const routes = groundRoutes(w).map((r) => `${r.id} L${r.len}`);
   return { towers, air, routes, lives: `${s.lives}/${s.maxLives}`, gold: Math.floor(s.gold) };
 }
 
@@ -111,7 +111,7 @@ export function attackObservation(w: IWorld, ledger?: AttackLedger): { info: Att
     boss: info.bosses,
     pool: info.pool.map((id) => `${id} $${enemyPrice(id)} hp${ENEMIES[id].hp}${flags(id)}`),
     affixes: Object.values(AFFIXES).map((a) => a.id),
-    spawners: info.spawners.map((s) => (s.drop ? `${s.id}(drop)` : s.id)),
+    spawners: info.spawners.map((s) => s.id),
     default: info.base.map((g) => `${g.enemy}×${g.count}${g.elite ? ` e${g.elite}` : ''}${g.spawner ? `@${g.spawner}` : ''}`),
     ...(info.current ? { planned: info.current.cost } : {}),
     def: { hp: def.lives, g: def.gold, T: def.towers, aa: def.air, R: def.routes },
@@ -166,8 +166,7 @@ function eliteAffixes(id: EnemyId): AffixId[] | null {
  *     精英用更少的数量给更大的压力；
  *  2. 防守方对空塔 < 2 且池里有飞行敌人 → 另配一组（不带词缀的）飞行敌人，与主力轮流加量；
  *  3. 一只精英都放不下时才用最便宜的地面敌人（不用便宜敌人填满：多出来的敌人就是防守方的赏金）；
- *  4. 有空降点、余钱够时让主力从空降点出（绕开迷宫前段）；
- *  5. 所有组开波即出发；最后用 core 同一个 checkAttackPlan 核一遍，保证不会被拒。
+ *  4. 所有组开波即出发；最后用 core 同一个 checkAttackPlan 核一遍，保证不会被拒。
  * 只用世界状态，不用随机数：同一局面永远给出同一份编排。
  */
 export function scriptedAttackPlan(w: IWorld): AttackGroup[] | null {
@@ -223,12 +222,6 @@ export function scriptedAttackPlan(w: IWorld): AttackGroup[] | null {
   });
   if (fill > 0) groups.push({ enemy: filler, count: fill, delay: 0 });
   if (!groups.length || groups.length > ATTACK.maxGroups) return null;
-  // 空降点：余钱够就让第一组从空降点出来
-  const drop = info.spawners.find((s) => s.drop);
-  if (drop) {
-    const g = groups[0];
-    if (cost + g.count * dropPrice(g.enemy) <= budget) g.spawner = drop.id;
-  }
   // 最后核一遍（与 core 校验同一个函数）
   const chk = checkAttackPlan({ groups }, { wave: info.wave, pool: info.pool, spawners: info.spawners, baseHp: info.baseHp });
   return chk.ok ? groups : null;

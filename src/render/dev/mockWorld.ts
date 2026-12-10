@@ -82,7 +82,6 @@ interface Proj extends ProjectileState {
 
 export interface MockDev {
   triggerEvent(id: RandomEventId): void;
-  dropSpawner(): boolean;
   /** 选中塔直接变成 Lv10（★2），再进化一次即成神话 */
   makeLegend(uid: number, branch: 'A' | 'B'): void;
   /** 一群飞行敌人（演示苍蝇拍） */
@@ -95,7 +94,7 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
   const cells = new Uint8Array(cols * rows);
   const towerAt = new Int32Array(cols * rows);
   const dist = new Float32Array(cols * rows);
-  // 出生点：上边入口、左侧入口（侧边）、一个隐藏暗门
+  // 出生点：上边入口、左侧入口（侧边）
   const spawners: SpawnerState[] = [
     {
       id: 'north',
@@ -116,7 +115,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
       active: true,
     },
     { id: 'east', kind: 'edge', cells: [{ x: 11, y: 9 }], active: false },
-    { id: 'hidden-1', kind: 'hidden', cells: [{ x: 8, y: 8 }], active: false },
   ];
   const spawns: { x: number; y: number }[] = [];
   const refreshSpawns = () => {
@@ -375,7 +373,7 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     for (let i = 0; i < n; i++) {
       const id = roster[(i + state.wave) % roster.length];
       const elite = i % 7 === 3;
-      const act = spawners.filter((q) => q.active && !(q.warnUntil !== undefined && q.warnUntil > state.time));
+      const act = spawners.filter((q) => q.active);
       spawnQueue.push({
         id,
         at: t,
@@ -397,19 +395,17 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     const groups: WorldState['nextWave']['groups'] = [];
     let k = state.wave;
     for (const sp of spawners) {
-      if (!sp.active && sp.kind !== 'drop') continue;
-      const n = sp.kind === 'drop' ? 1 : 2;
-      for (let i = 0; i < n; i++) {
-        const enemy = sp.kind === 'drop' && sp.icon ? sp.icon : roster[k++ % roster.length];
+      if (!sp.active) continue;
+      for (let i = 0; i < 2; i++) {
+        const enemy = roster[k++ % roster.length];
         groups.push({ enemy, count: 3 + ((k * 3) % 7), elite: i === 1 ? 1 : 0, affixes: [], spawner: sp.id });
       }
     }
     state.nextWave = { wave: state.wave + 1, tags: [], groups, earlyBonus: 10 };
   }
 
-  // ───────── 文档 09：空降出生点 / 随机事件 / 掉落物 / 自动波次 ─────────
+  // ───────── 文档 09：随机事件 / 掉落物 / 自动波次 ─────────
 
-  let dropN = 0;
   function emptyCell(minDistExit = 5): { x: number; y: number } | null {
     for (let tries = 0; tries < 200; tries++) {
       const x = 1 + Math.floor(Math.random() * (cols - 2)),
@@ -425,41 +421,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
       return { x, y };
     }
     return null;
-  }
-
-  function dropSpawner(): boolean {
-    const c = emptyCell();
-    if (!c) return false;
-    const icons: EnemyId[] = ['ant', 'crumb', 'inkdot', 'sticky', 'paperclip'];
-    const sp: SpawnerState = {
-      id: `drop-${++dropN}`,
-      kind: 'drop',
-      cells: [c],
-      active: false,
-      warnUntil: state.time + 5,
-      expiresAfterWave: state.wave + 2,
-      demolishCost: 40 + 5 * state.wave,
-      icon: icons[dropN % icons.length],
-    };
-    spawners.push(sp);
-    cells[c.y * cols + c.x] = CellKind.Spawn;
-    state.grid.version++;
-    events.push({ type: 'spawnerDrop', id: sp.id, x: c.x, y: c.y, phase: 'warn' });
-    return true;
-  }
-
-  function closeSpawner(id: string, phase: 'close' | 'demolish'): boolean {
-    const i = spawners.findIndex((q) => q.id === id && q.kind === 'drop');
-    if (i < 0) return false;
-    const sp = spawners[i];
-    spawners.splice(i, 1);
-    for (const c of sp.cells) cells[c.y * cols + c.x] = CellKind.Empty;
-    refreshSpawns();
-    state.grid.version++;
-    flow();
-    events.push({ type: 'spawnerDrop', id: sp.id, x: sp.cells[0].x, y: sp.cells[0].y, phase });
-    makePreview();
-    return true;
   }
 
   const EVENT_INFO: Record<RandomEventId, { name: string; tone: RandomEventState['tone']; warn: number; dur: number }> = {
@@ -572,27 +533,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
 
   function tickDynamic(): void {
     const now = state.time;
-    // 空降落地
-    for (const sp of spawners) {
-      if (sp.kind !== 'drop' || sp.active || sp.warnUntil === undefined || sp.warnUntil > now) continue;
-      sp.active = true;
-      refreshSpawns();
-      state.grid.version++;
-      flow();
-      events.push({ type: 'spawnerDrop', id: sp.id, x: sp.cells[0].x, y: sp.cells[0].y, phase: 'land' });
-      events.push({ type: 'terrainChanged', reason: 'drop' });
-      // 推开附近敌人
-      for (const en of state.enemies) {
-        const dx = en.x - (sp.cells[0].x + 0.5),
-          dy = en.y - (sp.cells[0].y + 0.5);
-        const d = Math.hypot(dx, dy);
-        if (d < 1.5 && d > 0.01) {
-          en.x += (dx / d) * 0.8;
-          en.y += (dy / d) * 0.8;
-        }
-      }
-      makePreview();
-    }
     // 事件阶段
     for (const e of state.events) {
       if (e.phase === 'warn' && e.startsAt <= now) startEvent(e);
@@ -1038,8 +978,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     if (state.phase === 'wave' && spawnQueue.length === 0 && state.enemies.length === 0) {
       state.phase = 'build';
       events.push({ type: 'waveEnd', wave: state.wave, bonus: 10, interest: 0, piggy: 0 });
-      for (const sp of [...spawners])
-        if (sp.kind === 'drop' && sp.expiresAfterWave !== undefined && sp.expiresAfterWave <= state.wave) closeSpawner(sp.id, 'close');
     }
   }
 
@@ -1134,15 +1072,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
           events.push({ type: 'gold', amount: p.value, reason: 'perk' });
         } else state.crateChoice = { uid: p.uid, options: [{ id: 'gold', name: '金币', desc: '+50' }] };
         events.push({ type: 'pickup', uid: p.uid, kind: p.kind, x: p.x, y: p.y, phase: 'collect', value: p.value });
-        return { ok: true };
-      }
-      case 'demolishSpawner': {
-        const sp = spawners.find((q) => q.id === cmd.id);
-        if (!sp || sp.kind !== 'drop') return { ok: false, reason: '只能拆除空降纸箱' };
-        const cost = sp.demolishCost ?? 0;
-        if (state.gold < cost) return { ok: false, reason: '金币不够' };
-        state.gold -= cost;
-        closeSpawner(sp.id, 'demolish');
         return { ok: true };
       }
       case 'evolve': {
@@ -1267,7 +1196,6 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
     },
     dev: {
       triggerEvent,
-      dropSpawner,
       makeLegend,
       spawnFlyers(n: number) {
         for (let i = 0; i < n; i++) spawnEnemy(i % 2 ? 'moth' : 'plane', { x: 3 + Math.random() * 6, y: 0.5 + Math.random() * 1.5 });

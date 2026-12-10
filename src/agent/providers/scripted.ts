@@ -127,13 +127,6 @@ export async function scriptedTurn(w: IWorld, call: Call, reasons: DecisionReaso
     if (opt) say(t('agent.demo.crate', { pref: pref.join(' > '), pick: opt.id }));
     if (opt && (await call('choose_crate', { option: opt.id })).ok) done.push(`crate ${opt.id}`);
   }
-  // 拆空降点（钱多时）
-  for (const sp of s.spawners) {
-    if (sp.kind === 'drop' && sp.active && sp.demolishCost && s.gold >= sp.demolishCost * 3) {
-      say(t('agent.demo.demolish', { id: sp.id, cost: sp.demolishCost }));
-      if ((await call('demolish_spawner', { id: sp.id })).ok) done.push(`demolish ${sp.id}`);
-    }
-  }
   // 花钱
   const towers = () => [...s.towers.values()];
   for (let guard = 0; guard < 10; guard++) {

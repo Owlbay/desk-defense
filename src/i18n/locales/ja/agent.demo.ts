@@ -7,7 +7,6 @@ export default {
   'agent.demo.reason': '判断理由：{reasons}／フェーズ {phase}、ウェーブ {wave}、ゴールド {gold}、ライフ {lives}/{max}。',
   'agent.demo.perk': '強化の三択：固定の優先順で並べる → {list}。',
   'agent.demo.crate': '補給箱：優先順 {pref}、{pick} を選択。',
-  'agent.demo.demolish': '降下地点 {id}：撤去費 {cost}、ゴールドがその 3 倍以上 → 撤去。',
   'agent.demo.force': '戦力：攻撃タワー {atk} / 目標 {target}、壁 {walls} / 目標 {wallTarget}。',
   'agent.demo.wall': '迷路：ルート上の ({x},{y}) に壁を置くとルートが {gain} マス伸びる → 壁を設置。',
   'agent.demo.build': '建設：次は {tower}、ルートを最も多くカバーする空きマスは ({x},{y})。',

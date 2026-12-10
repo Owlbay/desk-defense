@@ -97,7 +97,6 @@ export function recentLine(evs: readonly GameEvent[]): string | undefined {
     else if (e.type === 'levelUp' && e.byXp && e.tierChanged) notes.push(`#${e.uid}→L${e.level}`);
     else if (e.type === 'randomEvent' && e.phase === 'start') notes.push(`ev ${e.id}`);
     else if (e.type === 'towerDisabled') notes.push(`#${e.uid} off`);
-    else if (e.type === 'spawnerDrop' && e.phase === 'land') notes.push(`drop ${e.id} landed`);
   }
   const parts = [`k${kills}`, `+${Math.round(gold)}g`];
   if (leaks.size) parts.push(`LEAK ${[...leaks].map(([k, v]) => `${k}×${v}`).join(',')}`);
@@ -187,16 +186,6 @@ export function compactObservation(w: IWorld, o: CompactOptions = {}): CompactOb
         `${e.id}(${e.tone}) ${e.phase === 'warn' ? `in ${Math.ceil(Math.max(0, e.startsAt - s.time))}s` : `ends ${Math.ceil(Math.max(0, e.endsAt - s.time))}s`}${e.area ? ` @${e.area.x},${e.area.y} ${e.area.w}x${e.area.h}` : ''}`,
     );
   }
-  const drops = s.spawners.filter((sp) => sp.kind === 'drop' && (sp.active || (sp.warnUntil ?? 0) > s.time));
-  if (drops.length) {
-    obs.sp = drops.map((sp) => {
-      const c = sp.cells[0];
-      let t = `${sp.id}@${c.x},${c.y} ${sp.active ? 'open' : `lands ${Math.ceil(Math.max(0, (sp.warnUntil ?? 0) - s.time))}s`}`;
-      if (sp.demolishCost) t += ` demolish${sp.demolishCost}`;
-      if (sp.expiresAfterWave) t += ` until w${sp.expiresAfterWave}`;
-      return t;
-    });
-  }
   if (s.pickups.length) obs.pu = s.pickups.map((p) => `#${p.uid} ${p.kind}${p.kind === 'coin' ? p.value : ''}`).join(' ');
   if (s.perkChoices)
     obs.perk = s.perkChoices
@@ -221,20 +210,15 @@ export function compactObservation(w: IWorld, o: CompactOptions = {}): CompactOb
 
 // ───────────────────────── 增量 ─────────────────────────
 
-/** 地形签名（不含塔）：障碍 / 出生点 / 出口 / 空降箱。省流模式只在它或路线变化时重发地图 */
+/** 地形签名（不含塔）：障碍 / 出生点 / 出口。省流模式只在它或路线变化时重发地图 */
 export function terrainSig(w: IWorld): string {
-  const s = w.state;
-  const g = s.grid;
+  const g = w.state.grid;
   let h = 0;
   for (let i = 0; i < g.cells.length; i++) {
     const c = g.cells[i] === CellKind.Tower ? CellKind.Empty : g.cells[i];
     h = (Math.imul(h, 31) + c + 1) | 0;
   }
-  const drops = s.spawners
-    .filter((sp) => sp.kind === 'drop' && (sp.active || (sp.warnUntil ?? 0) > s.time))
-    .map((sp) => `${sp.id}${sp.active ? 'D' : 'd'}`)
-    .join(',');
-  return `${h}|${drops}`;
+  return String(h);
 }
 
 const uidOf = (line: string): number => Number(/^#(\d+)/.exec(line)?.[1] ?? NaN);
@@ -286,12 +270,9 @@ const ROUTE_CH = 'abcefghjkm';
 
 /**
  * 地形地图（不含敌人，便于缓存 / 只在地形变化时重发）。路线叠加：第 i 条地面路线的空格画成 ROUTE_CH[i]
- * （首行图例 "routes a=north b=west"），多条重叠画 '+'，预警中的空降路线画 '~'。rle = 每行游程编码（"3.2#S" = "...##S"）。
+ * （首行图例 "routes a=north b=west"），多条重叠画 '+'。rle = 每行游程编码（"3.2#S" = "...##S"）。
  */
-export function terrainMap(
-  w: IWorld,
-  o: { rle?: boolean; routes?: { id: string; status: string; cells: { x: number; y: number }[] }[] } = {},
-): string[] {
+export function terrainMap(w: IWorld, o: { rle?: boolean; routes?: { id: string; cells: { x: number; y: number }[] }[] } = {}): string[] {
   const s = w.state;
   const g = s.grid;
   const rows: string[][] = [];
@@ -312,19 +293,14 @@ export function terrainMap(
   }
   const legend: string[] = [];
   (o.routes ?? []).forEach((rt, idx) => {
-    const ch = rt.status === 'warn' ? '~' : ROUTE_CH[idx % ROUTE_CH.length];
+    const ch = ROUTE_CH[idx % ROUTE_CH.length];
     legend.push(`${ch}=${rt.id}`);
     for (const p of rt.cells) {
       const cur = rows[p.y]?.[p.x];
       if (cur === '.') rows[p.y][p.x] = ch;
-      else if (cur !== undefined && cur !== ch && (ROUTE_CH.includes(cur) || cur === '~')) rows[p.y][p.x] = '+';
+      else if (cur !== undefined && cur !== ch && ROUTE_CH.includes(cur)) rows[p.y][p.x] = '+';
     }
   });
-  for (const sp of s.spawners) {
-    if (sp.kind !== 'drop') continue;
-    if (!sp.active && !((sp.warnUntil ?? 0) > s.time)) continue;
-    for (const c of sp.cells) if (rows[c.y]) rows[c.y][c.x] = sp.active ? 'D' : 'd';
-  }
   const enc = (r: string[]): string => (o.rle ? rle(r.join('')) : r.join(''));
   const head = `   ${HEX.slice(0, g.cols)}${legend.length ? `  routes ${legend.join(' ')}` : ''}${o.rle ? ' (RLE)' : ''}`;
   return [head, ...rows.map((r, y) => `${String(y).padStart(2, '0')} ${enc(r)}`)];

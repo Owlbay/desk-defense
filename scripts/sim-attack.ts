@@ -10,7 +10,6 @@
  *   fast      贪心：只出最快的敌人
  *   affix     贪心：最肉的敌人 + 两个词缀
  *   stealth   贪心：最肉的敌人 + 隐身词缀
- *   drop      贪心：全部从空降点出（没有空降点就保留默认波）
  * 进攻方与真实对局一样只在建造阶段、下一波还没开始时出题（自动波次下波次重叠时会错过一些波：见 coverage）。
  *
  * 用法：
@@ -29,7 +28,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 import { scriptedAttackPlan } from '../src/agent/attack';
-import { affixPrice, ATTACK, checkAttackPlan, dropPrice, enemyPrice, hpUnits } from '../src/config/attack';
+import { affixPrice, ATTACK, checkAttackPlan, enemyPrice, hpUnits } from '../src/config/attack';
 import { AFFIXES, ENEMIES } from '../src/config/enemies';
 import {
   type AffixId,
@@ -60,8 +59,6 @@ type Policy = (w: IWorld, info: AttackContextInfo) => AttackGroup[] | null;
 interface Spec {
   enemy: EnemyId;
   affixes?: AffixId[];
-  spawner?: string;
-  drop?: boolean;
 }
 
 const perInk = (id: EnemyId) => ENEMIES[id].hp / enemyPrice(id);
@@ -78,7 +75,7 @@ function fill(info: AttackContextInfo, specs: Spec[]): AttackGroup[] | null {
     let added = false;
     specs.forEach((s, i) => {
       const n = s.affixes?.length ?? 0;
-      const unit = enemyPrice(s.enemy) + n * affixPrice(s.enemy) + (s.drop ? dropPrice(s.enemy) : 0);
+      const unit = enemyPrice(s.enemy) + n * affixPrice(s.enemy);
       const u = hpUnits(s.enemy, 1, n > 0);
       if (counts[i] >= ATTACK.maxCount * slots || cost + unit > info.budget || hp + u > info.hpCap) return;
       counts[i]++;
@@ -93,7 +90,6 @@ function fill(info: AttackContextInfo, specs: Spec[]): AttackGroup[] | null {
     for (let left = counts[i]; left > 0; left -= ATTACK.maxCount) {
       const g: AttackGroup = { enemy: s.enemy, count: Math.min(ATTACK.maxCount, left), delay: 0 };
       if (s.affixes?.length) g.affixes = s.affixes.slice();
-      if (s.spawner) g.spawner = s.spawner;
       groups.push(g);
     }
   });
@@ -144,11 +140,6 @@ const POLICIES: Record<string, Policy | null> = {
     const id = info.pool.slice().sort(byPerInk)[0];
     const affixes = affixesFor(id, [['stealth'], ['hard']]);
     return affixes ? fill(info, [{ enemy: id, affixes }]) : null;
-  },
-  drop: (_w, info) => {
-    const sp = info.spawners.find((s) => s.drop);
-    if (!sp) return null;
-    return fill(info, [{ enemy: info.pool.slice().sort(byPerInk)[0], spawner: sp.id, drop: true }]);
   },
   /** 飞行 + 两个词缀（池里没有飞行敌人就保留默认波） */
   airaffix: (_w, info) => {

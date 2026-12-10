@@ -310,11 +310,9 @@ export default {
   'data.map.ch3.desc': '两个角落入口，空中路线更长；调色盘固定，颜料管每局位置不同。后期西侧也会出怪',
   'data.spawner.north.name': '北入口',
   'data.spawner.west.name': '西入口',
-  'data.spawner.hidden-1.name': '暗门',
   'data.spawner.north-1.name': '北入口 1',
   'data.spawner.north-2.name': '北入口 2',
   'data.spawner.east.name': '东入口',
-  'data.spawner.drop.name': '空降点 {n}',
 
   // ── 传奇进化 ★1/★2 特性 ──
   'data.evo.pencil.A.s1.name': '连射',

@@ -474,7 +474,6 @@ function targetLabel(t: string): string {
         tower: '一座塔',
         rect2: '2×2 区域',
         line: '一行或一列',
-        spawner: '空降出生点',
         'tower+cell': '塔 + 目标格',
       } as Record<string, string>
     )[t] ?? t
@@ -866,14 +865,7 @@ function genWaves(): string {
             m.spawners.map((sp: Any) => {
               const ow = MP.spawnerOpenWave(sp, false);
               const cw = MP.spawnerOpenWave(sp, true);
-              return [
-                m.name,
-                `${sp.name}（${sp.id}）`,
-                sp.kind === 'hidden' ? '暗门（事件开启）' : '边缘',
-                ow ? `第 ${ow} 波` : '—',
-                cw ? `第 ${cw} 波` : '—',
-                sp.weight,
-              ];
+              return [m.name, `${sp.name}（${sp.id}）`, '边缘', ow ? `第 ${ow} 波` : '—', cw ? `第 ${cw} 波` : '—', sp.weight];
             }),
           ),
         );
@@ -1230,7 +1222,7 @@ function genMaps(): string {
       for (const c of m.clutter) used.add(c.kind);
     }
     return (
-      '图例：`S` 开局开放的入口，`L` 后期开放的入口，`H` 暗门（事件开启的隐藏出生点），`E` 出口，`.` 空地，`*` 开局时敌人的地面路线；障碍物：' +
+      '图例：`S` 开局开放的入口，`L` 后期开放的入口，`E` 出口，`.` 空地，`*` 开局时敌人的地面路线；障碍物：' +
       [...used].map((k) => `\`${CLUTTER_CH[k] ?? '#'}\` ${CLUTTER_NAME[k] ?? k}`).join('，') +
       '。坐标 x 向右 0–' +
       (COLS - 1) +
@@ -1247,7 +1239,7 @@ function genMaps(): string {
       for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) grid[y][x] = CLUTTER_CH[o.kind] ?? '#';
     for (const sp of m.spawners) {
       const open = MP.spawnerOpenWave ? MP.spawnerOpenWave(sp, false) : 1;
-      for (const c of sp.cells) grid[c.y][c.x] = sp.kind === 'hidden' ? 'H' : open === 1 ? 'S' : 'L';
+      for (const c of sp.cells) grid[c.y][c.x] = open === 1 ? 'S' : 'L';
     }
     for (const c of m.exits) grid[c.y][c.x] = 'E';
     const head = '    ' + Array.from({ length: COLS }, (_, i) => String(i % 10)).join(' ');
@@ -1286,11 +1278,11 @@ function genMaps(): string {
             const cw = MP.spawnerOpenWave?.(sp, true);
             return [
               `${sp.name}（${sp.id}）`,
-              sp.kind === 'hidden' ? '暗门' : '边缘',
+              '边缘',
               sp.cells.map((c: Any) => `(${c.x},${c.y})`).join(' '),
               sp.weight,
-              ow ? `第 ${ow} 波` : '事件开启',
-              cw ? `第 ${cw} 波` : sp.kind === 'hidden' ? '事件开启' : '不开放',
+              ow ? `第 ${ow} 波` : '不开放',
+              cw ? `第 ${cw} 波` : '不开放',
             ];
           }),
         );

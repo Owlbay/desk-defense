@@ -36,7 +36,6 @@ const POSITIONAL: Record<string, string[]> = {
   set_target_mode: ['uid', 'mode'],
   choose_perk: ['id', 'uid', 'branch'],
   choose_crate: ['option'],
-  demolish_spawner: ['id'],
   collect_pickup: ['uid'],
   tower_ability: ['uid', 'x', 'y'],
   start_wave: [],
@@ -155,8 +154,6 @@ export function describeCall(world: IWorld | null, name: string, input: unknown)
       return i.uid === undefined ? t('agent.actions.collectAll') : t('agent.actions.collect');
     case 'choose_crate':
       return t('agent.actions.crate', { option: crateName(String(i.option)) });
-    case 'demolish_spawner':
-      return t('agent.actions.demolish', { id: String(i.id) });
     case 'start_wave':
       return t('agent.actions.startWave');
     case 'attack_plan':
@@ -173,7 +170,7 @@ export function failReason(c: Pick<ToolCallRecord, 'result'>): string {
   return (m ? m[1] : c.result).trim().slice(0, 60);
 }
 
-const REASONS = ['game_start', 'build', 'wave_interval', 'event_warn', 'drop_warn', 'boss_spawn', 'perk', 'crate', 'leak'] as const;
+const REASONS = ['game_start', 'build', 'wave_interval', 'event_warn', 'boss_spawn', 'perk', 'crate', 'leak'] as const;
 
 /** 决策时机的名称（当前语言）；未知时机返回 undefined */
 export function reasonName(reason: string): string | undefined {

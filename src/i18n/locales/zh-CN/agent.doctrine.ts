@@ -18,7 +18,7 @@ export default {
   'agent.doctrine.d.aoe': '订书机、圆规、胶水放在 U 形弯，路绕成弯弯绕多层打；打不了空中，要补对空',
   'agent.doctrine.d.lamp': '台灯无视护甲、越照越强，专打 Boss 和后期',
   'agent.doctrine.d.economy': '早放存钱罐和计算器滚雪球；只建议普通难度',
-  'agent.doctrine.d.antiair': '苍蝇拍多、对空优先，适合空降点多的地图',
+  'agent.doctrine.d.antiair': '苍蝇拍多、对空优先，适合飞行敌人多的地图',
   'agent.doctrine.notes': '你的话（转给 AI）',
   'agent.doctrine.notesPlaceholder': '例如：主打范围攻击，把路绕成弯弯绕',
   'agent.doctrine.matched': '认出：{name}',

@@ -2,7 +2,7 @@ import { attackBudget, attackHpCap, checkAttackPlan } from '../config/attack';
 import { CAMPAIGN_WAVES } from '../config/campaign';
 import { CAPS } from '../config/difficulty';
 import { ELITE, ENEMIES } from '../config/enemies';
-import { CRATE_OPTIONS, DROP, EVENT_DIRECTOR, eventSeverity, MONSTER_EVENTS, RANDOM_EVENTS } from '../config/events';
+import { CRATE_OPTIONS, EVENT_DIRECTOR, eventSeverity, MONSTER_EVENTS, RANDOM_EVENTS } from '../config/events';
 import { ABILITIES, ABILITY_FX, evoBranch, SPEC } from '../config/evolution';
 import { spawnerName } from '../config/maps';
 import { type MapDef, MAPS, spawnerOpenWave } from '../config/maps';
@@ -48,14 +48,12 @@ import {
   GRID_COLS,
   GRID_ROWS,
   type IWorld,
-  type Obstacle,
   type PerkCard,
   type PlaceCheck,
   RANDOM_EVENT_IDS,
   type RandomEventId,
   type RandomEventState,
   type RunOptions,
-  type SpawnerState,
   type SpecLine,
   TARGET_MODES,
   type TargetMode,
@@ -88,12 +86,8 @@ const INK_SHIELD_CAP = 1;
 
 /** 事件导演的内部数据（每个事件实例） */
 interface EventFx {
-  /** 空降 / 暗门：出生点 id */
+  /** 金币袋怪：出生点 id */
   spawner?: string;
-  /** 书本：三格 + 方向 */
-  books?: { x: number; y: number; w: number; h: number };
-  /** 桌面整理：被移动的障碍 + 目标 */
-  tidy?: { from: Obstacle; to: Obstacle };
   /** 咖啡：区域 */
   area?: { x: number; y: number; w: number; h: number };
 }
@@ -161,11 +155,8 @@ export class World implements IWorld {
   private campaign: boolean;
   private distScratch: Float32Array;
   private cellScratch: Uint8Array;
-  /** 预警中的格子：空降（视为障碍）/ 暗门（只禁止建造） */
-  private reserved = new Map<number, 'drop' | 'door'>();
   /** 出生点集合版本（变化后重新分配预告） */
   private spawnerVersion = 0;
-  private dropRatio = new Map<string, number>();
   // 自动波次
   private lastStarted: ActiveWave | null = null;
   private autoLastSecond = 0;
@@ -334,19 +325,14 @@ export class World implements IWorld {
     return this.tracePaths(g.cells, g.dist);
   }
 
-  /** 从每个开放出生点（空降点从相邻格出发）沿流场走到出口 */
+  /** 从每个开放出生点沿流场走到出口 */
   private tracePaths(cells: Uint8Array, d: Float32Array): { x: number; y: number }[][] {
     const g = this.state.grid;
     const out: { x: number; y: number }[][] = [];
     for (const sp of this.state.spawners) {
       if (!sp.active) continue;
       const c = sp.cells[0];
-      const i = c.y * g.cols + c.x;
-      if (sp.kind === 'drop') {
-        const n = this.exitStep(i, cells, d);
-        if (n < 0) continue;
-        out.push([{ x: c.x, y: c.y }, ...tracePath(g.cols, g.rows, cells, d, n)]);
-      } else out.push(tracePath(g.cols, g.rows, cells, d, i));
+      out.push(tracePath(g.cols, g.rows, cells, d, c.y * g.cols + c.x));
     }
     return out;
   }
@@ -441,8 +427,6 @@ export class World implements IWorld {
         return this.cmdCollect(cmd.uid);
       case 'chooseCrate':
         return this.cmdChooseCrate(cmd.option);
-      case 'demolishSpawner':
-        return this.cmdDemolish(cmd.id);
       case 'evolve':
         return this.cmdEvolve(cmd.uid);
       case 'specialize':
@@ -543,7 +527,6 @@ export class World implements IWorld {
     this.waveOverrides.delete(next);
     if (bonus > 0) this.addGold(bonus, 'early');
     for (const t of this.towerList) t.colorGold = 0;
-    for (const sp of s.spawners) if (sp.kind === 'drop') sp.demolishCost = this.demolishCost();
     this.emit({ type: 'waveStart', wave: next, tags: plan.tags.slice() });
     if (this.hasPerk('timemgmt')) {
       this.timeMgmtUntil = s.time + 1;
@@ -609,7 +592,6 @@ export class World implements IWorld {
     const k = g.cells[i];
     if (k === CellKind.Tower) return fail('occupied');
     if (k !== CellKind.Empty) return fail('cantBuild');
-    if (this.reserved.has(i)) return fail('spawnerIncoming');
     for (const e0 of this.state.enemies) {
       const e = e0 as Enemy;
       if (e.dead || e.flying) continue;
@@ -621,18 +603,17 @@ export class World implements IWorld {
     return { ok: true };
   }
 
-  /** 当前格子的副本：block 设为塔、unblock 设为空地，预警中的空降格视为障碍 */
+  /** 当前格子的副本：block 设为塔、unblock 设为空地 */
   private tempCells(block: number, unblock: number): Uint8Array {
     const tmp = this.cellScratch;
     tmp.set(this.state.grid.cells);
     if (unblock >= 0) tmp[unblock] = CellKind.Empty;
     if (block >= 0) tmp[block] = CellKind.Tower;
-    for (const [ri, kind] of this.reserved) if (kind === 'drop') tmp[ri] = CellKind.Obstacle;
     return tmp;
   }
 
   /**
-   * 校验一组格子：所有边缘入口、开放的隐藏出生点、空降点（含预警中的）都能走到出口，
+   * 校验一组格子：所有边缘入口都能走到出口，
    * 地面敌人也不会被困住。0 = 通过，1 = 堵死出生点，2 = 困住敌人。out 写入流场。
    */
   private validate(cells: Uint8Array, out: Float32Array): number {
@@ -640,8 +621,6 @@ export class World implements IWorld {
     const d = computeDist(g.cols, g.rows, cells, g.exits, out);
     const ok = (i: number) => d[i] < Infinity || (!isPassableKind(cells[i]) && this.exitStep(i, cells, d) >= 0);
     for (const sp of this.state.spawners) {
-      const need = sp.kind === 'edge' || sp.active || (sp.kind === 'drop' && sp.warnUntil !== undefined);
-      if (!need) continue;
       for (const c of sp.cells) if (!ok(c.y * g.cols + c.x)) return 1;
     }
     for (const e0 of this.state.enemies) {
@@ -1223,9 +1202,8 @@ export class World implements IWorld {
   }
 
   /** 第 w 波可指定的出生点（与分配出生点用同一套集合） */
-  private attackSpawners(w: number): { id: string; drop: boolean }[] {
-    const { open, drops } = this.spawnSlots(w);
-    return [...open.map((o) => ({ id: o.id, drop: false })), ...drops.map((d) => ({ id: d.id, drop: true }))];
+  private attackSpawners(w: number): { id: string }[] {
+    return this.spawnSlots(w).map((o) => ({ id: o.id }));
   }
 
   attackContext(): AttackContextInfo | null {
@@ -1270,41 +1248,24 @@ export class World implements IWorld {
     return { ok: true };
   }
 
-  /** 第 w 波可用的出生点：空降点 + 开放的隐藏出生点 + 已开放的边缘入口（受 maxActiveSpawners 限制） */
-  private spawnSlots(w: number): { open: SpawnSlot[]; drops: SpawnSlot[] } {
-    const s = this.state;
-    const drops: SpawnSlot[] = [];
-    const hidden: SpawnSlot[] = [];
+  /** 第 w 波可用的出生点：已开放的边缘入口（受 maxActiveSpawners 限制） */
+  private spawnSlots(w: number): SpawnSlot[] {
     const edges: SpawnSlot[] = [];
-    for (const sp of s.spawners) {
-      if (sp.kind === 'drop') {
-        if (sp.active) drops.push({ id: sp.id, weight: 1, dropRatio: this.dropRatio.get(sp.id) ?? 0.4 });
-      } else if (sp.kind === 'hidden') {
-        if (sp.active) hidden.push({ id: sp.id, weight: this.defWeight(sp.id) });
-      } else {
-        const d = this.mapDef.spawners.find((x) => x.id === sp.id);
-        const ow = d ? spawnerOpenWave(d, this.campaign) : 1;
-        if (sp.active || (ow > 0 && ow <= w)) edges.push({ id: sp.id, weight: d?.weight ?? 1 });
-      }
+    for (const sp of this.state.spawners) {
+      const d = this.mapDef.spawners.find((x) => x.id === sp.id);
+      const ow = d ? spawnerOpenWave(d, this.campaign) : 1;
+      if (sp.active || (ow > 0 && ow <= w)) edges.push({ id: sp.id, weight: d?.weight ?? 1 });
     }
-    const cap = Math.max(1, Math.floor(s.params.maxActiveSpawners) - drops.length);
-    const open = [...hidden, ...edges];
-    // 至少保留一个边缘入口
-    let list = open.slice(0, cap);
-    if (!list.some((x) => edges.includes(x)) && edges.length) list = [...list.slice(0, Math.max(0, cap - 1)), edges[0]];
-    return { open: list, drops };
-  }
-
-  private defWeight(id: string): number {
-    return this.mapDef.spawners.find((x) => x.id === id)?.weight ?? 1;
+    return edges.slice(0, Math.max(1, Math.floor(this.state.params.maxActiveSpawners)));
   }
 
   /** 按当前出生点集合给计划分配出生点（集合变化后重新分配；已开始的波不再变） */
   private ensureAssigned(p: WavePlan): void {
-    const { open, drops } = this.spawnSlots(p.wave);
-    const key = open.map((o) => o.id).join(',') + '|' + drops.map((d) => `${d.id}:${d.dropRatio}`).join(',');
+    const open = this.spawnSlots(p.wave);
+    // key 的格式（结尾的 '|'）保持不变：它参与随机种子，改了会让旧回放对不上
+    const key = open.map((o) => o.id).join(',') + '|';
     if (p.assignKey === key) return;
-    assignSpawners(p, open, drops, this.state.params.spawnMode, new Rng(`${this.state.seed}|assign|${p.wave}|${key}`));
+    assignSpawners(p, open, this.state.params.spawnMode, new Rng(`${this.state.seed}|assign|${p.wave}|${key}`));
     p.assignKey = key;
   }
 
@@ -1313,7 +1274,7 @@ export class World implements IWorld {
     const s = this.state;
     let changed = false;
     for (const sp of s.spawners) {
-      if (sp.kind !== 'edge' || sp.active) continue;
+      if (sp.active) continue;
       const d = this.mapDef.spawners.find((x) => x.id === sp.id);
       const ow = d ? spawnerOpenWave(d, this.campaign) : 1;
       if (ow > 0 && ow <= w) {
@@ -1426,22 +1387,13 @@ export class World implements IWorld {
     const s = this.state;
     let sp = en.spawner ? s.spawners.find((k) => k.id === en.spawner && k.active) : undefined;
     if (!sp) sp = s.spawners.find((k) => k.kind === 'edge' && k.active) ?? s.spawners[0];
-    const cell = sp.cells[sp.kind === 'drop' ? 0 : this.rng.int(sp.cells.length)];
+    const cell = sp.cells[this.rng.int(sp.cells.length)];
     const e = this.createEnemy(en.enemy, aw.plan.wave, aw.plan.effWave, cell.x + 0.5, cell.y + 0.5, cell.x, cell.y, {
       elite: en.elite,
       affixes: en.affixes,
       group: en.group,
       hpMul: en.hpMul,
     });
-    if (sp.kind === 'drop' && !e.flying) {
-      const g = s.grid;
-      const ni = this.exitStep(cell.y * g.cols + cell.x, g.cells, g.dist);
-      if (ni >= 0) {
-        e.tcx = ni % g.cols;
-        e.tcy = (ni - e.tcx) / g.cols;
-        this.updateRemaining(e);
-      }
-    }
     if (e && this.timeMgmtUntil > this.state.time && !e.flying) this.applyStun(e, 1, true);
   }
 
@@ -1674,12 +1626,6 @@ export class World implements IWorld {
     const interest = Math.min(cap, Math.floor(s.gold * rate));
     if (interest > 0) this.addGold(interest, 'interest');
     this.emit({ type: 'waveEnd', wave: w, bonus, interest, piggy: piggyGold });
-    // 空降点 / 暗门到期
-    for (const sp of s.spawners.slice()) {
-      if (sp.expiresAfterWave === undefined || sp.expiresAfterWave > w) continue;
-      if (sp.kind === 'drop' && sp.active) this.closeDrop(sp, 'close');
-      else if (sp.kind === 'hidden' && sp.active) this.closeHidden(sp);
-    }
     // 增益
     const offer = s.opts.mode === 'campaign' ? w === 10 : w % 10 === 0;
     if (offer && s.lives > 0) this.offerPerks();
@@ -3542,7 +3488,7 @@ export class World implements IWorld {
     const g = this.state.grid;
     const cx = Math.max(0, Math.min(g.cols - 1, Math.floor(e.x)));
     const cy = Math.max(0, Math.min(g.rows - 1, Math.floor(e.y)));
-    const ok = (i: number) => isPassableKind(g.cells[i]) && g.dist[i] < Infinity && !this.reserved.has(i);
+    const ok = (i: number) => isPassableKind(g.cells[i]) && g.dist[i] < Infinity;
     const i0 = cy * g.cols + cx;
     if (ok(i0)) return i0;
     let best = -1;
@@ -4897,10 +4843,9 @@ export class World implements IWorld {
     this.toast('core.toast.reinforce', 'warn', { name: ENEMIES[enemy].name, n });
   }
 
-  /** 随机挑一个开放中的出生点（含空降），按出怪权重 */
+  /** 随机挑一个开放中的出生点，按出怪权重 */
   private pickSpawnSlot(wave: number): string | undefined {
-    const { open, drops } = this.spawnSlots(wave);
-    const slots = [...open, ...drops];
+    const slots = this.spawnSlots(wave);
     return slots.length ? slots[this.evRng.weighted(slots.map((x) => x.weight))].id : undefined;
   }
 
@@ -5014,68 +4959,6 @@ export class World implements IWorld {
     this.toast('core.toast.crate', 'good', { name: opt.name });
     return { ok: true };
   }
-
-  // ───────────────────────── 空降出生点（文档 09 §2） ─────────────────────────
-
-  private demolishCost(): number {
-    return DROP.demolishBase + DROP.demolishPerWave * Math.max(1, this.state.wave);
-  }
-
-  private closeDrop(sp: SpawnerState, reason: 'close' | 'demolish'): void {
-    const s = this.state;
-    const g = s.grid;
-    const c = sp.cells[0];
-    const i = c.y * g.cols + c.x;
-    if (this.reserved.get(i) === 'drop') this.reserved.delete(i);
-    const landed = sp.active;
-    const k = s.spawners.indexOf(sp);
-    if (k >= 0) s.spawners.splice(k, 1);
-    this.dropRatio.delete(sp.id);
-    if (landed && g.cells[i] === CellKind.Obstacle) {
-      g.cells[i] = CellKind.Empty;
-      this.terrainChanged();
-    }
-    this.spawnersChanged();
-    this.emit({ type: 'spawnerDrop', id: sp.id, x: c.x, y: c.y, phase: reason });
-    if (landed) this.emit({ type: 'terrainChanged', reason: 'drop' });
-    // 还在预警的空降事件随之结束
-    for (const ev of s.events) {
-      if (ev.phase === 'warn' && this.eventFx.get(ev.uid)?.spawner === sp.id) {
-        ev.endsAt = s.time;
-        this.endEvent(ev);
-      }
-    }
-  }
-
-  private cmdDemolish(id: string): CommandResult {
-    const s = this.state;
-    if (s.phase === 'perk') return fail('perkPending');
-    const sp = s.spawners.find((k) => k.id === id);
-    if (!sp || sp.kind !== 'drop') return fail('onlyDrop');
-    if (!sp.active) return fail('dropNotLanded');
-    const cost = this.demolishCost();
-    if (s.gold < cost) return fail('noGold');
-    this.spendGold(cost);
-    this.closeDrop(sp, 'demolish');
-    return { ok: true };
-  }
-
-  // ───────────────────────── 暗门（隐藏出生点） ─────────────────────────
-
-  private closeHidden(sp: SpawnerState): void {
-    const g = this.state.grid;
-    for (const c of sp.cells) {
-      const i = c.y * g.cols + c.x;
-      if (g.cells[i] === CellKind.Spawn) g.cells[i] = CellKind.Empty;
-    }
-    sp.active = false;
-    delete sp.expiresAfterWave;
-    this.terrainChanged();
-    this.spawnersChanged();
-    this.emit({ type: 'terrainChanged', reason: 'event' });
-  }
-
-  // ───────────────────────── 书本倒下 / 桌面整理 ─────────────────────────
 
   // ───────────────────────── 塔信息 ─────────────────────────
 

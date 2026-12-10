@@ -42,9 +42,7 @@ describe('attack price table', () => {
     expect(attackBudget(1)).toBe(43);
     expect(attackBudget(10)).toBe(70);
     expect(enemyPrice('crumb')).toBe(Math.ceil(ENEMIES.crumb.bounty * 1.5));
-    expect(groupCost({ enemy: 'crumb', count: 4, affixes: ['hard'] }, true)).toBeGreaterThan(
-      groupCost({ enemy: 'crumb', count: 4 }, false),
-    );
+    expect(groupCost({ enemy: 'crumb', count: 4, affixes: ['hard'] })).toBeGreaterThan(groupCost({ enemy: 'crumb', count: 4 }));
   });
 
   it('validates pool, counts, affixes, budget and HP cap', () => {
@@ -193,7 +191,7 @@ describe('attack balance invariants', () => {
 
   it('budget tracks the default wave instead of outgrowing it', () => {
     // 默认波的生命当量不随波数增长（成长在生成时另乘），预算也只能缓慢增长：
-    // 平均而言预算 ≈ 默认波的 0.6～1.6 倍（预算远大于默认波 → 生命上限永远先顶住，词缀 / 空降几乎免费）
+    // 平均而言预算 ≈ 默认波的 0.6～1.6 倍（预算远大于默认波 → 生命上限永远先顶住，词缀几乎免费）
     for (const mode of ['endless', 'campaign'] as const) {
       const waves = mode === 'endless' ? [1, 5, 12, 18, 25, 35, 45, 60] : [1, 3, 5, 8, 12, 15, 18, 20];
       let ratio = 0;

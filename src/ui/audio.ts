@@ -47,8 +47,6 @@ export type Sfx =
   // 文档 09 / 11
   | 'eventWarn'
   | 'eventStart'
-  | 'dropWarn'
-  | 'dropLand'
   | 'coin'
   | 'crateOpen'
   | 'countdown'
@@ -367,15 +365,6 @@ class AudioEngine {
           this.noise(0.45, { freq: 600, q: 0.7, gain: 0.12, sweep: 2400 });
         }
         break;
-      case 'dropWarn':
-        // 纸箱下坠的哨声
-        this.tone(1400, 0.7, { type: 'sine', gain: 0.07, slide: 500 });
-        break;
-      case 'dropLand':
-        this.noise(0.4, { freq: 300, q: 0.6, gain: 0.45, sweep: 80, type: 'lowpass' });
-        this.tone(90, 0.35, { type: 'sine', gain: 0.45, slide: 40 });
-        this.noise(0.25, { freq: 2500, q: 0.6, gain: 0.06, delay: 0.08 });
-        break;
       case 'coin':
         this.tone(midi(91) * r, 0.06, { type: 'square', gain: 0.05 });
         this.tone(midi(96) * r, 0.14, { type: 'square', gain: 0.05, delay: 0.05 });
@@ -489,11 +478,6 @@ class AudioEngine {
       case 'randomEvent':
         if (ev.phase === 'warn') return this.play('eventWarn', ev.tone);
         if (ev.phase === 'start') return this.play('eventStart', ev.tone);
-        return;
-      case 'spawnerDrop':
-        if (ev.phase === 'warn') return this.play('dropWarn');
-        if (ev.phase === 'land') return this.play('dropLand');
-        if (ev.phase === 'demolish') return this.play('sell');
         return;
       case 'pickup':
         if (ev.phase === 'collect') return this.play(ev.kind === 'coin' ? 'coin' : 'crateOpen');

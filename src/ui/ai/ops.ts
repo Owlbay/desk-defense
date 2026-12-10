@@ -23,7 +23,6 @@ export type OpKind =
   | 'perk'
   | 'reroll'
   | 'crate'
-  | 'demolish'
   | 'collect'
   | 'wave'
   | 'end'
@@ -56,7 +55,6 @@ export interface Op {
   ability?: string;
   perk?: string;
   option?: string;
-  spawner?: string;
   pickup?: 'coin' | 'crate';
   wave?: number;
   note?: string;
@@ -130,7 +128,6 @@ export interface OpsWorld {
 interface Pre {
   gold: number;
   tower?: { id: string; cx: number; cy: number; level: number; targetMode?: string };
-  spawnerCells?: Cell[];
 }
 
 export interface CapturedCmd {
@@ -145,17 +142,7 @@ export interface CapturedCmd {
   post: { wave: number; level?: number; stars?: number };
 }
 
-const RELEVANT = new Set<GameEvent['type']>([
-  'place',
-  'sell',
-  'levelUp',
-  'evolve',
-  'towerAbility',
-  'perkChosen',
-  'spawnerDrop',
-  'pickup',
-  'waveStart',
-]);
+const RELEVANT = new Set<GameEvent['type']>(['place', 'sell', 'levelUp', 'evolve', 'towerAbility', 'perkChosen', 'pickup', 'waveStart']);
 
 const cellOf = (x: number | undefined, y: number | undefined): Cell[] | undefined =>
   typeof x === 'number' && typeof y === 'number' ? [{ x: Math.floor(x), y: Math.floor(y) }] : undefined;
@@ -185,8 +172,6 @@ function eventOf(c: Command, e: GameEvent): boolean {
       return e.type === 'waveStart';
     case 'collect':
       return e.type === 'pickup' && e.uid === c.uid;
-    case 'demolishSpawner':
-      return e.type === 'spawnerDrop' && e.id === c.id && e.phase === 'demolish';
     default:
       return false;
   }
@@ -289,13 +274,6 @@ export function opOfCommand(c: CapturedCmd, w?: OpsWorld): Op {
       return { ...base, k: 'reroll' };
     case 'chooseCrate':
       return { ...base, k: 'crate', option: cmd.option };
-    case 'demolishSpawner':
-      return {
-        ...base,
-        k: 'demolish',
-        spawner: cmd.id,
-        cells: pre.spawnerCells ?? (own?.type === 'spawnerDrop' ? [{ x: own.x, y: own.y }] : undefined),
-      };
     case 'collect':
       return {
         ...base,
@@ -341,8 +319,6 @@ export function opOfEvent(e: GameEvent, w?: OpsWorld): Op | null {
     // 神话能力现在自动释放（towerAbility 事件不是谁的决策），不算作操作
     case 'perkChosen':
       return { k: 'perk', ok: true, src: 'event', perk: e.id };
-    case 'spawnerDrop':
-      return e.phase === 'demolish' ? { k: 'demolish', ok: true, src: 'event', spawner: e.id, cells: [{ x: e.x, y: e.y }] } : null;
     case 'pickup':
       return e.phase === 'collect'
         ? {
@@ -376,7 +352,6 @@ const LOW: Record<string, Command['type']> = {
   choose_perk: 'choosePerk',
   reroll_perks: 'rerollPerks',
   choose_crate: 'chooseCrate',
-  demolish: 'demolishSpawner',
   start_wave: 'startWave',
 };
 /** 底层动作 → 操作种类（参数错误时用） */
@@ -393,7 +368,6 @@ const LOW_KIND: Record<string, OpKind> = {
   choose_perk: 'perk',
   reroll_perks: 'reroll',
   choose_crate: 'crate',
-  demolish: 'demolish',
   start_wave: 'wave',
 };
 /** 旧版细粒度工具名 → 操作种类（参数错误时用） */
@@ -410,7 +384,6 @@ const LEGACY_KIND: Record<string, OpKind> = {
   choose_perk: 'perk',
   reroll_perks: 'reroll',
   choose_crate: 'crate',
-  demolish_spawner: 'demolish',
   start_wave: 'wave',
 };
 
@@ -439,8 +412,6 @@ function exact(a: Record<string, unknown>, c: Command): boolean {
       return c.id === a.id;
     case 'chooseCrate':
       return c.option === a.option;
-    case 'demolishSpawner':
-      return c.id === (str(a.id) ?? str(a.spawner));
     default:
       return true;
   }
@@ -488,7 +459,6 @@ function invalidOp(kind: OpKind, a: Record<string, unknown>, reason: string): Op
     uid: num(a.uid),
     perk: kind === 'perk' ? str(a.id) : undefined,
     option: str(a.option),
-    spawner: kind === 'demolish' ? (str(a.id) ?? str(a.spawner)) : undefined,
     branch: str(a.branch),
     to: kind === 'target' ? str(a.mode) : undefined,
     track: kind === 'evolve' ? num(a.track) : undefined,
@@ -784,12 +754,9 @@ export class OpsRecorder implements OpsSource {
     const st = w?.state;
     const uid = 'uid' in cmd && typeof cmd.uid === 'number' ? cmd.uid : undefined;
     const t = uid !== undefined ? st?.towers.get(uid) : undefined;
-    const spId = cmd.type === 'demolishSpawner' ? cmd.id : undefined;
-    const sp = spId ? st?.spawners?.find((s) => s.id === spId) : undefined;
     const pre: Pre = {
       gold: st?.gold ?? 0,
       tower: t ? { id: t.id, cx: t.cx, cy: t.cy, level: t.level, targetMode: t.targetMode } : undefined,
-      spawnerCells: sp?.cells?.length ? sp.cells.map((c) => ({ x: c.x, y: c.y })) : undefined,
     };
     const prevCap = this.capture;
     const cap: GameEvent[] = [];
@@ -877,11 +844,11 @@ export function opsTotals(list: readonly DecisionOps[]): OpsTotals {
         }
         t.total++;
         if (op.k === 'place') t.build++;
-        else if (op.k === 'sell' || op.k === 'demolish') t.sell++;
+        else if (op.k === 'sell') t.sell++;
         else if (op.k === 'upgrade' || op.k === 'branch' || op.k === 'evolve') t.upgrade++;
         else if (op.k === 'ability') t.skill++;
         if (op.gold && op.gold < 0) t.spent -= op.gold;
-        else if (op.gold && op.gold > 0 && (op.k === 'sell' || op.k === 'demolish')) t.refunded += op.gold;
+        else if (op.gold && op.gold > 0 && op.k === 'sell') t.refunded += op.gold;
       }
     }
   }

@@ -1,13 +1,13 @@
 import type { MapId, Obstacle } from '../core/types';
-import { t, tOr } from '../i18n';
+import { tOr } from '../i18n';
 import { localize } from './text';
 
 /** 出生点定义（文档 09 §1.3） */
 export interface SpawnerDef {
-  id: string; // 'north' | 'west' | 'hidden-1' …
+  id: string; // 'north' | 'west' …
   name: string; // 显示名
   cells: { x: number; y: number }[];
-  kind: 'edge' | 'hidden';
+  kind: 'edge';
   weight: number; // random 策略下的权重
   /** 无尽 / 自定义：从第几波开始开放（默认 1） */
   openFromWave?: number;
@@ -66,10 +66,8 @@ const sp = (d: Omit<SpawnerDef, 'name'>): SpawnerDef => localize(d, `data.spawne
 /** 地图：名称 / 说明走 i18n（data.map.<id>.*） */
 const map = (d: Omit<MapDef, 'name' | 'desc'>): MapDef => localize(d, `data.map.${d.id}`, ['name', 'desc'] as const);
 
-/** 出生点显示名：地图出生点按 id 取当前语言的名字；空降点 'drop-N' → "空降点 N" */
+/** 出生点显示名：按 id 取当前语言的名字 */
 export function spawnerName(id: string): string {
-  const m = /^drop-(\d+)$/.exec(id);
-  if (m) return t('data.spawner.drop.name', { n: Number(m[1]) });
   return tOr(`data.spawner.${id}.name`, id);
 }
 
@@ -201,7 +199,6 @@ export const MAPS: Record<MapId, MapDef> = {
 
 /** 某出生点在给定模式下从第几波开放（0 = 不开放） */
 export function spawnerOpenWave(d: SpawnerDef, campaign: boolean): number {
-  if (d.kind === 'hidden') return 0;
   if (campaign && d.campaignOpen !== undefined) return d.campaignOpen;
   return d.openFromWave ?? 1;
 }

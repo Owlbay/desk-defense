@@ -61,7 +61,6 @@ export function expert(_ctx: { mode: ModeId; map: MapId }): BotParams {
     offPlan: false,
     placeNoise: 0,
     opening: ['pencil', 'pencil', 'pencil', 'pencil'],
-    demolishAt: 1.6,
     airGuard: 0.6,
     airExtra: 6,
     swatters: (w) => 1 + Math.floor(w / 10),

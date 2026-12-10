@@ -2,7 +2,7 @@
  * 决策门控（文档 10 §4.3）：决策点到了，但局面里没有任何值得叫模型的事 → 不调用模型，本地处理（手动开波模式下自动开波），
  * 追踪里记一条"跳过（无可行动作）"。
  *
- * 永远不跳过：开局、增益三选一、补给箱、随机事件 / 空降预警、Boss 出场、漏怪、有危险（敌人离出口 ≤3 格）。
+ * 永远不跳过：开局、增益三选一、补给箱、随机事件预警、Boss 出场、漏怪、有危险（敌人离出口 ≤3 格）。
  * 没有预警、直接开始的怪物类事件（金币袋怪 / 金色精英 / 急救小队 / 赏金 / 狂暴 / 加练…）在「相关」时也按 event_warn 叫模型，
  * 见 eventNeedsDecision。
  * 其余（建造阶段、波次中定期检查）按激进程度判断"有没有买得起的有用动作"：
@@ -17,7 +17,7 @@ import type { DecisionReason } from './types';
 
 export type GatingLevel = 'aggressive' | 'normal' | 'off';
 
-const ALWAYS: DecisionReason[] = ['game_start', 'perk', 'crate', 'event_warn', 'drop_warn', 'boss_spawn', 'leak', 'player'];
+const ALWAYS: DecisionReason[] = ['game_start', 'perk', 'crate', 'event_warn', 'boss_spawn', 'leak', 'player'];
 
 /** 最便宜的"有用"花钱动作（攻击塔 / 升级 / 分支 / 专精；墙不算——墙要配合规划，留给建造阶段的正常决策） */
 export function cheapestUsefulAction(w: IWorld): number {
@@ -92,7 +92,6 @@ export function gateDecision(w: IWorld, reasons: DecisionReason[], level: Gating
   const s = w.state;
   if (s.phase === 'perk' || s.crateChoice) return null;
   if (gc.quiet && reasons.every((r) => r === 'wave_interval') && !inDanger(w)) return '预算紧张：波次中的定期检查跳过';
-  if (s.spawners.some((sp) => sp.kind === 'drop' && sp.active && sp.demolishCost && s.gold >= sp.demolishCost)) return null;
   const danger = inDanger(w);
   const gold = Math.floor(s.gold);
   const min = cheapestUsefulAction(w);

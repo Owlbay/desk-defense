@@ -47,7 +47,7 @@ function allRoutesOpen(w: IWorld): boolean {
   const g = w.state.grid;
   const exits = new Set(g.exits.map((e) => e.y * g.cols + e.x));
   const paths = w.currentPaths();
-  if (paths.length < w.state.spawners.filter((s) => s.active && s.kind !== 'drop').length) return false;
+  if (paths.length < w.state.spawners.filter((s) => s.active).length) return false;
   return paths.every((p) => p.length > 0 && exits.has(p[p.length - 1].y * g.cols + p[p.length - 1].x));
 }
 

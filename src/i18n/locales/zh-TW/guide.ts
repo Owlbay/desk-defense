@@ -150,7 +150,6 @@ export default {
   'guide.play.events.tone.neutral': '中性',
   'guide.play.events.minWave': '最早第 {n} 波',
   'guide.play.events.warn': '預警 {n} 秒',
-  'guide.play.events.warnDrop': '預警依難度',
   'guide.play.events.crate.title': '補給箱獎勵（每次隨機出 3 個）',
   'guide.play.events.tip': '硬幣和補給箱要**點一下**才能拿到（電腦上滑鼠懸停後按空白鍵也行），過時會消失。',
 
@@ -398,8 +397,7 @@ export default {
   'guide.faq.resume.q': '打到一半離開了，還能繼續嗎？',
   'guide.faq.resume.a': '可以。每打完一波自動存檔一次，回到主選單點「繼續遊戲」，從上一波結束時接著打。',
   'guide.faq.place.q': '為什麼這裡放不了塔？',
-  'guide.faq.place.a':
-    '常見原因：會堵死道路、會困住敵人、有敵人站在這格、這裡是入口或雜物、空降紙箱正在預警、金幣不足，或這座塔在戰役裡還沒解鎖。存錢筒最多 3 個。',
+  'guide.faq.place.a': '常見原因：會堵死道路、會困住敵人、有敵人站在這格、這裡是入口或雜物，或金幣不足。存錢筒最多 3 個。',
   'guide.faq.air.q': '為什麼我的塔打不到飛行敵人？',
   'guide.faq.air.a': '只有鉛筆、檯燈、尺、鋼筆和蒼蠅拍能打空中。飛行敵人直線飛向作業簿，把防空塔放在作業簿上方，所有航線都會在那裡匯合。',
   'guide.faq.idle.q': '為什麼我的塔突然不打了？',

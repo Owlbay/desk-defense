@@ -151,8 +151,7 @@ export class BoardInput {
   /** 右键 / 取消 */
   private cancel(): void {
     const s = ui.state;
-    if (s.spawnerSelected !== null) ui.set({ spawnerSelected: null });
-    else if (s.build) ui.set({ build: null, pending: null });
+    if (s.build) ui.set({ build: null, pending: null });
     else if (s.perkTargeting) ui.set({ perkTargeting: null });
     else if (s.selected !== null) ui.set({ selected: null });
     else ui.set({ pending: null });
@@ -170,13 +169,11 @@ export class BoardInput {
       if (cell) s.boardPick({ cx: cell.cx, cy: cell.cy, uid: this.towerAt(cell) });
       return;
     }
-    // AI 玩家操作中：只能点选查看塔 / 空降纸箱，不发任何指令
+    // AI 玩家操作中：只能点选查看塔，不发任何指令
     if (s.inspectOnly) {
       const uid = this.towerAt(cell);
-      const drop = !uid && cell ? this.field.dropAt(cell.cx, cell.cy) : null;
       ui.set({
         selected: uid || null,
-        spawnerSelected: drop ? drop.id : null,
         pending: null,
         build: null,
       });
@@ -234,14 +231,9 @@ export class BoardInput {
         return;
       }
     }
-    // 普通：选塔 / 选空降纸箱（UI 显示拆除按钮）/ 取消选择
+    // 普通：选塔 / 取消选择
     const uid = this.towerAt(cell);
-    const drop = !uid && cell ? this.field.dropAt(cell.cx, cell.cy) : null;
-    if (drop) {
-      ui.set({ spawnerSelected: s.spawnerSelected === drop.id ? null : drop.id, selected: null, pending: null });
-      return;
-    }
-    ui.set({ selected: uid || null, spawnerSelected: null, pending: null });
+    ui.set({ selected: uid || null, pending: null });
   }
 
   /** 失败反馈：格子闪红 + 文字 */
@@ -532,16 +524,15 @@ export class BoardInput {
   /**
    * 整条路线折线 + 航点（拐点）：
    *  - AI：ui.routeFocus（操作解读 / 工具调用涉及的路线），品红，与 aiFocus 同色；
-   *  - 玩家：悬停（电脑）/ 选中（点空降纸箱）出生点 → 主题路线色（浅色桌面墨蓝、深色桌面浅蓝）。
+   *  - 玩家：悬停（电脑）在出生点上 → 主题路线色（浅色桌面墨蓝、深色桌面浅蓝）。
    * 都画得很淡：衬底 + 细线 + 航点小圆，终点画一个空心圈；飞行线（AI 指明 air 时）用虚线。
    */
   private drawRoutes(ug: Phaser.GameObjects.Graphics, og: Phaser.GameObjects.Graphics, focus: Cell | null, rt: number): void {
     const s = ui.state;
     const st = this.ctx.session.world.state;
-    // 玩家：悬停在出生点格上（不在建造 / 瞄准等模式里）或选中了空降纸箱
+    // 玩家：悬停在出生点格上（不在建造 / 瞄准等模式里）
     const mine = new Set<string>();
     const idle = !s.build;
-    if (s.spawnerSelected) mine.add(s.spawnerSelected);
     if (idle && focus) {
       for (const sp of st.spawners) {
         if (sp.active && sp.cells.some((c) => c.x === focus.cx && c.y === focus.cy)) mine.add(sp.id);

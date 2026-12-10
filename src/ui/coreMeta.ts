@@ -75,28 +75,14 @@ const EDGE_OF: Record<string, Edge> = {
   e: 'east',
 };
 
-/** 把出生点 id 映射为玩家可读的名字：北/南/西/东入口、空降点 n、暗门 n */
-export function spawnerName(id: string, spawners?: readonly SpawnerState[]): string {
+/** 把出生点 id 映射为玩家可读的名字：北/南/西/东入口 */
+export function spawnerName(id: string): string {
   if (id === '*') return t('ui.coremeta.allEntries');
   const m = /^([a-z]+)(?:[-_]?(\d+))?$/i.exec(id);
   const base = m?.[1]?.toLowerCase() ?? id;
   const num = m?.[2];
-  const sp = spawners?.find((s) => s.id === id);
   const edge = EDGE_OF[base];
   if (edge) return num ? t('ui.coremeta.edgeN', { name: t(`ui.coremeta.edge.${edge}`), n: num }) : t(`ui.coremeta.edge.${edge}`);
-  if (base === 'drop' || sp?.kind === 'drop') {
-    const drops = spawners?.filter((s) => s.kind === 'drop') ?? [];
-    const i = drops.findIndex((s) => s.id === id);
-    const n = i >= 0 ? i + 1 : num;
-    return n !== undefined && n !== '' ? t('ui.coremeta.dropN', { n }) : t('ui.coremeta.drop');
-  }
-  if (base === 'hidden' || base === 'secret' || sp?.kind === 'hidden') {
-    const hid = spawners?.filter((s) => s.kind === 'hidden') ?? [];
-    if (hid.length <= 1 && !num) return t('ui.coremeta.hidden');
-    const i = hid.findIndex((s) => s.id === id);
-    const n = i >= 0 ? i + 1 : num;
-    return n !== undefined && n !== '' ? t('ui.coremeta.hiddenN', { n }) : t('ui.coremeta.hidden');
-  }
   if (base === 'spawn' || base === 'edge' || base === 'entry') return num ? t('ui.coremeta.entryN', { n: num }) : t('ui.coremeta.entry');
   return id;
 }

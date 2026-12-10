@@ -18,7 +18,7 @@ export default {
   'agent.doctrine.d.aoe': '訂書機、圓規、膠水放在 U 形彎，路繞成彎彎繞多層打；打不到空中，要補對空',
   'agent.doctrine.d.lamp': '檯燈無視護甲、越照越強，專打 Boss 與後期',
   'agent.doctrine.d.economy': '早放存錢筒與計算機滾雪球；只建議普通難度',
-  'agent.doctrine.d.antiair': '蒼蠅拍多、對空優先，適合空降點多的地圖',
+  'agent.doctrine.d.antiair': '蒼蠅拍多、對空優先，適合飛行敵人多的地圖',
   'agent.doctrine.notes': '你的話（轉給 AI）',
   'agent.doctrine.notesPlaceholder': '例如：主打範圍攻擊，把路繞成彎彎繞',
   'agent.doctrine.matched': '認出：{name}',

@@ -22,7 +22,6 @@ export type TutorialStep =
   | MazeStep
   // 所有模式通用的一次性提示（文档 09 / 11）
   | 'tip-event'
-  | 'tip-drop'
   | 'tip-evolve'
   // 对局里的 AI 按钮（第一次出现时）
   | 'tip-ai';
@@ -174,10 +173,6 @@ export class Tutorial {
       case 'randomEvent':
         if (ev.phase !== 'end') this.show('tip-event');
         break;
-      case 'spawnerDrop':
-        if (ev.phase === 'warn') this.show('tip-drop');
-        else if (cur === 'tip-drop' && (ev.phase === 'demolish' || ev.phase === 'close')) this.done();
-        break;
       case 'levelUp':
         if (ev.level >= 10) this.show('tip-evolve');
         break;
@@ -238,8 +233,6 @@ export class Tutorial {
         return () => this.tg.board();
       case 'tip-event':
         return () => this.tg.events() ?? this.tg.board();
-      case 'tip-drop':
-        return () => this.tg.board();
       case 'tip-evolve':
         return () => this.tg.info() ?? this.tg.board();
       case 'tip-ai':

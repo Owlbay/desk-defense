@@ -54,14 +54,14 @@ export interface BoardPalette {
   desk: number;
   /** 木纹、木节 */
   grain: number;
-  /** 网格线、格点、暗门接缝 */
+  /** 网格线、格点 */
   grid: number;
   /** 桌沿描边 */
   edge: number;
   /** 投影颜色与浓度倍数 */
   shadow: number;
   shadowK: number;
-  /** 入口缺口、暗门洞口的深色填充 */
+  /** 入口缺口的深色填充 */
   pit: number;
   /** 直接画在桌面上的墨线（当前路径、内圈范围、组合连线的底线…） */
   line: number;

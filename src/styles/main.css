@@ -3743,11 +3743,6 @@ textarea.input.code {
   background: var(--red);
 }
 
-.lg.hidden {
-  background: rgba(108, 91, 123, 0.4);
-  border-style: dashed;
-}
-
 .lg.exit {
   background: var(--navy);
 }
@@ -3937,58 +3932,6 @@ textarea.input.code {
   100% {
     transform: scale(1);
   }
-}
-
-/* —— 波次预告：按出生点分组 —— */
-.pv-spawner {
-  flex: 0 1 auto;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 2px 4px 2px 2px;
-  border-radius: 12px;
-  border: 1.5px dashed var(--border-soft);
-  background: rgb(var(--hi-rgb) / calc(0.35 * var(--hi-k)));
-}
-
-.pv-sp-name {
-  font-size: 11px;
-  font-weight: 900;
-  padding: 1px 6px;
-  border-radius: 8px;
-  background: var(--inverse);
-  color: var(--on-inverse);
-  white-space: nowrap;
-}
-
-.pv-spawner.k-drop {
-  border-color: var(--orange);
-}
-
-.pv-spawner.k-drop .pv-sp-name {
-  background: var(--drop-brown);
-  color: var(--on-color);
-}
-
-.pv-spawner.k-hidden .pv-sp-name {
-  background: var(--purple);
-  color: var(--on-color);
-}
-
-.pv-spawner.k-split .pv-sp-name {
-  background: var(--red);
-  color: var(--on-color);
-}
-
-/* 竖屏 / 紧凑横屏的预告是一条横向滚动条：出生点分组保持一行，不换行 */
-.game[data-layout='portrait'] .pv-spawner,
-.game[data-layout='landscape'][data-compact] .pv-spawner {
-  flex: none;
-  flex-wrap: nowrap;
-  max-width: none;
 }
 
 /* —— 即将发生（事件时间轴） —— */
@@ -4552,35 +4495,6 @@ textarea.input.code {
 
 kbd.key-hint.inline {
   position: static;
-}
-
-/* —— 信息面板：空降出生点 —— */
-.spawner-info {
-  display: grid;
-  gap: 8px;
-}
-
-.spawner-info.k-drop .info-ico {
-  background: var(--tint-tan);
-  border-style: dashed;
-}
-
-.sp-status {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ink-muted);
-}
-
-.btn.demolish {
-  background: var(--tint-amber-2);
-}
-
-.btn.demolish.poor {
-  opacity: 0.6;
-}
-
-.btn.seal {
-  background: var(--tint-tan-2);
 }
 
 /* —— 技能栏 —— */

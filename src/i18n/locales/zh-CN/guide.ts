@@ -150,7 +150,6 @@ export default {
   'guide.play.events.tone.neutral': '中性',
   'guide.play.events.minWave': '最早第 {n} 波',
   'guide.play.events.warn': '预警 {n} 秒',
-  'guide.play.events.warnDrop': '预警按难度',
   'guide.play.events.crate.title': '补给箱奖励（每次随机出 3 个）',
   'guide.play.events.tip': '硬币和补给箱要**点一下**才能拿到（电脑上悬停后按空格也行），过时会消失。',
 
@@ -398,8 +397,7 @@ export default {
   'guide.faq.resume.q': '打到一半退出了，还能继续吗？',
   'guide.faq.resume.a': '可以。每打完一波自动存一次，回到主菜单点「继续游戏」，从上一波结束时接着打。',
   'guide.faq.place.q': '为什么这里放不了塔？',
-  'guide.faq.place.a':
-    '常见原因：会堵死道路、会困住敌人、有敌人站在这格、这里是入口或杂物、空降纸箱正在预警、金币不足，或这座塔在战役里还没解锁。存钱罐最多 3 个。',
+  'guide.faq.place.a': '常见原因：会堵死道路、会困住敌人、有敌人站在这格、这里是入口或杂物，或金币不足。存钱罐最多 3 个。',
   'guide.faq.air.q': '为什么我的塔打不到飞行敌人？',
   'guide.faq.air.a': '只有铅笔、台灯、尺子、钢笔和苍蝇拍能打空中。飞行敌人直线飞向作业本，把防空塔放在作业本上方，所有航线都会在那里汇合。',
   'guide.faq.idle.q': '为什么我的塔突然不打了？',

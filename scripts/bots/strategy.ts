@@ -57,10 +57,8 @@ export interface BotParams {
   opening: TowerId[];
   /** 保留一座只靠经验升级的铅笔（用于经验节奏测量） */
   xpProbe: boolean;
-  /** 空降点：金币是拆除费用的多少倍以上才拆（0 = 不拆） */
-  demolishAt?: number;
   /**
-   * 防空补位（文档 09：侧边入口 / 空降点会带来新的飞行路线）：某条开放的飞行路线的对空覆盖
+   * 防空补位（文档 09：侧边入口会带来新的飞行路线）：某条开放的飞行路线的对空覆盖
    * 低于最强路线的这个比例时，优先在那条路线上补对空塔，可超出 maxTowers 至多 airExtra 座。0 / 缺省 = 不补
    */
   airGuard?: number;
@@ -174,7 +172,6 @@ export class StrategyBot {
       return;
     }
     this.spend();
-    this.maybeDemolish();
     if (phase === 'wave' && this.p.earlyStart) this.maybeEarlyStart();
     if (this.p.earlyStart && phase === 'build' && s.autoWave.enabled && s.autoWave.started) this.maybeEarlyStart();
   }
@@ -192,17 +189,6 @@ export class StrategyBot {
       const pref = ['gold', 'xp', 'lives', 'caffeine'];
       const opts = s.crateChoice.options.slice().sort((a, b) => pref.indexOf(a.id) - pref.indexOf(b.id));
       this.w.command({ type: 'chooseCrate', option: opts[0].id });
-    }
-  }
-
-  private maybeDemolish(): void {
-    const k = this.p.demolishAt ?? 0;
-    if (k <= 0) return;
-    const s = this.w.state;
-    for (const sp of s.spawners) {
-      if (sp.kind !== 'drop' || !sp.active) continue;
-      const cost = sp.demolishCost ?? 0;
-      if (cost > 0 && s.gold >= cost * k) this.w.command({ type: 'demolishSpawner', id: sp.id });
     }
   }
 
@@ -229,7 +215,7 @@ export class StrategyBot {
   }
 
   /**
-   * 规划格还能不能放墙。地形事件（书本倒下、桌面整理、空降点）之后，规划里个别格子可能永久变成
+   * 规划格还能不能放墙。地形事件（书本倒下、桌面整理）之后，规划里个别格子可能永久变成
    * "会堵死道路"；不能因为这种格子让后面的段永远不算建成（否则后半段迷宫永远选不到塔位）。
    * 金币不足 / 有敌人站着只是暂时的，仍算可放。
    */
@@ -488,7 +474,7 @@ export class StrategyBot {
   }
 
   /**
-   * 防空补位：有一条飞行路线明显缺对空火力（侧边入口 / 空降点刚开放），就在那条线上补一座对空塔。
+   * 防空补位：有一条飞行路线明显缺对空火力（侧边入口刚开放），就在那条线上补一座对空塔。
    * 真人看到"左边飞来的纸飞机全漏了"也会这么做；只在买得起时出手，否则不影响正常花钱。
    */
   private guardAir(wave: number, budget: number, atk: number): 'none' | 'wait' | 'done' {

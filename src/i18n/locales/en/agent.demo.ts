@@ -7,7 +7,6 @@ export default {
   'agent.demo.reason': 'Triggered by: {reasons}; phase {phase}, wave {wave}, {gold} gold, lives {lives}/{max}.',
   'agent.demo.perk': 'Perk pick: sorted by fixed priority → {list}.',
   'agent.demo.crate': 'Supply crate: preference {pref}, taking {pick}.',
-  'agent.demo.demolish': 'Drop point {id}: demolition costs {cost}, gold is over 3× that → demolish.',
   'agent.demo.force': 'Forces: {atk} attack towers / target {target}, {walls} walls / target {wallTarget}.',
   'agent.demo.wall': 'Maze: a wall at ({x},{y}) on the route lengthens it by {gain} cells → place wall.',
   'agent.demo.build': 'Build: {tower} is next; the free cell covering the most route is ({x},{y}).',

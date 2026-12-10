@@ -16,7 +16,7 @@
  *   --save-baseline                               把本次结果另存为 baseline.json，之后的报告会叠加对比
  *   --quiet                                       不打印每局一行
  *   --patch '{"enemies.boss_coffee.hp":300,"presets.hard.hpMul":1.2}'
- *                                                 运行时临时改配置做对比（enemies/towers/presets/abyss/abyssPer/maps/events/drop/evo），不写文件
+ *                                                 运行时临时改配置做对比（enemies/towers/presets/abyss/abyssPer/maps/events/evo），不写文件
  *   环境变量 SIM_OPTS='{"autoWave":false,"fixedLayout":true}'  覆盖每局的 RunOptions（调试用）
  *
  * 输出：
@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ABYSS_BASE, ABYSS_PER_LEVEL, PRESETS } from '../src/config/difficulty';
 import { ENEMIES } from '../src/config/enemies';
-import { DROP, RANDOM_EVENTS } from '../src/config/events';
+import { RANDOM_EVENTS } from '../src/config/events';
 import { EVO, SPEC } from '../src/config/evolution';
 import { MAPS as MAP_DEFS } from '../src/config/maps';
 import { TOWERS } from '../src/config/towers';
@@ -203,7 +203,6 @@ const PATCH_ROOTS: Record<string, unknown> = {
   abyssPer: ABYSS_PER_LEVEL,
   maps: MAP_DEFS,
   events: RANDOM_EVENTS,
-  drop: DROP,
   evo: EVO,
   spec: SPEC,
 };

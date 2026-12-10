@@ -22,7 +22,6 @@ export function newbie(_ctx: { mode: ModeId; map: MapId }): BotParams {
     offPlan: true,
     placeNoise: 0.5,
     opening: ['pencil', 'pencil'],
-    demolishAt: 0,
     decisionTicks: 60,
     xpProbe: false,
   };

@@ -20,8 +20,6 @@ export interface UiState {
   touch: boolean;
   /** 电脑：按住 Shift 连续放置 */
   shift: boolean;
-  /** 文档 09：玩家点选的空降出生点 id（UI 据此显示拆除按钮） */
-  spawnerSelected: string | null;
   /** 鼠标悬停中的掉落物 uid（电脑：悬停 + 空格收集） */
   hoverPickup: number | null;
   /** 文档 10：思路与请求面板里悬停的工具调用涉及的格子（棋盘上描一圈；null = 无） */
@@ -34,7 +32,7 @@ export interface UiState {
    * 只存 id，折线由棋盘按当前世界状态现算（render 不依赖 agent）。玩家悬停 / 选中出生点时棋盘自己画，不经过这里。
    */
   routeFocus?: { ids: string[] | null; air: boolean } | null;
-  /** AI 玩家操作中：棋盘只允许点选查看（塔 / 空降纸箱），不允许建造、施法、收集等会下指令的操作 */
+  /** AI 玩家操作中：棋盘只允许点选查看（塔），不允许建造、施法、收集等会下指令的操作 */
   inspectOnly: boolean;
   /** 设置「显示推荐迷宫」：迷宫规划建议的墙格（格子索引 y*cols+x，只含当前空地；棋盘上淡淡画出；null = 不显示） */
   mazeHint?: number[] | null;
@@ -55,7 +53,6 @@ class Store {
     pending: null,
     touch: false,
     shift: false,
-    spawnerSelected: null,
     hoverPickup: null,
     aiFocus: null,
     inspectOnly: false,
@@ -82,7 +79,6 @@ class Store {
       selected: null,
       perkTargeting: null,
       pending: null,
-      spawnerSelected: null,
       aiFocus: null,
       aiFocusCells: null,
       routeFocus: null,

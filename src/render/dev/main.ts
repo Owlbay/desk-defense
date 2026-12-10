@@ -120,13 +120,6 @@ btn('进化 E', () => {
   if (!r.ok) console.warn(r.reason);
 });
 btn('能力 A', abilityKey);
-btn('拆除纸箱', () => {
-  const id = ui.state.spawnerSelected;
-  if (!id) return console.warn('先点一个纸箱');
-  const r = session.command({ type: 'demolishSpawner', id });
-  if (!r.ok) console.warn(r.reason);
-  else ui.set({ spawnerSelected: null });
-});
 btn('自动波', () => {
   const aw = world.state.autoWave;
   aw.enabled = !aw.enabled;

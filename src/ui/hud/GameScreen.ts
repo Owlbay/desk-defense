@@ -459,13 +459,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       case 'randomEvent':
         overlay.randomEvent(ev);
         break;
-      case 'spawnerDrop':
-        if (ev.phase === 'land') shake();
-        else if (ev.phase === 'demolish' || ev.phase === 'close') {
-          if (ui.state.spawnerSelected === ev.id) ui.set({ spawnerSelected: null });
-          if (ev.phase === 'demolish') overlay.toast(t('ui.game.dropDemolished'), 'good');
-        }
-        break;
       case 'terrainChanged':
         overlay.toast(t('ui.game.terrainChanged'), 'info');
         break;

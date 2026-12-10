@@ -317,11 +317,9 @@ export default {
     'Two corner entrances with longer air routes; the palette is fixed, paint tubes move each run. Later on, enemies also spawn from the west',
   'data.spawner.north.name': 'North Entrance',
   'data.spawner.west.name': 'West Entrance',
-  'data.spawner.hidden-1.name': 'Secret Door',
   'data.spawner.north-1.name': 'North Entrance 1',
   'data.spawner.north-2.name': 'North Entrance 2',
   'data.spawner.east.name': 'East Entrance',
-  'data.spawner.drop.name': 'Drop Spawn {n}',
 
   // ── Legend evolution ★1/★2 traits ──
   'data.evo.pencil.A.s1.name': 'Rapid Fire',

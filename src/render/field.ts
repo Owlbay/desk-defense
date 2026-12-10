@@ -1,12 +1,10 @@
 import Phaser from 'phaser';
 
-import type { EnemyId, GameEvent, Obstacle, PickupState, RandomEventState, SpawnerState, WorldState } from '../core/types';
+import type { EnemyId, GameEvent, Obstacle, PickupState, RandomEventState, WorldState } from '../core/types';
 import { ui } from '../game/UiStore';
-import { t } from '../i18n';
 import { cellBounds } from './background';
 import type { RenderCtx } from './ctx';
 import { enemyAsset } from './enemies';
-import { dashCircle } from './input';
 import { BOARD_H, BOARD_W, CELL, DEPTH } from './layout';
 import { B, C, FONT, hex } from './palette';
 import { PartSet } from './parts';
@@ -14,25 +12,12 @@ import { dashed } from './towers';
 
 /**
  * 动态战场（文档 09）的棋盘表现：
- *  - 空降出生点（纸箱）：预警虚线圈 + 倒计时 → 落地（下落、扬尘、震屏）→ 折叠消失
  *  - 下一波预告：对应出生点高亮，旁边显示将要出来的敌人小图标
  *  - 随机事件：预警框 + 倒计时、持续效果（风扇、起风、午休、作业检查、跳闸…）
  *  - 掉落物：硬币 / 补给箱（上下浮动、快过期时闪烁、收集时飞向左上角）
  *  - 地形变化：书本倒下的下落动画、杂物挪动的扬尘
  *  - 自动开波 3/2/1 秒的桌沿脉冲；神话能力的全局效果（白昼、金库锁门）
  */
-
-type Bounds = { x: number; y: number; w: number; h: number };
-
-interface DropView {
-  id: string;
-  b: Bounds;
-  icon: EnemyId | undefined;
-  phase: 'warn' | 'fall' | 'landed' | 'fold' | 'gone';
-  /** 当前阶段已经过的真实秒数 */
-  t: number;
-  seen: boolean;
-}
 
 interface Flyer {
   x: number;
@@ -42,11 +27,9 @@ interface Flyer {
   delay: number;
 }
 
-const FALL_T = 0.45;
-const FOLD_T = 0.45;
 const COIN_TARGET = { x: 14, y: 12 };
 
-/** 小敌人图标（预告 / 纸箱印章） */
+/** 小敌人图标（预告） */
 class MiniIcon {
   root: Phaser.GameObjects.Container;
   parts: PartSet;
@@ -82,7 +65,6 @@ export class FieldLayer {
   private top: Phaser.GameObjects.Graphics;
   private pickG: Phaser.GameObjects.Graphics;
   private badgeG: Phaser.GameObjects.Graphics;
-  private drops = new Map<string, DropView>();
   private first = true;
   private texts: Phaser.GameObjects.Text[] = [];
   private textN = 0;
@@ -138,18 +120,6 @@ export class FieldLayer {
     return best;
   }
 
-  /** 格子上的空降出生点（已落地或预警中） */
-  dropAt(cx: number, cy: number, landedOnly = false): SpawnerState | null {
-    const st = this.ctx.session.world.state;
-    if (!st.spawners) return null;
-    for (const sp of st.spawners) {
-      if (sp.kind !== 'drop') continue;
-      if (landedOnly && sp.warnUntil !== undefined && sp.warnUntil > st.time) continue;
-      for (const c of sp.cells) if (c.x === cx && c.y === cy) return sp;
-    }
-    return null;
-  }
-
   /** n 枚硬币从 (x,y)（像素）飞向左上角的金币栏 */
   flyCoins(x: number, y: number, n: number): void {
     for (let i = 0; i < n; i++)
@@ -174,17 +144,6 @@ export class FieldLayer {
     const fx = this.ctx.fx;
     const P = (v: number) => v * CELL;
     switch (ev.type) {
-      case 'spawnerDrop': {
-        const v = this.drops.get(ev.id);
-        if (ev.phase === 'warn') {
-          fx.ring(P(ev.x + 0.5), P(ev.y + 0.5), 4, CELL * 1.6, C.bad, 0.5, 3);
-        } else if (ev.phase === 'land') {
-          if (v && (v.phase === 'warn' || v.phase === 'gone')) this.startFall(v);
-        } else if (v && (v.phase === 'landed' || v.phase === 'fall')) {
-          this.startFold(v, ev.phase === 'demolish');
-        }
-        break;
-      }
       case 'pickup': {
         const x = P(ev.x),
           y = P(ev.y);
@@ -303,72 +262,6 @@ export class FieldLayer {
     }
   }
 
-  // ───────────── 纸箱生命周期 ─────────────
-
-  private startFall(v: DropView): void {
-    v.phase = 'fall';
-    v.t = 0;
-  }
-
-  private startFold(v: DropView, demolish: boolean): void {
-    if (v.phase === 'fold' || v.phase === 'gone') return;
-    v.phase = 'fold';
-    v.t = 0;
-    const x = (v.b.x + v.b.w / 2) * CELL,
-      y = (v.b.y + v.b.h / 2) * CELL;
-    this.ctx.fx.dust(x, y + 8, CELL * 0.6, C.tapeTan);
-    if (demolish) {
-      this.ctx.fx.shatter(x, y, 0xc89b6a, 8, 5);
-      this.ctx.fx.text(x, y - 18, t('ui.render.demolish'), 'info');
-    }
-  }
-
-  private landed(v: DropView): void {
-    const fx = this.ctx.fx;
-    const x = (v.b.x + v.b.w / 2) * CELL,
-      y = (v.b.y + v.b.h / 2) * CELL;
-    fx.dust(x, y + 10, CELL * 0.9, C.deskDark);
-    fx.dust(x, y + 6, CELL * 0.5, C.paper);
-    fx.ring(x, y, CELL * 0.4, CELL * 1.6, C.ink, 0.35, 4);
-    fx.shatter(x, y + 8, C.deskDark, 6, 3);
-    // 纸箱落地：一次下砸再回弹
-    this.ctx.cam.shake(260, 0.12, 'thud');
-  }
-
-  private syncDrops(st: WorldState): void {
-    const now = st.time;
-    for (const v of this.drops.values()) v.seen = false;
-    if (st.spawners)
-      for (const sp of st.spawners) {
-        if (sp.kind !== 'drop') continue;
-        const warn = sp.warnUntil !== undefined && sp.warnUntil > now;
-        let v = this.drops.get(sp.id);
-        if (!v) {
-          v = {
-            id: sp.id,
-            b: cellBounds(sp.cells),
-            icon: sp.icon,
-            phase: warn ? 'warn' : this.first ? 'landed' : 'fall',
-            t: 0,
-            seen: true,
-          };
-          this.drops.set(sp.id, v);
-        }
-        v.seen = true;
-        v.b = cellBounds(sp.cells);
-        v.icon = sp.icon;
-        if (v.phase === 'warn' && !warn) this.startFall(v);
-      }
-    const sel = ui.state.spawnerSelected;
-    if (sel !== null && !st.spawners?.some((sp) => sp.id === sel)) ui.set({ spawnerSelected: null });
-    for (const [id, v] of this.drops) {
-      if (v.seen) continue;
-      if (v.phase === 'warn') this.drops.delete(id);
-      else if (v.phase === 'landed' || v.phase === 'fall') this.startFold(v, false);
-      else if (v.phase === 'gone') this.drops.delete(id);
-    }
-  }
-
   // ───────────── 每帧 ─────────────
 
   sync(): void {
@@ -389,9 +282,7 @@ export class FieldLayer {
     this.iconN = 0;
     for (const m of this.stampIcons.values()) m.used = false;
 
-    this.syncDrops(st);
     this.drawSpawnerPreview(st);
-    this.drawDrops(st, rdt);
     this.drawEvents(st);
     this.drawPickups(st);
     this.drawCoins(rdt);
@@ -467,27 +358,19 @@ export class FieldLayer {
     const show = st.phase === 'build' || (st.autoWave && st.autoWave.nextAt !== null);
     const groups = st.nextWave?.groups ?? [];
     const rt = performance.now() / 1000;
-    const pulse = 0.5 + 0.5 * Math.sin(rt * 5);
     // 出生点「呼吸」：慢吸慢呼；自动开波只剩 3 秒时越来越急
     const left = st.autoWave?.nextAt != null ? st.autoWave.nextAt - st.time : 99;
     const period = left < 3 ? 0.55 : 1.9;
     const bph = this.ctx.reduced ? 0.6 : (rt / period) % 1;
     const breath = this.ctx.reduced ? 0.6 : 0.5 - 0.5 * Math.cos(bph * Math.PI * 2);
     const g = this.under;
-    const sel = ui.state.spawnerSelected;
     for (const sp of st.spawners) {
       const b = cellBounds(sp.cells);
       const X = b.x * CELL,
         Y = b.y * CELL,
         W = b.w * CELL,
         H = b.h * CELL;
-      if (sel === sp.id) {
-        this.top.lineStyle(3, C.white, 0.7 + 0.3 * pulse);
-        this.top.strokeRoundedRect(X - 3, Y - 3, W + 6, H + 6, 10);
-        dashed(this.top, X - 6, Y - 6, X + W + 6, Y - 6, C.bad, 2, 6, 4, (rt * 20) % 10);
-        dashed(this.top, X - 6, Y + H + 6, X + W + 6, Y + H + 6, C.bad, 2, 6, 4, (rt * 20) % 10);
-      }
-      if (!show || !sp.active || (sp.warnUntil !== undefined && sp.warnUntil > st.time)) continue;
+      if (!show || !sp.active) continue;
       const mine = groups.filter((q) => q.spawner === sp.id || q.spawner === '*');
       if (!mine.length) continue;
       // 出生点亮起
@@ -535,99 +418,6 @@ export class FieldLayer {
       if (more > 0) {
         const { x, y } = at(n);
         this.text(x, y, `+${more}`, C.ink, 12);
-      }
-    }
-  }
-
-  private drawDrops(st: WorldState, rdt: number): void {
-    const now = st.time;
-    const rt = performance.now() / 1000;
-    for (const [id, v] of this.drops) {
-      v.t += rdt;
-      const sp = st.spawners?.find((s) => s.id === id);
-      const X = v.b.x * CELL,
-        Y = v.b.y * CELL,
-        W = v.b.w * CELL,
-        H = v.b.h * CELL;
-      const cx = X + W / 2,
-        cy = Y + H / 2;
-      if (v.phase === 'warn') {
-        const left = sp?.warnUntil !== undefined ? Math.max(0, sp.warnUntil - now) : 0;
-        const blink = 0.5 + 0.5 * Math.sin(rt * (left < 2 ? 14 : 8));
-        // 落点格子闪红
-        this.under.fillStyle(C.bad, 0.16 + 0.16 * blink);
-        this.under.fillRect(X, Y, W, H);
-        // 3×3 推开范围
-        const R = (Math.max(v.b.w, v.b.h) / 2 + 1) * CELL;
-        dashCircle(this.top, cx, cy, R, C.bad, 2.5, 0.55 + 0.35 * blink, rt * 0.8);
-        dashCircle(this.top, cx, cy, Math.max(W, H) * 0.62, C.white, 1.5, 0.5, -rt * 1.2);
-        // 越来越大的投影
-        const k = Phaser.Math.Clamp(1 - left / 5, 0.1, 1);
-        this.under.fillStyle(C.ink, 0.12 + 0.18 * k);
-        this.under.fillEllipse(cx, cy + 4, W * 0.9 * k, H * 0.6 * k);
-        this.text(cx, cy, String(Math.ceil(left)), C.paper, 18, C.bad);
-        continue;
-      }
-      if (v.phase === 'gone') continue;
-      let yOff = 0,
-        sx = 1,
-        sy = 1,
-        alpha = 1,
-        shadowK = 1;
-      if (v.phase === 'fall') {
-        const p = Math.min(1, v.t / FALL_T);
-        yOff = -(1 - p * p) * 150;
-        shadowK = 0.3 + 0.7 * p;
-        if (p >= 1) {
-          this.landed(v);
-          v.phase = 'landed';
-          v.t = 0;
-        }
-      } else if (v.phase === 'landed' && v.t < 0.22) {
-        // 落地压扁回弹
-        const q = v.t / 0.22;
-        sy = 1 - Math.sin(q * Math.PI) * 0.18;
-        sx = 1 + Math.sin(q * Math.PI) * 0.1;
-      } else if (v.phase === 'fold') {
-        const p = Math.min(1, v.t / FOLD_T);
-        sy = 1 - p;
-        sx = 1 + p * 0.15;
-        alpha = 1 - p * 0.5;
-        if (p >= 1) {
-          v.phase = 'gone';
-          continue;
-        }
-      }
-      const g = v.phase === 'fall' ? this.top : this.boxG;
-      // 投影
-      this.boxG.fillStyle(C.ink, 0.2 * shadowK * alpha);
-      this.boxG.fillRoundedRect(X + 6, Y + 8, W - 8, H - 8, 5);
-      const bw = (W - 10) * sx,
-        bh = (H - 10) * sy;
-      const bx = cx - bw / 2,
-        by = cy + (H - 10) / 2 - bh + yOff - 2;
-      drawBox(g, bx, by, bw, bh, alpha, v.phase === 'fold' ? Math.min(1, v.t / FOLD_T) : 0);
-      // 印在箱子上的敌人图标
-      if (v.icon && bh > 8) {
-        let m = this.stampIcons.get(id);
-        if (!m) {
-          m = new MiniIcon(this.ctx.scene, DEPTH.box + 0.05, this.resolution);
-          this.stampIcons.set(id, m);
-        }
-        m.used = true;
-        const { asset, mul } = enemyAsset(v.icon);
-        m.parts.bind(this.ctx.atlas, asset, mul * 0.5 * Math.min(v.b.w, v.b.h));
-        m.root.setDepth(v.phase === 'fall' ? DEPTH.fieldTop + 0.1 : DEPTH.box + 0.05);
-        m.root
-          .setPosition(cx, by + bh / 2 + 2)
-          .setScale(sx, sy)
-          .setAlpha(0.85 * alpha)
-          .setVisible(true);
-      }
-      // 拆除可用提示：可拆的箱子顶上一枚小锤子标记（选中时）
-      if (ui.state.spawnerSelected === id && v.phase === 'landed') {
-        this.top.lineStyle(2, C.white, 0.8);
-        this.top.strokeRoundedRect(bx - 3, by - 3, bw + 6, bh + 6, 6);
       }
     }
   }
@@ -913,39 +703,6 @@ export class FieldLayer {
 }
 
 // ───────────── 绘制小件 ─────────────
-
-const CARD = 0xc89b6a;
-const CARD_LIGHT = 0xdcb383;
-
-/** 纸箱（俯视）：四片箱盖 + 中缝胶带；fold 0..1 为折叠进度 */
-function drawBox(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, a: number, fold: number): void {
-  if (w < 1 || h < 1) return;
-  g.fillStyle(CARD, a);
-  g.fillRoundedRect(x, y, w, h, 4);
-  // 箱盖（翻起的四个角，折叠时收拢）
-  const f = Math.max(0, 1 - fold * 1.5);
-  g.fillStyle(CARD_LIGHT, a);
-  g.fillTriangle(x, y, x + w * 0.22 * f, y - 5 * f, x + w * 0.4, y);
-  g.fillTriangle(x + w, y, x + w - w * 0.22 * f, y - 5 * f, x + w * 0.6, y);
-  g.lineStyle(2.5, C.ink, a);
-  g.strokeRoundedRect(x, y, w, h, 4);
-  if (f > 0) {
-    g.lineStyle(1.5, C.ink, a * 0.8);
-    g.strokeTriangle(x, y, x + w * 0.22 * f, y - 5 * f, x + w * 0.4, y);
-    g.strokeTriangle(x + w, y, x + w - w * 0.22 * f, y - 5 * f, x + w * 0.6, y);
-  }
-  // 中缝 + 胶带
-  g.fillStyle(C.tapeTan, 0.9 * a);
-  g.fillRect(x + w / 2 - 5, y + 1, 10, h - 2);
-  g.lineStyle(1, C.ink, 0.35 * a);
-  g.lineBetween(x + w / 2, y + 2, x + w / 2, y + h - 2);
-  // 侧面阴影 + "易碎"红杠
-  g.fillStyle(C.ink, 0.12 * a);
-  g.fillRect(x + 2, y + h - 6, w - 4, 4);
-  g.fillStyle(C.alarmRed, 0.6 * a);
-  g.fillRect(x + 5, y + 5, 7, 2);
-  g.fillRect(x + 5, y + 9, 5, 2);
-}
 
 function drawCoin(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, a: number, spin: number): void {
   if (r < 0.5) return;

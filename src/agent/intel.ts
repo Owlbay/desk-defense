@@ -469,7 +469,7 @@ export function killLine(w: IWorld, kills: ReadonlyMap<number, number>): string 
   const g = w.state.grid;
   let dMax = 0;
   for (const sp of w.state.spawners) {
-    if (!sp.active || sp.kind === 'drop') continue;
+    if (!sp.active) continue;
     const c = sp.cells[0];
     const d = g.dist[c.y * g.cols + c.x];
     if (Number.isFinite(d)) dMax = Math.max(dMax, d);

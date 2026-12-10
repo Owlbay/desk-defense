@@ -29,7 +29,6 @@ export function boardKey(grid: GridState, spawners: SpawnerState[] | undefined, 
   k += '|';
   if (spawners && spawners.length) {
     for (const sp of spawners) {
-      if (sp.kind === 'drop') continue;
       k += `${sp.id}:${sp.kind}:${sp.active ? 1 : 0}:`;
       for (const c of sp.cells) k += `${c.x},${c.y} `;
       k += ';';
@@ -87,10 +86,7 @@ export function drawBoard(g: Phaser.GameObjects.Graphics, grid: GridState, spawn
   for (let x = 1; x < grid.cols; x++) for (let y = 1; y < grid.rows; y++) g.fillRect(x * CELL - 1.5, y * CELL - 1.5, 3, 3);
 
   if (spawners && spawners.length) {
-    for (const sp of spawners) {
-      if (sp.kind === 'edge') drawEntrances(g, grid, sp.cells, sp.active);
-      else if (sp.kind === 'hidden') drawHiddenSpawner(g, sp.cells, sp.active);
-    }
+    for (const sp of spawners) drawEntrances(g, grid, sp.cells, sp.active);
   } else drawEntrances(g, grid, grid.spawns, true);
   drawExit(g, grid);
   for (const o of grid.obstacles) if (!hidden || !hidden.has(obstacleKey(o))) drawObstacle(g, o);
@@ -141,59 +137,6 @@ export function cellBounds(cells: { x: number; y: number }[]): { x: number; y: n
     y1 = Math.max(y1, c.y);
   }
   return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-}
-
-/** 隐藏出生点：关闭时只是一块淡淡的"暗门"缝；开启时是一个黑洞口加两扇翻开的门 */
-function drawHiddenSpawner(g: Phaser.GameObjects.Graphics, cells: { x: number; y: number }[], active: boolean): void {
-  for (const b of groupCells(cells)) {
-    const X = b.x * CELL,
-      Y = b.y * CELL,
-      W = b.w * CELL,
-      H = b.h * CELL;
-    if (!active) {
-      // 若隐若现的方形接缝 + 两颗小铰链
-      g.lineStyle(1.5, B.grid, 0.9);
-      g.strokeRoundedRect(X + 6, Y + 6, W - 12, H - 12, 4);
-      g.lineStyle(1, B.pit, 0.12 * B.shadowK);
-      g.strokeRoundedRect(X + 7.5, Y + 7.5, W - 15, H - 15, 3);
-      g.fillStyle(B.shadow, 0.18 * B.shadowK);
-      g.fillCircle(X + 10, Y + H / 2 - 6, 1.6);
-      g.fillCircle(X + 10, Y + H / 2 + 6, 1.6);
-      g.lineStyle(1, B.grid, 0.7);
-      g.lineBetween(X + W / 2, Y + 8, X + W / 2, Y + H - 8);
-      continue;
-    }
-    // 开启：深色洞口
-    g.fillStyle(B.shadow, 0.18 * B.shadowK);
-    g.fillRoundedRect(X + 3, Y + 4, W - 4, H - 4, 6);
-    g.fillStyle(B.pit, 0.9);
-    g.fillRoundedRect(X + 6, Y + 6, W - 12, H - 12, 5);
-    g.fillStyle(0x000000, 0.3);
-    g.fillRoundedRect(X + 9, Y + 9, W - 18, (H - 18) * 0.5, 4);
-    // 两扇翻开的门板（左右）
-    g.fillStyle(B.grid, 1);
-    g.lineStyle(OUT, C.ink, 1);
-    g.fillRoundedRect(X + 1, Y + 6, 7, H - 12, 2);
-    g.strokeRoundedRect(X + 1, Y + 6, 7, H - 12, 2);
-    g.fillRoundedRect(X + W - 8, Y + 6, 7, H - 12, 2);
-    g.strokeRoundedRect(X + W - 8, Y + 6, 7, H - 12, 2);
-    // 紫色危险描边 + 向外的小箭头（敌人从这里出来）
-    g.lineStyle(2, C.magenta, 0.7);
-    g.strokeRoundedRect(X + 6, Y + 6, W - 12, H - 12, 5);
-    const cx = X + W / 2,
-      cy = Y + H / 2;
-    g.lineStyle(2.5, C.paper, 0.75);
-    for (const [dx, dy] of [
-      [0, -1],
-      [0, 1],
-    ]) {
-      g.beginPath();
-      g.moveTo(cx - 6, cy + dy * 3);
-      g.lineTo(cx, cy + dy * 9 + dx);
-      g.lineTo(cx + 6, cy + dy * 3);
-      g.strokePath();
-    }
-  }
 }
 
 function drawEntrances(g: Phaser.GameObjects.Graphics, grid: GridState, cells: { x: number; y: number }[], active: boolean): void {

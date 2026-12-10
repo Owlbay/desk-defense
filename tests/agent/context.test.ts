@@ -277,7 +277,7 @@ describe('decision gating', () => {
     expect(gateDecision(w, ['wave_interval'], 'normal', gc)).toMatch(/无可行动作/);
     expect(gateDecision(w, ['build'], 'normal', gc)).toMatch(/无可行动作/);
     expect(gateDecision(w, ['wave_interval'], 'off', gc)).toBeNull();
-    for (const r of ['game_start', 'perk', 'crate', 'event_warn', 'drop_warn', 'boss_spawn', 'leak'] as const)
+    for (const r of ['game_start', 'perk', 'crate', 'event_warn', 'boss_spawn', 'leak'] as const)
       expect(gateDecision(w, [r, 'wave_interval'], 'aggressive', gc), r).toBeNull();
     expect(gateDecision(w, ['wave_interval'], 'aggressive', { goldAtLastCall: 0, seq: 1 })).toBeNull();
     // 省流：钱够一件事但不是"新到手"的 → 跳过；普通：不跳过
@@ -844,7 +844,7 @@ function checkRoutes(w: IWorld): void {
     expect(r.blocked).toBeUndefined();
   }
   // 开放的路线与世界自己的路线一致
-  const open = rs.filter((r) => r.status === 'open').map((r) => r.cells);
+  const open = rs.map((r) => r.cells);
   expect(open).toEqual(w.currentPaths());
 }
 

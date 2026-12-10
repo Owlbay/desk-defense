@@ -7,7 +7,6 @@ export default {
   'agent.demo.reason': '决策原因：{reasons}；阶段 {phase}，第 {wave} 波，金币 {gold}，生命 {lives}/{max}。',
   'agent.demo.perk': '增益三选一：按固定优先级排序 → {list}。',
   'agent.demo.crate': '补给箱：偏好顺序 {pref}，选 {pick}。',
-  'agent.demo.demolish': '空降点 {id}：拆除费 {cost}，金币超过 3 倍 → 拆掉。',
   'agent.demo.force': '兵力：攻击塔 {atk} / 目标 {target}，墙 {walls} / 目标 {wallTarget}。',
   'agent.demo.wall': '迷宫：在路线 ({x},{y}) 放墙能让路线变长 {gain} 格 → 放墙。',
   'agent.demo.build': '建塔：轮到 {tower}，覆盖路格最多的空位是 ({x},{y})。',

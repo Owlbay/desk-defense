@@ -46,8 +46,6 @@ function run(w: IWorld, n: number, onEv?: (e: GameEvent) => void) {
 function expectAllReachable(w: IWorld) {
   const g = w.state.grid;
   for (const sp of w.state.spawners) {
-    if (sp.kind === 'drop') continue;
-    if (sp.kind === 'hidden' && !sp.active) continue;
     for (const c of sp.cells) expect(g.dist[c.y * g.cols + c.x]).toBeLessThan(Infinity);
   }
   for (const p of w.currentPaths()) {
@@ -258,10 +256,6 @@ describe('replay determinism with auto waves and events', () => {
       if (s.phase === 'perk') w.command({ type: 'choosePerk', id: s.perkChoices![0].id });
       if (s.pickups.length && tick % 7 === 0) w.command({ type: 'collect', uid: s.pickups[0].uid });
       if (s.crateChoice) w.command({ type: 'chooseCrate', option: s.crateChoice.options[tick % s.crateChoice.options.length].id });
-      if (tick % 300 === 0) {
-        const drop = s.spawners.find((k) => k.kind === 'drop');
-        if (drop?.active) w.command({ type: 'demolishSpawner', id: drop.id });
-      }
       w.step();
       w.drainEvents();
     }

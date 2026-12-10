@@ -85,17 +85,6 @@ export const EVENT_DIRECTOR = {
   keepDone: 30,
 };
 
-/** 空降出生点（文档 09 §2.2） */
-export const DROP = {
-  minExitDist: 7,
-  minWaves: 2,
-  maxWaves: 4,
-  ratioMin: 0.25,
-  ratioMax: 0.4,
-  demolishBase: 40,
-  demolishPerWave: 5,
-};
-
 /** 补给箱选项：名称 / 说明走 i18n（data.crate.<id>.*） */
 const crate = (id: string) => localize({ id }, `data.crate.${id}`, ['name', 'desc'] as const);
 

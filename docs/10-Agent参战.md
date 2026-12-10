@@ -7,7 +7,7 @@
 >
 > v0.3.10 起玩家主动技能已移除：观测里不再有技能（`skills` / `sk`），`cast_skill` 工具和 `act` 的 `cast_skill` 动作、`new_game` 的 `skills` 参数、资料表的 `skills` 分区都已删除。下文实验记录里提到技能的地方保留原样，作为当时的记录。
 >
-> v0.3.15 精简规则：对局里不再出现空降出生点和隐藏出生点（暗门），随机事件减到 10 种，增益减到 10 个，攻击目标只剩 `first` / `strong` / `close`。agent 一侧处理空降的代码（`drop_warn` 决策点、地图里的 `d` / `D`、`demolish_spawner`、路线 `R` 里的空降箱 / 暗门）仍然保留，只是不会再被触发；下文平衡与实验记录里提到空降点、已删增益的地方保留原样，作为当时的记录。
+> v0.3.15 精简规则：对局里不再出现空降出生点和隐藏出生点（暗门），随机事件减到 10 种，增益减到 10 个，攻击目标只剩 `first` / `strong` / `close`。之后空降 / 暗门的代码也已全部删除，agent 一侧随之去掉了 `drop_warn` 决策点、地图里的 `d` / `D` / `~`、`demolish_spawner` 工具（及 `act` 的 `demolish`）、路线里的空降箱 / 暗门和出题价格里的空降加价；下文平衡与实验记录里提到空降点、已删增益的地方保留原样，作为当时的记录。
 
 ---
 
@@ -45,7 +45,7 @@
 ### 2.3 AI 进攻方（出题人模式）
 - **core 钩子**：`World.command({ type: 'overrideWave', wave, plan: { groups } })`。只在 `build` 阶段、且 `wave = 当前波 + 1`（该波尚未开始）时接受；替换生成器给出的本波条目（`wavegen.overridePlan`，不用随机数），照常写入指令日志 → 同种子 + 指令日志回放完全一致；没有 `overrideWave` 的对局行为与 `stateHash` 不变。开波时取用并清除。`World.attackContext()`（`IWorld` 可选方法）给出下一波的预算 / 出怪池 / 可指定出生点 / 默认组成 / 生命当量上限。`state.nextWave.override = { cost, budget }` 标记被改写的波。
 - **价格表与校验**（`src/config/attack.ts`，`checkAttackPlan`，拒绝原因走 `core.reason.attack*`）：
-  - 预算 `budget = 40 + 3×波数`（"墨水点"）；单价 = 赏金 × 1.5（向上取整，至少 1）；每个词缀 + 单价 × 0.6；从空降点出来每只 + 单价 × 0.5 + 1。
+  - 预算 `budget = 40 + 3×波数`（"墨水点"）；单价 = 赏金 × 1.5（向上取整，至少 1）；每个词缀 + 单价 × 0.6。
   - 敌人必须在本波出怪池内（无尽：已登场的敌人；战役：本章到这一波出现过的敌人；均不含 Boss）；最多 6 组、每组 1～60 只、2 个词缀（不含 `golden`，遵守互斥 / notOn）；`delay` 0～30 秒；出生点必须是该波可用的出生点。
   - **飞行敌人不能带词缀**（拒绝原因 `attackAffix`）。
   - 生命当量（基础生命 × 数量，精英 ×2.5）≤ 默认波（非 Boss 部分）的 1.2 倍；Boss 波的 Boss 原样保留、不能编排。
@@ -63,12 +63,13 @@
     | affix（最肉的敌人 + 两个词缀） | 39 → 41 | −19% → −17% | 61% → 67% | 14.3 → 12.5 | 53% / 12% / 66% |
     | mixed（精英主力 + 便宜填充） | 40.5 → 41 | −16% → −13% | 78% → 67% | 10.9 → 9.7 | 57% / 58% / 80% |
     | stealth（最肉的敌人 + 隐身） | 42 → 42 | −8% → −6% | 89% → 89% | 8.7 → 8.9 | 62% / 18% / 51% |
-    | drop（全部从空降点出） | 49 → 49 | 0% → −2% | 100% → 100% | 3.1 → 3.7 | 2%（很少有空降点） |
+
+    （当时还有一行 `drop`（全部从空降点出），空降点删除后该策略随之移除。）
 
     结论：现值下没有退化打法能一招制胜（最强的 `affix` 让无尽少撑 ~17%、战役通关率降到 ~2/3），堆量 / 堆快敌不再"送钱"；会用精英的进攻方（`affix` / `mixed`）落在目标区间（−13%～−17%）。旧的 `scriptedAttackPlan`（无词缀主力 + 25% 预算的精英小组）在现值下约等于默认波（−2%）；按模拟结论重写后（地面主力全部带「坚硬 + 再生」精英、防守方对空塔 < 2 时另配无词缀飞行敌人、不用便宜敌人填量、最后用 `checkAttackPlan` 自检）落在 −23%（战役通关率 56%），36 局 0 次被拒。测试 `tests/core/attack.test.ts`「attack balance invariants」钉住：预算 ≈ 默认波的 0.6～1.6 倍、满预算堆血计划被生命上限拦下、`scriptedAttackPlan` 在多种子 / 多波下从不被拒。
-  - 指定了出生点的组用 `fixed` 并"钉住"（`SpawnEntry.pinned`），不被空降点分流。
+  - 指定了出生点的组用 `fixed` 并"钉住"（`SpawnEntry.pinned`），出生点不再被重新分配。
 - **Agent 侧**（`src/agent/attack.ts`）：工具 `attack_plan({ groups: [{ enemy, count, affixes?, spawner?, delay? }], note? })`（成功即结束回合，被拒返回原因可改正）+ 读取工具 + `end_turn`（保留默认波）；自己的紧凑观测（预算、出怪池与单价、默认波、可用出生点、防守方的塔 / 对空塔数 / 地面路线长度、最近 5 波的漏怪与掉命 `hist`）与中文系统提示（`systemBlocks('attacker')`）。引擎在下一波开始之前、还没改写时叫模型（上一波一开始就出题，建造 / 战斗 / 选增益阶段都行）；其余决策点本地处理。模型失败时用确定性出题策略补上。
-- **离线策略**：`scriptedAttackPlan` / `ScriptedAttackerProvider`（`provider: 'scripted'` + `role: 'attacker'` 时由工厂返回；离线演示在进攻方角色下也自动换成它）：主力 = 地面敌人里"每点墨水生命最高"的，带两个词缀（坚硬 + 再生，不合法时依次换护盾 + 再生 / 迅捷 + 护盾 / 坚硬 + 护盾）；对空塔 < 2 时另配一组无词缀飞行敌人，与主力轮流加量到预算 / 生命上限；一只精英都放不下时才用最便宜的地面敌人；最后用 `checkAttackPlan` 自检（不会被拒）；有空降点且余钱够时让主力从空降点出。只读世界状态，确定性。
+- **离线策略**：`scriptedAttackPlan` / `ScriptedAttackerProvider`（`provider: 'scripted'` + `role: 'attacker'` 时由工厂返回；离线演示在进攻方角色下也自动换成它）：主力 = 地面敌人里"每点墨水生命最高"的，带两个词缀（坚硬 + 再生，不合法时依次换护盾 + 再生 / 迅捷 + 护盾 / 坚硬 + 护盾）；对空塔 < 2 时另配一组无词缀飞行敌人，与主力轮流加量到预算 / 生命上限；一只精英都放不下时才用最便宜的地面敌人；最后用 `checkAttackPlan` 自检（不会被拒）。只读世界状态，确定性。
 - **UI**：对局里的 AI 菜单（I）→「AI 出题」：用同样的开局参数新开一局（对局已开始时需再点一次确认），AI 当进攻方，真人防守。上一波一开始 AI 就在后台给下一波出题，不暂停游戏；题还没出完时手动开波会被挡下（提示「AI 还在给下一波出题」，`Session.holdStart`），自动开波倒计时剩 1 秒时临时暂停，出完再继续。下一波预告里显示「AI 出题 花费/预算」标签（出题前显示「AI 出题中…」）。这种局不上传全服榜（结算的 AI 报告里提示「不参与排行」，只记本地记录；服务端白名单里也没有 `overrideWave`）。
 - **设置页入口**：「AI 参战」页的角色卡片有四个：AI 玩家 / AI 军师（AI 防守）、**AI 出题**（同上，从设置页直接开局）、**AI 对战**。`AiSetupSaved.kind = 'defend' | 'attack' | 'duel'`（旧设置按 defend）。
 - **AI 对战（双模型）**：
@@ -149,7 +150,6 @@
 | `build` | 手动开波时每次等待开波；自动开波时每波结束 | 手动模式下若模型没开波，引擎自动 `start_wave`（记在决策记录里） |
 | `wave_interval` | 波次进行中，距上次决策 ≥ N 秒（默认 10，本地小模型 20） | 0 = 关闭 |
 | `event_warn` | 随机事件预警 | 合并到下次决策（≥ minGap） |
-| `drop_warn` | 空降出生点预警（v0.3.15 起不会触发） | 同上 |
 | `boss_spawn` | Boss 出场 | 同上 |
 | `perk` | 增益三选一（世界自动暂停） | 必须处理；模型没选则引擎选第一张不需要目标的卡 |
 | `crate` | 补给箱打开待选 | 模型没选则选第一项 |
@@ -187,7 +187,7 @@ MAP
 13 .....XX.....
 ```
 
-**地图图例**：行 = y（0..13，上→下），列 = x（0..9，a=10，b=11）。`.` 空地 · `:` 当前敌人路线 · `#` 障碍 · `S` 入口 · `d` 空降预警（不可建）· `D` 空降出生点（这两种 v0.3.15 起不会出现）· `X` 出口 · `*` 有敌人的空格；塔：`W` 墙 `P` 铅笔 `T` 订书机 `G` 胶水 `L` 台灯 `C` 圆规 `E` 橡皮 `R` 尺子 `N` 钢笔 `K` 计算器 `$` 存钱罐 `F` 苍蝇拍。
+**地图图例**：行 = y（0..13，上→下），列 = x（0..9，a=10，b=11）。`.` 空地 · `:` 当前敌人路线 · `#` 障碍 · `S` 入口 · `X` 出口 · `*` 有敌人的空格；塔：`W` 墙 `P` 铅笔 `T` 订书机 `G` 胶水 `L` 台灯 `C` 圆规 `E` 橡皮 `R` 尺子 `N` 钢笔 `K` 计算器 `$` 存钱罐 `F` 苍蝇拍。
 
 要点：
 - **塔**：一行一座 `#uid id@x,y L级 [brA] [spec=特性一/特性二/神话] [xp%] [tgt=mode] [DISABLED]`；Lv9+ 的额外带 `up= specCost= ability=`（神话能力自动释放，只报冷却）；Lv1 墙压缩成一行。
@@ -229,7 +229,6 @@ MAP
 | `reroll_perks` | — | `{type:'rerollPerks'}` |
 | `collect_pickup` | `uid?`（省略 = 全捡） | `{type:'collect', uid}` × n |
 | `choose_crate` | `option` | `{type:'chooseCrate', option}` |
-| `demolish_spawner` | `id` | `{type:'demolishSpawner', id}` |
 | `start_wave` | — | `{type:'startWave'}` |
 
 ### 6.3 控制
@@ -637,7 +636,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 ---
 
 - 打法辅助（`planner.test.ts`，§19）：迷宫意图只发合法指令、路线变长、同种子结果一致且可回放；funnel；build_near 的塔在射程内且不占规划路线；upgrade_best / spend（花到保留额）/ anti_air（飞行线覆盖上升）；三张图 × 随机意图序列 × 跑波次（含地形事件）永不堵路；save 抑制闲置提醒；act 里的意图与逐条结果、assist 关闭时拒绝意图；被拒放置自动挪位（墙不挪）；买不起的失败直接结束回合；Schema / 规则（< 1200 token、前缀稳定、军师不含意图）；战报（漏怪按敌人 @ 出生点、伤害、0 伤害塔、每份只发一次）；威胁估算（无塔 = 危险、加塔后安全、空军只算飞行线、建议 anti_air / 克制）；引擎每次决策附 BR / TH / NEXT（其余行不带「→ 建议」）、assist 关闭时没有；NEXT 清单（`advice.test.ts`：排序、最多 4 步、spend 在最后、可被 parseNext 原样解析）；脚本意图版确定性且强于旧脚本；评测场（脚本矩阵 + 机器人对照、表格 / JSON / HTML）。
-- 上下文与成本（`context.test.ts`）：预算折算；`act` 的顺序执行与逐条结果 / 错误、全部成功自动结束；速查表 < 800 token、精简工具 ≤ 7 且 Schema 严格、MCP 仍有细粒度工具；前缀（system + tools，以及 Claude 请求的 tools / system / cache_control）跨决策、跨对局逐字节相同；门控的跳过 / 不跳过条件与本地开波；增量可逐键还原、地图只在变化时 / 每 N 次发送、RLE 往返；后期观测大小上限；pi 历史压缩与不回传推理、Claude 原样回传 thinking + 服务端 context editing；备忘合并与 300 token 上限；思考等级映射（Claude 各模型的 off、pi 各接口）；预算分级（soft 不交机器人、hard 交机器人、ask 暂停询问与追加、压缩事件）；进攻路线（三张图 × 随机布局 × 空降点的航点还原、与世界路线一致、preview 不改状态、覆盖数值合理）；离线 token 模型（优化后每波折算 < 优化前的 1/3、请求 / 决策 ≈1）；三种模式下脚本策略都能打满 10 波。
+- 上下文与成本（`context.test.ts`）：预算折算；`act` 的顺序执行与逐条结果 / 错误、全部成功自动结束；速查表 < 800 token、精简工具 ≤ 7 且 Schema 严格、MCP 仍有细粒度工具；前缀（system + tools，以及 Claude 请求的 tools / system / cache_control）跨决策、跨对局逐字节相同；门控的跳过 / 不跳过条件与本地开波；增量可逐键还原、地图只在变化时 / 每 N 次发送、RLE 往返；后期观测大小上限；pi 历史压缩与不回传推理、Claude 原样回传 thinking + 服务端 context editing；备忘合并与 300 token 上限；思考等级映射（Claude 各模型的 off、pi 各接口）；预算分级（soft 不交机器人、hard 交机器人、ask 暂停询问与追加、压缩事件）；进攻路线（三张图 × 随机布局的航点还原、与世界路线一致、preview 不改状态、覆盖数值合理）；离线 token 模型（优化后每波折算 < 优化前的 1/3、请求 / 决策 ≈1）；三种模式下脚本策略都能打满 10 波。
 
 ---
 
@@ -654,7 +653,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 ### 17.3 精简工具与速查表（固定前缀 ≈2.9k，原 ≈8.1k）
 | 工具 | 作用 |
 |---|---|
-| `act` | 批量动作（place / upgrade / branch / evolve / sell / target / tower_ability / collect / choose_perk / reroll_perks / choose_crate / demolish / start_wave / end_turn），`do` 是枚举 |
+| `act` | 批量动作（place / upgrade / branch / evolve / sell / target / tower_ability / collect / choose_perk / reroll_perks / choose_crate / start_wave / end_turn），`do` 是枚举 |
 | `observe` | 完整（非增量）观测 + 地图；`detail:'full'` 加每塔覆盖、价格、路线格、最近敌人 |
 | `preview` | 假设的放置 / 拆除（可多处）→ 合法性、每条路线的新航点与长度变化、覆盖得失、防空变化；不改世界 |
 | `get_catalog` | `section` 或 `id`（塔 / 敌人 / 能力 / 增益 / 事件）——完整资料按需取 |
@@ -666,13 +665,13 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 ### 17.4 紧凑观测 v2 与增量
 短键：`t ph w g hp sc aw T W E Ef EB nx R Rs Rp Ra ev sp pu perk crate own b rc pe`（图例在规则里，只随前缀发一次）。塔一行 `#uid id x,y Llevel [A|B] [x xp%] [t=mode] [up|br 价] [s特性一/特性二/神话] [$三条线下一级价，- = 已满]`（价格向上取整到 5，减少增量抖动）；敌人按代号聚合 `cr×5 62% 2/2/1 A`；建造价与速查表相同时只写 `"b":"base"`。
 - **增量**：每次决策的第一次完整，之后只发变化的键（`STATE Δ`）；塔按 uid 发 `T+`（新增 / 变化的行）与 `T-`（消失的 uid），消失的键在 `_unset`。`applyObsDelta(旧, 增量)` 逐键还原新观测（测试覆盖）。模型调用 `observe` 后以它为新基线；模型出错 / 兜底后下次重发完整。
-- **地图**：均衡 / 完整在地形版本（`grid.version`，含放塔）或路线变化时重发，均衡另外每 4 次决策重发一次；省流只在"地形（不含塔）或路线"变化时重发，行用游程编码（`3.` = `...`）。地图不画敌人（敌人在 `E`），路线画成字母 `a b c…`（首行图例 `routes a=north b=west`，重叠 `+`，将要落地的空降路线 `~`）。
+- **地图**：均衡 / 完整在地形版本（`grid.version`，含放塔）或路线变化时重发，均衡另外每 4 次决策重发一次；省流只在"地形（不含塔）或路线"变化时重发，行用游程编码（`3.` = `...`）。地图不画敌人（敌人在 `E`），路线画成字母 `a b c…`（首行图例 `routes a=north b=west`，重叠 `+`）。
 - 开局信息（模式 / 地图 / 种子）只随完整观测发送（不在前缀里，前缀逐字节稳定）。
 
 ### 17.5 进攻路线（`src/agent/routes.ts`）
 > §19.12 起观测里的 `R` / `Ra` 与 `nx` 的按出生点列表合并成一个 `AR` 键（每条路线 + 下一波走它的组 + 无覆盖路段）；下面的 `R` / `Ra` 格式仍用于 `observe {detail:'full'}` 的 ROUTES 行与 `preview`。
 
-- **地面路线 `R`**：每个开放出生点（边缘 / 打开的暗门 / 落地的空降箱）沿流场到出口，只留拐点：`north:5,0>5,4>9,4>9,13 L24`（相邻航点之间是 8 方向直线，`expandWaypoints` 逐格还原，与 `world.currentPaths()` 一致）；预警中的空降箱给出"落地后会出现的路线"：`drop-3:… L12 warn 8s`。
+- **地面路线 `R`**：每个开放出生点（边缘入口）沿流场到出口，只留拐点：`north:5,0>5,4>9,4>9,13 L24`（相邻航点之间是 8 方向直线，`expandWaypoints` 逐格还原，与 `world.currentPaths()` 一致）。
 - **`Rs` 最长直线段**：`north 5,4>9,4 L5 b7`（b = 段旁可建空格数）；**`Rp` 好位置**：射程 2.5 内覆盖路线格最多的可建空格 `4,5:14`。
 - **`Ra` 飞行线**：出生格中心 → 横向最近的出口中心，沿线每 0.25 格采样统计防空覆盖：`north 5.5,0.5>5.5,13.5 L13 aa38% #3,#7`。
 - **`nx` 按出生点分组**的下一波：`w7 [air] | north: plane×6 crumb×5 | west: …`。
@@ -704,7 +703,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 | 均衡 `balanced`（云端默认） | 增量 | 地形变化 + 每 4 次 | 普通 | 15 s | 16k | 8192 | 8 | ≈5.5k |
 | 完整 `full` | 每次完整 | 每次 | 关 | 10 s | 40k | 16000 | 12 | ≈11k |
 
-门控（`src/agent/gating.ts`）：永不跳过开局、增益、补给、事件 / 空降预警、Boss、漏怪、有危险（敌人离出口 ≤3 格）、钱够拆空降箱；普通 = 金币够不上最便宜的有用动作（攻击塔 / 升级 / 分支 / 进化）才跳过；激进 = 另外波次中的定期检查还要求"上次叫模型后新到手的钱 ≥ 最便宜动作"且"手里的钱 ≥ 2×最便宜动作"。跳过的决策点在追踪里记为"跳过（无可行动作）"，手动开波模式下本地自动开波，期间的事件并入下一次决策的 `rc`。
+门控（`src/agent/gating.ts`）：永不跳过开局、增益、补给、事件预警、Boss、漏怪、有危险（敌人离出口 ≤3 格）；普通 = 金币够不上最便宜的有用动作（攻击塔 / 升级 / 分支 / 进化）才跳过；激进 = 另外波次中的定期检查还要求"上次叫模型后新到手的钱 ≥ 最便宜动作"且"手里的钱 ≥ 2×最便宜动作"。跳过的决策点在追踪里记为"跳过（无可行动作）"，手动开波模式下本地自动开波，期间的事件并入下一次决策的 `rc`。
 
 **思考等级**（`config.thinking`：off / low / medium / high，Claude 另有 xhigh / max；`--thinking`，`--effort` 为别名；映射在 `src/agent/thinking.ts`，追踪面板每次请求显示实际生效的设置）：
 
@@ -750,13 +749,13 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 ## 18. 开放问题
 
 1. ~~**AI 榜服务端**~~：已定（docs/12 §3 / §4.1 / §5.2）。不单独分榜：AI 辅助成绩进同一张榜（无尽 / 每日 / 战役），带「AI 辅助」+ 模型标记，可一键隐藏；表结构见迁移 0002 / 0003。服务端回放校验已实现（`src/shared/replay-verify.ts`，指令一律经 `World.command()` 重放，`overrideWave` 等新指令自动支持；Agent 局与真人局同一套），默认关闭：线上 `POST /api/admin/verify` 需要 Workers 付费计划 + `REPLAY_VERIFY=1` + `ADMIN_TOKEN`，免费计划可用离线脚本 `scripts/verify-runs.ts`。
-2. **进攻方**：`overrideWave` 钩子、`attack_plan`、出题人模式已实现（§2.3）；价格表（单价系数 1.5、词缀 0.6、空降 0.5+1、生命上限 1.5×）是初值，需要实测平衡；双模型对抗与 `ai-attack:` 榜待定。
+2. **进攻方**：`overrideWave` 钩子、`attack_plan`、出题人模式已实现（§2.3）；价格表（单价系数 1.5、词缀 0.6、生命上限 1.5×）是初值，需要实测平衡；双模型对抗与 `ai-attack:` 榜待定。
 3. **跨决策记忆**：已改为结构化备忘（§17.6）；是否还需要"最近 N 个决策的精简结果"待真实模型评测后决定（预算分级压缩时已会带上）。
 4. **实时模式的公平性**：固定延迟 vs 实测延迟；AI 榜是否只收暂停模式（建议：AI 榜按模式分榜）。
 5. ~~**硬币自动拾取**是否应算作"辅助"~~：**不算**。它是便利设置，不替玩家做任何决策（只省去点击），所以不上报、不标注、不影响排名（docs/12 §4.1）。
 6. ~~**兜底机器人的贡献**~~：**照常上榜，只标注**。兜底决策占比随成绩上传（AI 参战：`agent.botShare`；中途接管：`aiAssist.botShare`），服务端存 `agent_bot_share`；> 20%（`AI_BOT_SHARE_FLAG`）时 `LeaderRow.botHeavy`，榜上与 AI 结算卡片显示「兜底多」；内置策略 scripted 不标（docs/12 §4.1）。对局中途开关的「让 AI 替我玩」暂不上报占比。
 7. **pi 的浏览器打包体积**与 Node 专用依赖处理（UI 工作验证）。
-8. ~~观测里是否加入飞行路线~~：已加入（§17.5 `Ra`）。~~路线航点高亮~~：已做——操作解读里悬停 / 聚焦涉及路线的意图（`maze` / `rebuild_maze` 全部路线或 `route`、`anti_air` 飞行线、`target`/`near` 的 `route:<id>` / `air` / `airline:<id>`）或施法 / 拆除某出生点的操作，写 `UiStore.routeFocus`（出生点 id + 是否画飞行线），棋盘按当前流场画整条折线 + 起点 / 拐点 / 终点航点（品红，与单格高亮同色）；玩家悬停出生点格或选中空降纸箱时也画该路线（主题色：浅色桌面墨蓝、深色桌面浅蓝）。render 只读 UiStore 与世界状态，不依赖 agent。
+8. ~~观测里是否加入飞行路线~~：已加入（§17.5 `Ra`）。~~路线航点高亮~~：已做——操作解读里悬停 / 聚焦涉及路线的意图（`maze` / `rebuild_maze` 全部路线或 `route`、`anti_air` 飞行线、`target`/`near` 的 `route:<id>` / `air` / `airline:<id>`）的操作，写 `UiStore.routeFocus`（出生点 id + 是否画飞行线），棋盘按当前流场画整条折线 + 起点 / 拐点 / 终点航点（品红，与单格高亮同色）；玩家悬停出生点格时也画该路线（主题色：浅色桌面墨蓝、深色桌面浅蓝）。render 只读 UiStore 与世界状态，不依赖 agent。
 9. 本地小模型的默认 `toolMode`：先 native 再按 `testConnection` 结果自动降级到 json？
 
 ---
@@ -875,7 +874,7 @@ npm run agent:eval -- --provider relay --variants "base:assist=off,thinking=low;
 **回收 / 重建（`src/agent/board.ts` 体检 + `planner.ts` 意图）**
 - 无用墙 = 拆掉后没有任何路线变短（真实流场逐座复核）、不在迷宫规划里、也不是给相邻攻击塔加成的 Lv2+ 墙；零伤害塔 = 最近 2 波 0 伤害或射程内没有任何路线 / 飞行线；被挤占格 = Lv1 墙占着的、覆盖不少于最好空格的格。
 - `reclaim {target:"useless_walls"|"idle_towers"|"cells", max, replaceWith?, dry?}`：拆无用墙（每拆一座复核路线，变短立刻补回）/ 卖零伤害塔（卖了会缩短路线的换成墙）/ 把被挤占格的墙直接换成塔（塔也是墙，路线不变）；`replaceWith` = 塔 id 或用途，在腾出的格上重建；`dry` 只列出。墙退款 3g（5g × 70%），腾出的好格价值高。
-- `rebuild_maze {style, route}`：路线变了（空降点没了、入口变了）→ 先拆不再有用的旧墙，再按规划重建。
+- `rebuild_maze {style, route}`：路线变了（入口变了、地形变了）→ 先拆不再有用的旧墙，再按规划重建。
 
 **塔的多样性与组合技**
 - 速查表（固定前缀第二块，593 → 971 token）：每种塔"什么时候用"一行、用途 → 塔（`armor(eraser/lamp/stapler)` …）、敌人行的克制改成用途、全部 5 个组合技（数据里的中文说明）+"上下左右相邻"、书本墙 Lv2/Lv3 相邻加成与"墙换塔不改路线"、分支与进化建议。规则块加 3 条（混搭用途、读 LK/GAP/KH、满盘就回收）。
@@ -973,11 +972,10 @@ npm run agent:eval -- --provider relay --variants "base:assist=off,thinking=low;
 ```
 "AR":["north: cr×10 pc×4(e1) | 5,0>8,0>8,2>1,2>1,7>3,9>3,11>5,13 L24 | gap 1,2>5,13(12)",
       "west: - | 0,3>0,4>11,4>…>5,13 L37 | gap -",
-      "drop-3 lands 8s: - | 7,6>…>5,13 L12 | gap 7,6>7,9(4)",
       "air:north: pl×3 | 5,0>5,13 L13 aa28% #1,#2,#3,#15+6",
       "*: cr×5"]
 ```
-地面 = `出生点: 下一波走这条线的地面组（代号×数量(e精英数)，没有写 -）| 拐点航点（最后一个是出口）L长度 | gap 没有任何对地塔够得着的路段 起>止(格数)，最长 3 段`；`lands Ns` = 空降箱落地后的路线；`air:` = 飞行线（起点格 > 出口格、对空覆盖比例、覆盖它的塔最多列 4 座）；`*` = 出生点未定的组。实现 `routes.ts attackRoutes()`，`compact.ts` 写入。
+地面 = `出生点: 下一波走这条线的地面组（代号×数量(e精英数)，没有写 -）| 拐点航点（最后一个是出口）L长度 | gap 没有任何对地塔够得着的路段 起>止(格数)，最长 3 段`；`air:` = 飞行线（起点格 > 出口格、对空覆盖比例、覆盖它的塔最多列 4 座）；`*` = 出生点未定的组。实现 `routes.ts attackRoutes()`，`compact.ts` 写入。
 
 **漏怪按路线归并**：`LK w7 n4 | north: cr×3(hp40 in35 x5 y9..12 gap0 top#4pencil70) | air:west: pl^×1(hp80 in10 top-)`（路线名与 AR 相同）；`GAP` 只报近 5 波**漏过 ≥2 次**的路段，只出现一次的已在 LK 里。
 

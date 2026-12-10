@@ -66,7 +66,7 @@ export const PERK_META: { id: string; name: string; desc: string; rarity: Rarity
 /** 随机事件元数据（文档 09 §3.2） */
 export const RANDOM_EVENT_META: Record<
   RandomEventId,
-  { name: string; desc: string; tone: 'bad' | 'good' | 'neutral'; warn: number | 'drop'; duration: number; minWave: number }
+  { name: string; desc: string; tone: 'bad' | 'good' | 'neutral'; warn: number; duration: number; minWave: number }
 > = viewAll(Object.values(RANDOM_EVENTS), ['name', 'desc', 'tone', 'warn', 'duration', 'minWave'] as const);
 
 /** 神话塔主动能力元数据（文档 11），键为 `${塔id}_a` / `${塔id}_b`；图标 art/abilities/{键}.svg */

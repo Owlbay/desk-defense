@@ -19,7 +19,7 @@ export default {
   'agent.doctrine.d.aoe': 'ホッチキス・コンパス・のりを U ターンに置き、曲がりくねった迷路で多層攻撃。空中は撃てないので対空を追加',
   'agent.doctrine.d.lamp': 'ランプは装甲無視で徐々に強化。ボスと後半向け',
   'agent.doctrine.d.economy': '貯金箱と電卓を早めに置いて雪だるま式に。ノーマル難易度のみ推奨',
-  'agent.doctrine.d.antiair': 'ハエたたき多め、対空優先。降下地点の多いマップ向け',
+  'agent.doctrine.d.antiair': 'ハエたたき多め、対空優先。飛行敵の多いマップ向け',
   'agent.doctrine.notes': 'あなたの言葉（AI に伝えます）',
   'agent.doctrine.notesPlaceholder': '例：範囲攻撃中心で、道をぐねぐね曲げて',
   'agent.doctrine.matched': '認識：{name}',

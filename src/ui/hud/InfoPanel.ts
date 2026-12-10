@@ -1,9 +1,8 @@
-import type { BuildOption, SpawnerState, TargetMode, TowerId, TowerInfo, WorldState } from '../../core/types';
+import type { BuildOption, TargetMode, TowerId, TowerInfo, WorldState } from '../../core/types';
 import { ui } from '../../game/UiStore';
 import { getLocale, t } from '../../i18n';
-import { enemyIcon, svgUrl, towerIcon } from '../assets';
+import { towerIcon } from '../assets';
 import { audio } from '../audio';
-import { ENEMY_META, spawnerName } from '../coreMeta';
 import { fmtNum, h, img, setText, toggle } from '../dom';
 import { G } from '../icons';
 import { type GameCtx, TARGET_NAME } from './context';
@@ -68,13 +67,6 @@ interface TowerRefs {
   quick: QuickRefs;
 }
 
-interface SpawnerRefs {
-  key: string;
-  status: HTMLElement;
-  demolish: HTMLButtonElement | null;
-  demolishSub: HTMLElement | null;
-}
-
 const TIER_CLS = ['', 't1', 't2', 't3', 't4', 't5'];
 
 /** 传奇（Lv10 已选分支）之后才有专精 */
@@ -86,7 +78,6 @@ export class InfoPanel {
   readonly el: HTMLElement;
   private body: HTMLElement;
   private refs: TowerRefs | null = null;
-  private spRefs: SpawnerRefs | null = null;
   private mode = '';
   private info: TowerInfo | null = null;
   private sellArmed = 0;
@@ -133,21 +124,7 @@ export class InfoPanel {
       this.locale = getLocale();
       this.mode = '';
       this.refs = null;
-      this.spRefs = null;
     }
-    // 空降出生点（文档 09 §2.2）
-    const spId = ui.state.spawnerSelected;
-    if (spId !== null) {
-      const st = this.ctx.world.state;
-      const sp = st.spawners.find((s) => s.id === spId);
-      if (sp) {
-        this.refs = null;
-        this.showSpawner(st, sp);
-        return;
-      }
-      ui.set({ spawnerSelected: null });
-    }
-    this.spRefs = null;
     if (info) {
       const key = this.structKey(info);
       if (!this.refs || this.refs.key !== key || this.mode !== 'tower') this.buildTower(info, key);
@@ -232,81 +209,6 @@ export class InfoPanel {
     if (Math.abs(p - c.lastFill) <= 0.002 && !(p === 1 && c.lastFill !== 1)) return;
     c.lastFill = p;
     c.fill.style.transform = `scaleX(${p.toFixed(3)})`;
-  }
-
-  // ───────────── 出生点 ─────────────
-
-  private showSpawner(st: WorldState, sp: SpawnerState): void {
-    const key = `sp:${sp.id}:${sp.kind}:${sp.demolishCost ?? -1}:${sp.icon ?? ''}`;
-    if (!this.spRefs || this.spRefs.key !== key || this.mode !== 'spawner') this.buildSpawner(st, sp, key);
-    const r = this.spRefs;
-    if (!r) return;
-    // 状态行
-    let status: string;
-    if (sp.warnUntil !== undefined && sp.warnUntil > st.time) status = t('ui.info.sp.warn', { n: Math.ceil(sp.warnUntil - st.time) });
-    else if (sp.kind === 'drop' || sp.kind === 'hidden') {
-      if (sp.expiresAfterWave !== undefined) {
-        const left = sp.expiresAfterWave - st.wave;
-        status =
-          left > 0
-            ? t('ui.info.sp.closesIn', { wave: sp.expiresAfterWave, n: left })
-            : t('ui.info.sp.closesNow', { wave: sp.expiresAfterWave });
-      } else status = sp.active ? t('ui.info.sp.open') : t('ui.info.sp.closed');
-    } else status = sp.active ? t('ui.info.sp.open') : t('ui.info.sp.notOpen');
-    setText(r.status, status);
-    if (r.demolish && sp.demolishCost !== undefined) {
-      toggle(r.demolish, 'poor', st.gold < sp.demolishCost);
-    }
-  }
-
-  private buildSpawner(st: WorldState, sp: SpawnerState, key: string): void {
-    this.mode = 'spawner';
-    const drop = sp.kind === 'drop';
-    const status = h('p.sp-status');
-    const kindName = t(drop ? 'ui.info.sp.drop' : sp.kind === 'hidden' ? 'ui.info.sp.hidden' : 'ui.info.sp.edge');
-    let demolish: HTMLButtonElement | null = null;
-    let demolishSub: HTMLElement | null = null;
-    if (drop && sp.demolishCost !== undefined) {
-      demolishSub = h('span.act-sub', null, t('ui.info.gold', { n: fmtNum(sp.demolishCost) }));
-      demolish = h<HTMLButtonElement>(
-        'button.btn.act.demolish',
-        {
-          onclick: () => {
-            const r = this.ctx.cmd({ type: 'demolishSpawner', id: sp.id });
-            if (r.ok) ui.set({ spawnerSelected: null });
-          },
-        },
-        h('span.gi', { html: G.hammer }),
-        h('span.act-text', null, h('span.act-label', null, t('ui.info.sp.demolish')), demolishSub),
-      );
-    }
-    const icon = sp.icon ? img(enemyIcon(sp.icon), 'ico') : img(svgUrl(drop ? G.parachute : G.warn), 'ico');
-    const node = h(
-      `div.spawner-info.k-${sp.kind}`,
-      null,
-      h(
-        'div.info-head',
-        null,
-        h('span.info-ico', null, icon),
-        h('div.info-title', null, h('h3', null, spawnerName(sp.id, st.spawners), h('span.tier-badge', null, kindName)), status),
-        h(
-          'button.btn.icon-btn.close-info',
-          {
-            attrs: { 'aria-label': t('common.close') },
-            onclick: () => {
-              audio.play('click');
-              ui.set({ spawnerSelected: null });
-            },
-          },
-          h('span.gi', { html: G.close }),
-        ),
-      ),
-      sp.icon ? h('p.muted.small', null, t('ui.info.sp.boxIcon', { name: ENEMY_META[sp.icon]?.name ?? sp.icon })) : null,
-      demolish ? h('div.actions', null, demolish) : null,
-      !drop ? h('p.muted.small', null, t('ui.info.sp.edgeFixed')) : null,
-    );
-    this.swap(node, `sp:${sp.id}`);
-    this.spRefs = { key, status, demolish, demolishSub };
   }
 
   // ───────────── 塔 ─────────────

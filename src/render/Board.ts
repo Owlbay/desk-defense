@@ -164,7 +164,7 @@ export class Board {
   private probe(): string {
     const st = this.session.world.state;
     let p = `${st.grid.version}|${this.field?.hiddenObstacles.size ?? 0}|${st.grid.obstacles.length}|${st.grid.spawns.length}|`;
-    if (st.spawners) for (const sp of st.spawners) if (sp.kind !== 'drop') p += sp.active ? '1' : '0';
+    if (st.spawners) for (const sp of st.spawners) p += sp.active ? '1' : '0';
     return p;
   }
 
@@ -283,7 +283,7 @@ export class Board {
       }
     }
 
-    // 地形变化（随机布局、书本倒下、整理、空降落地、暗门开启）时重画背景
+    // 地形变化（随机布局、事件）时重画背景
     this.checkBackground();
 
     // 按需重建图集（缩放/像素密度变化较大时）

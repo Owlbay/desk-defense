@@ -171,7 +171,6 @@ export default {
   'guide.play.events.tone.neutral': 'Neutral',
   'guide.play.events.minWave': 'From wave {n}',
   'guide.play.events.warn': '{n}s warning',
-  'guide.play.events.warnDrop': 'Warning varies by difficulty',
   'guide.play.events.crate.title': 'Supply Crate rewards (3 random options each time)',
   'guide.play.events.tip':
     'You have to **click** coins and Supply Crates to collect them (on a computer you can also hover and press Space). They disappear if you wait too long.',
@@ -459,7 +458,7 @@ export default {
     'Yes. The game saves after every wave. Go back to the main menu and choose "Continue" to resume from the end of the last wave.',
   'guide.faq.place.q': "Why can't I place a tower here?",
   'guide.faq.place.a':
-    "Common reasons: it would block the path, it would trap enemies, an enemy is standing on the tile, the tile is an entrance or clutter, an Airdrop Box warning is active there, you don't have enough gold, or the tower isn't unlocked in the Campaign yet. You can have at most 3 Piggy Banks.",
+    "Common reasons: it would block the path, it would trap enemies, an enemy is standing on the tile, the tile is an entrance or clutter, or you don't have enough gold. You can have at most 3 Piggy Banks.",
   'guide.faq.air.q': "Why can't my towers hit flying enemies?",
   'guide.faq.air.a':
     'Only the Pencil, Desk Lamp, Ruler, Fountain Pen and Fly Swatter can hit air. Flying enemies head straight for the homework notebook, so put your anti-air towers just above it, where all flight paths meet.',

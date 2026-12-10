@@ -72,7 +72,6 @@ export const COMMAND_TYPES = [
   'rerollPerks',
   'collect',
   'chooseCrate',
-  'demolishSpawner',
   'evolve',
   'specialize',
   'towerAbility',

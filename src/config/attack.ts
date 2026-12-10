@@ -2,7 +2,7 @@
  * AI 进攻方（文档 10 §2.3）：价格表与改写校验（纯函数、确定性；core 的 overrideWave 指令与 Agent 工具共用）。
  *
  * - 预算：每波 40 + 3×波数「墨水点」（默认波的生命当量不随波数增长，预算也只缓慢增长，≈ 默认波按价买下来的 0.6～1.6 倍）；
- * - 单价 = 敌人赏金 × priceFactor（向上取整，至少 1）；每个词缀加价 单价 × affixSurcharge；从空降点出来再加 单价 × dropSurcharge + 1；
+ * - 单价 = 敌人赏金 × priceFactor（向上取整，至少 1）；每个词缀加价 单价 × affixSurcharge；
  * - 敌人必须在本波的出怪池内（无尽：已登场的敌人；战役：本章到这一波为止出现过的敌人），Boss 不能编排；
  * - 飞行敌人不能带词缀（精英飞行敌人在模拟里是一招制胜的退化打法）；
  * - 生命当量（基础生命 × 数量 × 精英倍率）≤ 默认波（非 Boss 部分）的 hpCap 倍；
@@ -19,8 +19,6 @@ export const ATTACK = {
   priceFactor: 1.5,
   /** 每个词缀：单价 × 系数（向上取整，至少 1） */
   affixSurcharge: 0.6,
-  /** 空降点出怪：单价 × 系数 + 1 */
-  dropSurcharge: 0.5,
   /** 生命当量上限 = 默认波 × 1.2 */
   hpCap: 1.2,
   maxGroups: 6,
@@ -45,14 +43,10 @@ export function affixPrice(id: EnemyId): number {
   return Math.max(1, Math.ceil(enemyPrice(id) * ATTACK.affixSurcharge));
 }
 
-export function dropPrice(id: EnemyId): number {
-  return Math.ceil(enemyPrice(id) * ATTACK.dropSurcharge) + 1;
-}
-
 /** 一组的价格 */
-export function groupCost(g: Pick<AttackGroup, 'enemy' | 'count' | 'affixes'>, drop: boolean): number {
+export function groupCost(g: Pick<AttackGroup, 'enemy' | 'count' | 'affixes'>): number {
   const n = g.affixes?.length ?? 0;
-  return g.count * (enemyPrice(g.enemy) + n * affixPrice(g.enemy) + (drop ? dropPrice(g.enemy) : 0));
+  return g.count * (enemyPrice(g.enemy) + n * affixPrice(g.enemy));
 }
 
 /** 生命当量：基础生命 × 倍率 × 数量（精英 × ELITE.hp）。与波次成长无关（同一波两边按同一系数成长） */
@@ -63,7 +57,7 @@ export function hpUnits(enemy: EnemyId, count: number, elite: boolean, hpMul = 1
 export interface AttackCheckContext {
   wave: number;
   pool: readonly EnemyId[];
-  spawners: readonly { id: string; drop: boolean }[];
+  spawners: readonly { id: string }[];
   /** 默认波的生命当量（非 Boss） */
   baseHp: number;
 }
@@ -120,12 +114,10 @@ export function checkAttackPlan(plan: unknown, ctx: AttackCheckContext): AttackC
       }
     }
     let spawner: string | undefined;
-    let drop = false;
     if (g.spawner !== undefined && g.spawner !== null && g.spawner !== '') {
       const sp = ctx.spawners.find((s) => s.id === g.spawner);
       if (!sp) return bad('attackSpawner', { id: String(g.spawner) });
       spawner = sp.id;
-      drop = sp.drop;
     }
     let delay: number | undefined;
     if (g.delay !== undefined && g.delay !== null) {
@@ -139,7 +131,7 @@ export function checkAttackPlan(plan: unknown, ctx: AttackCheckContext): AttackC
     if (spawner) out.spawner = spawner;
     if (delay !== undefined) out.delay = delay;
     groups.push(out);
-    cost += groupCost(out, drop);
+    cost += groupCost(out);
     hp += hpUnits(enemy, count, affixes.length > 0);
   }
   const budget = attackBudget(ctx.wave);

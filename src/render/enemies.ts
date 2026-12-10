@@ -68,9 +68,8 @@ class EnemyView {
   private stop = 0;
   /** 着色状态：0 原色 / 1 闪白 / 2 灼烧橙 */
   private tintMode = 0;
-  /** 出场方式：0 原地弹出 / 1 从入口缺口钻出 / 2 从纸箱里跳出 */
+  /** 出场方式：0 原地弹出 / 1 从入口缺口钻出 */
   private spawnKind = 0;
-  private spawnLanded = true;
   /** 易伤准星锁定动画（秒） */
   private markT = -1;
   // 标记
@@ -130,23 +129,21 @@ class EnemyView {
     this.markT = -1;
     this.fxT = Math.random() * 0.18;
     const wst = this.ctx.session.world.state;
-    // 刚出生的敌人播放出场动画：纸箱里的跳出来，入口 / 暗门的从缺口钻出来
+    // 刚出生的敌人播放出场动画：从入口的缺口钻出来
     const fresh = wst.time - e.spawnedAt < 0.3;
     this.age = fresh ? 0 : 1;
     this.spawnKind = 0;
-    this.spawnLanded = true;
     if (fresh) {
       if (wst.spawners && wst.spawners.length) {
         for (const sp of wst.spawners) {
           let hit = false;
           for (const c of sp.cells) if (Math.abs(c.x + 0.5 - e.x) < 0.9 && Math.abs(c.y + 0.5 - e.y) < 0.9) hit = true;
           if (hit) {
-            this.spawnKind = sp.kind === 'drop' ? 2 : 1;
+            this.spawnKind = 1;
             break;
           }
         }
       } else for (const c of wst.grid.spawns) if (Math.abs(c.x + 0.5 - e.x) < 0.9 && Math.abs(c.y + 0.5 - e.y) < 0.9) this.spawnKind = 1;
-      this.spawnLanded = this.spawnKind !== 2;
       if (e.elite) {
         // 精英登场：金色微光
         const fx = this.ctx.fx;
@@ -291,14 +288,6 @@ class EnemyView {
         born = 0.35 + 0.65 * easeOutBack(p, 2.2);
         bornA = Math.min(1, p * 2.5);
         bornLift = -5 * (1 - p) * (1 - p);
-      } else if (this.spawnKind === 2) {
-        // 从纸箱里跳出来：一个小抛物线，落地扬一点灰
-        born = 0.5 + 0.5 * Math.min(1, p * 1.6);
-        bornLift = Math.sin(p * Math.PI) * 12;
-        if (p >= 1 && !this.spawnLanded) {
-          this.spawnLanded = true;
-          if (ctx.quality === 'high') ctx.fx.dust(this.x, this.y + 6, 8, C.tapeTan);
-        }
       } else born = 0.5 + 0.5 * easeOutBack(p, 2.4);
     }
     const s = (e.scale || 1) * born;

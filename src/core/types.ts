@@ -125,7 +125,7 @@ export interface DifficultyParams {
   scoreMul: number;
   // ── 文档 09：动态战场 ──
   spawnMode: SpawnMode; // 默认出怪策略
-  maxActiveSpawners: number; // 同时开放的出生点上限（含空降）
+  maxActiveSpawners: number; // 同时开放的出生点上限
   eventRate: number; // 随机事件频率倍率（0 = 关闭）
   eventHostile: number; // 负面事件占比 0..1
   waveGap: number; // 自动波次：本波刷完到下一波的倒计时（秒）
@@ -309,21 +309,13 @@ export type ZoneKind = 'glue' | 'hotglue' | 'whiteout' | 'tape' | 'magnifier' | 
 // ───────────────────────── 动态战场（文档 09） ─────────────────────────
 
 export interface SpawnerState {
-  id: string; // 'north' | 'west' | 'drop-3' | 'hidden-1' …
-  /** 显示名（北入口 / 西入口 / 空降点 / 暗门） */
+  id: string; // 'north' | 'west' …
+  /** 显示名（北入口 / 西入口） */
   name?: string;
-  kind: 'edge' | 'hidden' | 'drop';
+  kind: 'edge';
   cells: { x: number; y: number }[];
   /** 开放中（可出怪） */
   active: boolean;
-  /** 空降：预警截止时间（之前为预警阶段，格子不可建造） */
-  warnUntil?: number;
-  /** 空降：在第几波结束后关闭 */
-  expiresAfterWave?: number;
-  /** 拆除价格（空降点） */
-  demolishCost?: number;
-  /** 纸箱上画的敌人图标（空降点） */
-  icon?: EnemyId;
 }
 
 export interface RandomEventState {
@@ -403,7 +395,7 @@ export interface AttackGroup {
   count: number;
   /** 词缀（有词缀 = 精英；每个词缀加价） */
   affixes?: AffixId[];
-  /** 指定出生点（空降点额外收费）；缺省按本局出怪策略分配 */
+  /** 指定出生点；缺省按本局出怪策略分配 */
   spawner?: string;
   /** 本组相对开波的秒数（缺省按组序 0, 1.2, 2.4…） */
   delay?: number;
@@ -421,8 +413,8 @@ export interface AttackContextInfo {
   budget: number;
   /** 本波可用的敌人（出怪池，不含 Boss） */
   pool: EnemyId[];
-  /** 可指定的出生点（drop = 空降点，额外收费） */
-  spawners: { id: string; drop: boolean }[];
+  /** 可指定的出生点 */
+  spawners: { id: string }[];
   /** 默认波的生命当量（非 Boss）与上限 */
   baseHp: number;
   hpCap: number;
@@ -511,7 +503,6 @@ export type Command =
   // 文档 09
   | { type: 'collect'; uid: number }
   | { type: 'chooseCrate'; option: string }
-  | { type: 'demolishSpawner'; id: string }
   // 文档 11
   | { type: 'evolve'; uid: number }
   /** 传奇专精：track 0 = 特性一、1 = 特性二、2 = 神话能力（自动释放） */
@@ -591,8 +582,7 @@ export type GameEvent =
       tone: 'bad' | 'good' | 'neutral';
       area?: { x: number; y: number; w: number; h: number };
     }
-  | { type: 'spawnerDrop'; id: string; x: number; y: number; phase: 'warn' | 'land' | 'close' | 'demolish' }
-  | { type: 'terrainChanged'; reason: 'event' | 'drop' | 'tidy' }
+  | { type: 'terrainChanged'; reason: 'event' }
   | { type: 'pickup'; uid: number; kind: 'coin' | 'crate'; x: number; y: number; phase: 'spawn' | 'collect' | 'expire'; value?: number }
   | { type: 'autoWave'; secondsLeft: number } // 倒计时剩 3/2/1 秒时各发一次
   | { type: 'towerMoved'; uid: number; fromX: number; fromY: number; cx: number; cy: number }

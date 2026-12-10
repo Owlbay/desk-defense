@@ -109,7 +109,7 @@ function events(): HTMLElement {
   const byTone = (tone: (typeof TONES)[number]) =>
     RANDOM_EVENT_IDS.filter((id) => RANDOM_EVENT_META[id].tone === tone).map((id) => {
       const m = RANDOM_EVENT_META[id];
-      const warn = m.warn === 'drop' ? t('guide.play.events.warnDrop') : m.warn > 0 ? t('guide.play.events.warn', { n: m.warn }) : '';
+      const warn = m.warn > 0 ? t('guide.play.events.warn', { n: m.warn }) : '';
       return h(
         `div.guide-row.g-tone-${tone}`,
         { data: { item: `event-${id}` }, attrs: { id: `guide-event-${id}` } },

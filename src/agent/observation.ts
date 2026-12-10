@@ -26,7 +26,7 @@ export const TOWER_CHAR: Record<TowerId, string> = {
 
 export const MAP_LEGEND =
   '地图图例 legend: 行=y(0..13，上→下)，列=x(0..9,a=10,b=11)。' +
-  ' . 空地可建 empty | : 当前敌人路线(空地) path | # 障碍 obstacle | S 入口/开放出生点 spawn | d 空降预警(不可建) drop-warning | D 空降出生点 drop | X 出口 exit | * 有敌人的空格 enemies |' +
+  ' . 空地可建 empty | : 当前敌人路线(空地) path | # 障碍 obstacle | S 入口/开放出生点 spawn | X 出口 exit | * 有敌人的空格 enemies |' +
   ' 塔 towers: ' +
   Object.entries(TOWER_CHAR)
     .map(([k, v]) => `${v}=${k}`)
@@ -149,10 +149,6 @@ export function asciiMap(w: IWorld): string[] {
     rows.push(r);
   }
   for (const path of w.currentPaths()) for (const p of path) if (rows[p.y]?.[p.x] === '.') rows[p.y][p.x] = ':';
-  for (const sp of s.spawners) {
-    if (sp.kind !== 'drop') continue;
-    for (const c of sp.cells) if (rows[c.y]) rows[c.y][c.x] = sp.active ? 'D' : 'd';
-  }
   for (const e of s.enemies) {
     const x = Math.floor(e.x);
     const y = Math.floor(e.y);
@@ -180,7 +176,6 @@ function summarizeRecent(evs: GameEvent[]): string | undefined {
     else if (e.type === 'levelUp' && e.byXp && e.tierChanged) notes.push(`#${e.uid}→L${e.level}`);
     else if (e.type === 'randomEvent' && e.phase === 'start') notes.push(`event ${e.id} started`);
     else if (e.type === 'towerDisabled') notes.push(`#${e.uid} disabled`);
-    else if (e.type === 'spawnerDrop' && e.phase === 'land') notes.push(`drop ${e.id} landed`);
   }
   const parts = [`kills ${kills}`, `gold +${Math.round(gold)}`];
   if (leaks) parts.push(`LEAKS ${leaks} (${[...leakBy].map(([k, v]) => `${k}×${v}`).join(',')})`);
@@ -266,16 +261,10 @@ export function observe(w: IWorld, o: ObservationOptions = {}): Observation {
         return `${e.id}(${e.tone}) ${e.phase} ${when}${e.area ? ` area x${e.area.x} y${e.area.y} ${e.area.w}×${e.area.h}` : ''}`;
       }),
     spawners: s.spawners
-      .filter((sp) => sp.active || sp.kind === 'drop')
+      .filter((sp) => sp.active)
       .map((sp) => {
         const c = sp.cells[0];
-        let t = `${sp.id}(${sp.kind})@${c.x},${c.y} ${sp.active ? 'open' : 'closed'}`;
-        if (sp.kind === 'drop') {
-          if (sp.warnUntil !== undefined && sp.warnUntil > s.time) t += ` lands in ${r1(sp.warnUntil - s.time)}s`;
-          if (sp.demolishCost) t += ` demolish=${sp.demolishCost}g`;
-          if (sp.expiresAfterWave) t += ` closes after wave ${sp.expiresAfterWave}`;
-        }
-        return t;
+        return `${sp.id}(${sp.kind})@${c.x},${c.y} open`;
       }),
     pickups: s.pickups.map((p) => `#${p.uid} ${p.kind}${p.kind === 'coin' ? ` ${p.value}g` : ''} ttl${r1(p.until - s.time)}s`),
     owned: s.perks.slice(),

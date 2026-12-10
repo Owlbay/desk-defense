@@ -1126,8 +1126,7 @@ html.reduce-motion .tr-panel[data-mode='drawer'] {
   color: var(--good-text);
 }
 
-.tr-op.k-sell .gi,
-.tr-op.k-demolish .gi {
+.tr-op.k-sell .gi {
   color: var(--warn-text);
 }
 

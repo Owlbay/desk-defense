@@ -111,10 +111,9 @@ export function layoutThumb(map: MapId, seed: string, fixedLayout = false): HTML
     );
   }
   for (const sp of lay.spawners) {
-    const hidden = sp.kind === 'hidden';
     for (const c of sp.cells) {
       parts.push(
-        `<rect x="${c.x + 0.1}" y="${c.y + 0.1}" width=".8" height=".8" rx=".2" fill="${hidden ? '#6C5B7B' : '#E63946'}" fill-opacity="${hidden ? 0.35 : 0.85}" stroke="#3B2F2A" stroke-width=".07"${hidden ? ' stroke-dasharray=".15 .1"' : ''}/>`,
+        `<rect x="${c.x + 0.1}" y="${c.y + 0.1}" width=".8" height=".8" rx=".2" fill="#E63946" fill-opacity="0.85" stroke="#3B2F2A" stroke-width=".07"/>`,
       );
     }
   }
@@ -123,7 +122,7 @@ export function layoutThumb(map: MapId, seed: string, fixedLayout = false): HTML
       `<rect x="${e.x + 0.1}" y="${e.y + 0.1}" width=".8" height=".8" rx=".15" fill="#2E4A7D" stroke="#3B2F2A" stroke-width=".07"/>`,
     );
   const svg = `<svg viewBox="-0.2 -0.2 ${W + 0.4} ${H + 0.4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t('ui.screen.layoutThumb')}">${parts.join('')}</svg>`;
-  const names = lay.spawners.filter((s) => s.kind !== 'hidden').map((s) => spawnerName(s.id, lay.spawners));
+  const names = lay.spawners.map((s) => spawnerName(s.id));
   return h(
     'div.layout-thumb',
     null,
@@ -132,7 +131,6 @@ export function layoutThumb(map: MapId, seed: string, fixedLayout = false): HTML
       'div.layout-legend',
       null,
       h('span', null, h('i.lg.spawn'), names.length > 1 ? t('ui.screen.spawnN', { n: names.length }) : t('ui.screen.spawn')),
-      lay.spawners.some((s) => s.kind === 'hidden') ? h('span', null, h('i.lg.hidden'), t('ui.screen.hiddenDoor')) : null,
       h('span', null, h('i.lg.exit'), t('ui.screen.exit')),
       h('span', null, h('i.lg.obst'), t('ui.screen.clutterN', { n: lay.obstacles.length })),
     ),

@@ -280,7 +280,6 @@ export class EventFx {
         for (const s of st.grid.spawns) fx.ring(P(s.x + 0.5), P(s.y + 0.5), 4, 30, C.bad, 0.5, 3);
         break;
       // ── 文档 09 ──
-      case 'spawnerDrop':
       case 'pickup':
       case 'autoWave':
       case 'randomEvent':
@@ -288,7 +287,7 @@ export class EventFx {
         break;
       case 'terrainChanged':
         // 背景按地形键自动重画；这里只给一点反馈
-        if (ev.reason !== 'drop') this.shake(140, 0.045);
+        this.shake(140, 0.045);
         break;
       case 'towerMoved': {
         this.towers.onMoved(ev.uid, ev.fromX, ev.fromY);

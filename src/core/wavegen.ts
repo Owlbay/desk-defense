@@ -25,7 +25,7 @@ export interface SpawnEntry {
   spawner?: string;
   /** 包夹（split）分配的敌人：预告里显示为 '*' */
   split?: boolean;
-  /** AI 进攻方指定了出生点：不被空降点分走，fixed 可指向空降点（文档 10 §2.3） */
+  /** AI 进攻方指定了出生点（文档 10 §2.3） */
   pinned?: boolean;
 }
 
@@ -320,7 +320,7 @@ export function planHpUnits(plan: WavePlan): number {
 
 /**
  * 按进攻方的编排生成本波（不用随机数：词缀由进攻方指定）。Boss 条目原样保留；组的出发时间缺省按组序错开。
- * 出生点仍由 assignSpawners 分配（指定了出生点的组用 fixed 并固定，不被空降点分走）。
+ * 出生点仍由 assignSpawners 分配（指定了出生点的组用 fixed 并固定）。
  */
 export function overridePlan(base: WavePlan, groups: readonly AttackGroup[]): WavePlan {
   const bosses = base.entries.filter((e) => e.gi < 0);
@@ -369,17 +369,15 @@ export function overridePlan(base: WavePlan, groups: readonly AttackGroup[]): Wa
 export interface SpawnSlot {
   id: string;
   weight: number;
-  /** 空降点：本波改从这里出来的比例 */
-  dropRatio?: number;
 }
 
 /**
  * 给计划里的每个敌人分配出生点（就地修改 plan.entries / plan.groups）。
- * open：开放的边缘 / 隐藏出生点；drops：已落地的空降点。
+ * open：开放的出生点。
  * 随机结果只取决于 rng，因此预告即实际。
  */
-export function assignSpawners(plan: WavePlan, open: SpawnSlot[], drops: SpawnSlot[], mode: SpawnMode, rng: Rng): void {
-  const slots = open.length ? open : drops.length ? drops : [{ id: '', weight: 1 }];
+export function assignSpawners(plan: WavePlan, open: SpawnSlot[], mode: SpawnMode, rng: Rng): void {
+  const slots = open.length ? open : [{ id: '', weight: 1 }];
   const n = slots.length;
   const weights = slots.map((s) => s.weight);
   const pick = () => slots[rng.weighted(weights)].id;
@@ -405,9 +403,7 @@ export function assignSpawners(plan: WavePlan, open: SpawnSlot[], drops: SpawnSl
     if (gm === 'split' && n < 2) gm = 'roundRobin';
     switch (gm) {
       case 'fixed': {
-        const pin = list.some((e) => e.pinned);
-        const id =
-          slots.find((s) => s.id === gs.from)?.id ?? (pin ? drops.find((d) => d.id === gs.from)?.id : undefined) ?? slots[gi % n].id;
+        const id = slots.find((s) => s.id === gs.from)?.id ?? slots[gi % n].id;
         for (const e of list) e.spawner = id;
         break;
       }
@@ -430,24 +426,6 @@ export function assignSpawners(plan: WavePlan, open: SpawnSlot[], drops: SpawnSl
         list.forEach((e, j) => {
           e.spawner = slots[(gi + j) % n].id;
         });
-    }
-  }
-  // 空降点分走一部分敌人（Boss 除外）
-  if (drops.length && open.length) {
-    let total = 0;
-    for (const d of drops) total += d.dropRatio ?? 0.4;
-    const scale = total > 0.8 ? 0.8 / total : 1;
-    for (const e of plan.entries) {
-      if (e.gi < 0 || e.pinned) continue;
-      let r = rng.next();
-      for (const d of drops) {
-        r -= (d.dropRatio ?? 0.4) * scale;
-        if (r < 0) {
-          e.spawner = d.id;
-          e.split = false;
-          break;
-        }
-      }
     }
   }
   plan.entries.sort((a, b) => a.at - b.at || a.at0 - b.at0);

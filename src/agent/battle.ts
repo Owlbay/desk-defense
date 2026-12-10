@@ -287,7 +287,7 @@ export function threatEstimate(w: IWorld): ThreatLine[] {
 
   // ── 下一波 ──
   const bySp = new Map<string, WavePreviewGroup[]>();
-  const openIds = routes.filter((r) => r.status === 'open').map((r) => r.id);
+  const openIds = routes.map((r) => r.id);
   const lineIds = lines.map((l) => l.id);
   for (const g of nw.groups) {
     const air = ENEMIES[g.enemy].flying;
@@ -312,7 +312,7 @@ export function threatEstimate(w: IWorld): ThreatLine[] {
       reach = airReach(ls);
       pathLen = ls.length ? ls.reduce((x, l) => x + l.len, 0) / ls.length : 0;
     } else {
-      const rs = spId === '*' ? routes.filter((r) => r.status === 'open') : routes.filter((r) => r.id === spId);
+      const rs = spId === '*' ? routes : routes.filter((r) => r.id === spId);
       reach = groundReach(
         rs.flatMap((r) => r.cells),
         Math.max(1, rs.length),
@@ -359,9 +359,8 @@ export function threatEstimate(w: IWorld): ThreatLine[] {
 
   // ── 场上还活着的敌人 ──
   const routeOfCell = new Map<number, string>();
-  for (const r of routes)
-    if (r.status === 'open') for (const p of r.cells) if (!routeOfCell.has(p.y * 1000 + p.x)) routeOfCell.set(p.y * 1000 + p.x, r.id);
-  const firstRoute = routes.find((r) => r.status === 'open')?.id ?? '*';
+  for (const r of routes) for (const p of r.cells) if (!routeOfCell.has(p.y * 1000 + p.x)) routeOfCell.set(p.y * 1000 + p.x, r.id);
+  const firstRoute = routes[0]?.id ?? '*';
   const reachCache = new Map<number, { reach: Map<string, number>; len: number; key: string }>();
   for (const e of live) {
     const def = ENEMIES[e.id];

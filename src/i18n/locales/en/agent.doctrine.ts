@@ -19,7 +19,7 @@ export default {
   'agent.doctrine.d.aoe': 'Staplers, compasses and glue at U-turns of a winding maze; can’t hit flyers, so add anti-air',
   'agent.doctrine.d.lamp': 'Lamps ignore armor and ramp up: built for bosses and late waves',
   'agent.doctrine.d.economy': 'Early piggies and calculators to snowball; normal difficulty only',
-  'agent.doctrine.d.antiair': 'Many swatters, anti-air first; for maps with many drops',
+  'agent.doctrine.d.antiair': 'Many swatters, anti-air first; for maps with many flyers',
   'agent.doctrine.notes': 'Your words (passed to the AI)',
   'agent.doctrine.notesPlaceholder': 'e.g. area damage, make the path wind back and forth',
   'agent.doctrine.matched': 'Recognized: {name}',

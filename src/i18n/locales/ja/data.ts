@@ -314,11 +314,9 @@ export default {
     '2 つの角に入口があり、空中ルートが長い。パレットは固定、絵の具チューブはゲームごとに配置が変わる。後半は西からも敵が出る',
   'data.spawner.north.name': '北入口',
   'data.spawner.west.name': '西入口',
-  'data.spawner.hidden-1.name': '隠し扉',
   'data.spawner.north-1.name': '北入口 1',
   'data.spawner.north-2.name': '北入口 2',
   'data.spawner.east.name': '東入口',
-  'data.spawner.drop.name': '空中投下地点 {n}',
 
   // ── 伝説進化 ★1/★2 の特性 ──
   'data.evo.pencil.A.s1.name': '連射',

@@ -310,11 +310,9 @@ export default {
   'data.map.ch3.desc': '兩個角落入口，空中路線更長；調色盤固定，顏料管每局位置不同。後期西側也會出怪',
   'data.spawner.north.name': '北入口',
   'data.spawner.west.name': '西入口',
-  'data.spawner.hidden-1.name': '暗門',
   'data.spawner.north-1.name': '北入口 1',
   'data.spawner.north-2.name': '北入口 2',
   'data.spawner.east.name': '東入口',
-  'data.spawner.drop.name': '空降點 {n}',
 
   // ── 傳奇進化 ★1/★2 特性 ──
   'data.evo.pencil.A.s1.name': '連射',
