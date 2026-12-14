@@ -702,6 +702,11 @@ html[lang='zh-TW'] .logo-zh {
   background-color: var(--tint-red-2);
 }
 
+/* 淡红底上 --ink-muted 的小字对比度只有 4.1:1，加深一档 */
+.diff-card.nightmare small {
+  color: rgb(var(--ink-rgb) / 0.8);
+}
+
 /* 选中 = 蓝虚线框 + 淡蓝底 */
 .diff-card.on {
   border-image: var(--dd-frame-sel) var(--dd-bi);

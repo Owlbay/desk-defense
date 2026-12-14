@@ -38,7 +38,7 @@ interface SpecRefs {
   cd: SpecCd | null;
 }
 
-/** 「再放一个」快捷行 */
+/** 常显数值行 +「再放一个」按钮（按钮放在「更多信息」那一行的右端） */
 interface QuickRefs {
   row: HTMLElement;
   again: HTMLButtonElement;
@@ -475,7 +475,9 @@ export class InfoPanel {
       h('div.actions', null, upBtn, specHead, sellBtn),
       specBox,
       quick.row,
+      // 「更多信息」与「再放一个」共用一行：按钮贴在折叠标题的右端，不再挤占数值行
       this.moreBox(
+        quick.again,
         modeRow,
         h(
           'dl.stats-grid',
@@ -546,7 +548,7 @@ export class InfoPanel {
    * 「更多信息」折叠区：攻击目标、数值、能力说明、战绩默认收起，只留等级 / 升级 / 出售在外面。
    * 展开状态在各座塔之间共用（展开过一次，之后点别的塔也保持展开）。
    */
-  private moreBox(...children: (HTMLElement | null)[]): HTMLElement {
+  private moreBox(again: HTMLElement, ...children: (HTMLElement | null)[]): HTMLElement {
     const box = h<HTMLDetailsElement>(
       'details.info-more',
       null,
@@ -558,10 +560,10 @@ export class InfoPanel {
       InfoPanel.moreOpen = box.open;
       this.markScroll();
     });
-    return box;
+    return h('div.more-row', null, box, again);
   }
 
-  /** 快捷行：再放一个同种塔 */
+  /** 常显的关键数值 +「再放一个同种塔」按钮 */
   private buildQuick(i: TowerInfo): QuickRefs {
     const again = h<HTMLButtonElement>(
       'button.dd-btn.sm.quick-again',
@@ -580,7 +582,7 @@ export class InfoPanel {
       null,
       i.stats.slice(0, SUM_STATS).map((st, k) => h('span.st', null, h('span.st-k', null, st.label), sum[k].el)),
     );
-    const row = h('div.quick-row', null, sumRow, again);
+    const row = h('div.quick-row', null, sumRow);
     return { row, again, sum };
   }
 

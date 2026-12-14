@@ -75,8 +75,8 @@ export default {
   'guide.play.maze.3':
     '**Towers between lanes**: towers block paths like walls. Put them inside a wall row and enemies pass their range on the way there and back, so each tower hits twice.',
   'guide.play.maze.4':
-    '**Start near the entrance and add rows downward**: short on gold? Build one or two rows first. In a run, “Route N cells (×R straight)” is shown next to the wave preview, and the placement preview marks “+M cells”.',
-  'guide.play.maze.5': 'Turn on “Show suggested maze” in Settings to faintly mark recommended wall spots planned for the current map.',
+    '**Start near the entrance and add rows downward**: short on gold? Build one or two rows first. In a run, "Route N cells (×R straight)" is shown next to the wave preview, and the placement preview marks "+M cells".',
+  'guide.play.maze.5': 'Turn on "Show suggested maze" in Settings to faintly mark recommended wall spots planned for the current map.',
   'guide.play.maze.legend': '**S** entrance · **X** homework · **#** book wall · **T** tower · **o** enemy route · **.** empty',
   'guide.play.maze.why':
     '**Why alternate the gaps?** If two rows have their gaps on the same side, enemies drop straight through and the walls are mostly wasted. Alternating forces them to walk every lane end to end, and towers in between get to hit them twice.',

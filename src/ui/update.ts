@@ -101,8 +101,8 @@ function notesList(entries: readonly ChangelogEntry[], o: { heads?: boolean } = 
 }
 
 /**
- * 卡片里的更新内容：可以收起。对局中、或者屏幕窄 / 矮（手机）时默认收起，只露一行「更新内容（N 条）」，
- * 不挡塔栏和开波按钮；其他时候默认展开。
+ * 卡片里的更新内容：可以收起，默认收起，只露一行「更新内容（N 条）」。
+ * 展开的便利贴有四百多像素高，会盖住主菜单一半的按钮（对局里则是塔栏和开波按钮）；想看的人点一下就展开。
  */
 function foldNotes(entries: readonly ChangelogEntry[]): HTMLElement {
   const n = entries.reduce((k, e) => k + notesOf(e, getLocale()).length, 0);
@@ -112,8 +112,6 @@ function foldNotes(entries: readonly ChangelogEntry[]): HTMLElement {
     h('summary', null, t('ui.update.notes', { n })),
     notesList(entries, { heads: entries.length > 1 }),
   );
-  const small = window.innerWidth <= 600 || window.innerHeight <= 560;
-  d.open = !small && appRef?.route.name !== 'game';
   return d;
 }
 
@@ -148,7 +146,8 @@ export function changelogDialog(parent: HTMLElement): void {
   );
   document.addEventListener('keydown', onKey, true);
   openPop(parent, overlay);
-  requestAnimationFrame(() => closeBtn.focus());
+  // 关闭按钮在可滚动弹窗的最底下：聚焦时不能把弹窗滚过去，否则一打开看到的是最老的版本
+  requestAnimationFrame(() => closeBtn.focus({ preventScroll: true }));
 }
 
 function removeCard(): void {

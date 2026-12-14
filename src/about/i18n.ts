@@ -9,6 +9,16 @@ import type { Dict, Locale } from '../i18n';
 
 export const ABOUT_LOCALES: readonly Locale[] = ['zh-CN', 'zh-TW', 'en', 'ja'];
 export const SOURCE: Locale = 'zh-CN';
+/**
+ * 页面上没有对应元素的简体中文（主题按钮的提示是脚本拼出来的，about.html 里没有原文可取）。
+ * 和 zh-CN 字典保持一致：tests/guide/guide-i18n.test.ts 会校验。
+ */
+export const SOURCE_EXTRA: Readonly<Record<string, string>> = {
+  'guide.about.theme.label': '外观',
+  'guide.about.theme.auto': '跟随系统',
+  'guide.about.theme.light': '浅色',
+  'guide.about.theme.dark': '深色',
+};
 /** 游戏保存语言选择的镜像键（src/ui/locale.ts 的 LANG_KEY） */
 export const LANG_KEY = 'desk-defense.lang';
 

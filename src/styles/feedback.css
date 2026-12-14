@@ -75,6 +75,11 @@
   margin: 0;
 }
 
+/* --surface-2 底上普通红字对比度 4.4:1，用深一档的红 */
+.feedback-status .form-msg.bad {
+  color: var(--bad-text-strong);
+}
+
 .feedback-status .row {
   align-items: center;
   flex-wrap: wrap;
@@ -89,6 +94,9 @@
 }
 
 .feedback-url a {
+  /* 行内链接只有一行字高：撑到 40px 的点击区域 */
+  display: inline-block;
+  padding-block: 12px;
   color: var(--info-text);
 }
 
@@ -119,14 +127,23 @@
 /* 主菜单底部：跟在「进度保存在本机」后面的一个小文字按钮 */
 .menu-feedback {
   margin-left: var(--sp-2);
+  position: relative;
   padding: var(--sp-1) var(--sp-2);
   min-height: 32px;
+  min-width: 40px;
   border: 0;
   background: none;
   color: var(--ink-muted);
   font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* 点击区域上下各多 4px（到 40px），不改页脚的行高 */
+.menu-feedback::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 
 .menu-feedback:hover,

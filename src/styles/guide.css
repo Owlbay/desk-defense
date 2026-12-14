@@ -373,7 +373,7 @@
 .guide-toc-link {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 var(--sp-3);
   background-color: var(--surface);
   font-size: var(--fs-s);

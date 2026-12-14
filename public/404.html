@@ -1,4 +1,168 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>页面不存在 · 书桌防线</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fdfcf7;color:#26262f;font:16px/1.6 -apple-system,"PingFang SC",sans-serif;text-align:center;padding:16px}a{color:#2f6fe0;font-weight:700}@media(prefers-color-scheme:dark){body{background:#1d2233;color:#eef1f8}a{color:#7fa8ff}}</style></head>
-<body><main><h1>页面不存在</h1><p>可能是游戏刚更新过。<a href="/">回到书桌防线</a></p></main></body></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>页面不存在 · 书桌防线</title>
+    <style>
+      /* 独立的小页面：不引游戏的样式表，颜色和方格纸照抄 src/styles/tokens.css。手写体只用常规字重 */
+      @font-face {
+        font-family: 'DD Hand';
+        src: url('/fonts/dd-hand.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      :root {
+        --bg: #fdfcf7;
+        --ink: #26262f;
+        --grid: #d3dff0;
+        --line: #26262f;
+        --hl: rgb(255 201 51 / 0.78);
+        --shade: rgb(38 38 47 / 0.28);
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #1d2233;
+          --ink: #eef1f8;
+          --grid: #2b3350;
+          --line: #cfd6ea;
+          --hl: rgb(255 201 51 / 0.34);
+          --shade: rgb(0 0 0 / 0.5);
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #1d2233;
+        --ink: #eef1f8;
+        --grid: #2b3350;
+        --line: #cfd6ea;
+        --hl: rgb(255 201 51 / 0.34);
+        --shade: rgb(0 0 0 / 0.5);
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background-color: var(--bg);
+        background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size: 20px 20px;
+        color: var(--ink);
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Hiragino Sans',
+          'Microsoft YaHei',
+          sans-serif;
+        text-align: center;
+      }
+      main {
+        display: grid;
+        gap: 32px;
+      }
+      section[hidden] {
+        display: none;
+      }
+      h1,
+      a {
+        font-family: 'DD Hand', 'Hannotate SC', 'HanziPen SC', 'Yuanti SC', sans-serif;
+        font-weight: 400;
+      }
+      h1 {
+        display: inline-block;
+        margin: 0;
+        padding: 0 0.2em;
+        font-size: clamp(24px, 7.2vw, 34px);
+        line-height: 1.3;
+        text-wrap: balance;
+        transform: rotate(-1.5deg);
+        background-image: linear-gradient(transparent 58%, var(--hl) 58%, var(--hl) 94%, transparent 94%);
+      }
+      p {
+        margin: 12px 0 20px;
+      }
+      /* 主操作：黄色填充，字固定用墨色；硬边阴影，不用模糊投影 */
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 24px;
+        border: 3px solid var(--line);
+        border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px;
+        background-color: #ffc933;
+        box-shadow: 3px 4px 0 var(--shade);
+        color: #26262f;
+        font-size: 20px;
+        text-decoration: none;
+      }
+      a:active {
+        transform: translate(2px, 3px);
+        box-shadow: none;
+      }
+      a:focus-visible {
+        outline: 3px dashed #4d8dff;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 没有脚本时简体中文和英文都显示；有脚本时只留一种语言（游戏里选过的 > 浏览器语言） -->
+    <main>
+      <section lang="zh-CN" data-title="页面不存在 · 书桌防线">
+        <h1>页面不存在</h1>
+        <p>可能是游戏刚更新过。</p>
+        <a href="/">回到书桌防线</a>
+      </section>
+      <section lang="en" data-title="Page not found · Desk Defense">
+        <h1>Page not found</h1>
+        <p>The game may have just been updated.</p>
+        <a href="/">Back to Desk Defense</a>
+      </section>
+      <section lang="zh-TW" data-title="頁面不存在 · 書桌防線" hidden>
+        <h1>頁面不存在</h1>
+        <p>可能是遊戲剛更新過。</p>
+        <a href="/">回到書桌防線</a>
+      </section>
+      <section lang="ja" data-title="ページが見つかりません · デスクディフェンス" hidden>
+        <h1>ページが見つかりません</h1>
+        <p>ゲームが更新されたばかりかもしれません。</p>
+        <a href="/">デスクディフェンスに戻る</a>
+      </section>
+    </main>
+    <script>
+      // 改了这段脚本要同步改 public/_headers 里 script-src 的哈希（tests/csp.test.ts 会校验）
+      (function () {
+        var root = document.documentElement;
+        var lang = '';
+        try {
+          var th = localStorage.getItem('dd.theme');
+          if (th === 'light' || th === 'dark') root.setAttribute('data-theme', th);
+          lang = localStorage.getItem('desk-defense.lang') || '';
+        } catch (e) {}
+        if (['zh-CN', 'zh-TW', 'en', 'ja'].indexOf(lang) < 0) {
+          lang = 'en';
+          var list = navigator.languages || [navigator.language || ''];
+          for (var i = 0; i < list.length; i++) {
+            var l = String(list[i]).toLowerCase();
+            if (l.indexOf('zh') === 0) lang = /tw|hk|mo|hant/.test(l) ? 'zh-TW' : 'zh-CN';
+            else if (l.indexOf('ja') === 0) lang = 'ja';
+            else if (l.indexOf('en') !== 0) continue;
+            break;
+          }
+        }
+        var sections = document.querySelectorAll('section');
+        for (var j = 0; j < sections.length; j++) {
+          var on = sections[j].lang === lang;
+          sections[j].hidden = !on;
+          if (on) document.title = sections[j].getAttribute('data-title');
+        }
+        root.lang = lang;
+      })();
+    </script>
+  </body>
+</html>

@@ -230,6 +230,25 @@ body {
   }
 }
 
+/* 大屏但不够高（1280×800 这一档）：侧栏各块让出一点高度给塔信息面板，首屏不被切 */
+@container gamescreen (min-width: 1200px) and (min-height: 800px) and (max-height: 880px) {
+  .game[data-layout='landscape']:not([data-compact]) .side {
+    gap: 10px;
+    padding: 12px 16px 14px;
+  }
+  .game[data-layout='landscape']:not([data-compact]) .build-btn {
+    min-height: 64px;
+    padding: 6px 2px var(--sp-1);
+  }
+  .game[data-layout='landscape']:not([data-compact]) .side > .g-info:not([data-kind^='hint']) {
+    padding: 10px;
+  }
+  .game[data-layout='landscape']:not([data-compact]) .start-btn,
+  .game[data-layout='landscape']:not([data-compact]) .speed-btn {
+    min-height: 48px;
+  }
+}
+
 /* ═════════════════════════════ 2. 紧凑横屏（横置手机） ═════════════════════════════ */
 .game[data-layout='landscape'][data-compact] {
   --strip-w: 0px;

@@ -319,6 +319,15 @@
   padding: 10px;
 }
 
+/* 侧栏里的塔信息：行距收紧一档，1280×800 下普通塔 / Lv10 / 神话塔的首屏内容不用滚动 */
+.game[data-layout='landscape']:not([data-compact]) .tower-info {
+  gap: 6px;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .tower-info .btn.act {
+  min-height: 44px;
+}
+
 /* 没选中塔：不画空面板，只放一张小抄（便利贴），按内容定高 */
 .game[data-layout='landscape']:not([data-compact]) .side > .g-info[data-kind^='hint'] {
   padding: 10px 6px 6px;
@@ -401,7 +410,7 @@
 
 /* 生命告急：红笔 */
 .stat.lives.low .stat-v {
-  color: var(--bad-text);
+  color: var(--bad-text-strong);
 }
 
 .diff-chip {
@@ -493,15 +502,31 @@
   text-overflow: ellipsis;
 }
 
-/* 英文塔名在侧栏的小格子里放不下（Calculator / Fountain Pen），与其截成 "Calc…" 不如只留图标和价格；
+/* 英文 / 日文塔名在侧栏的小格子里放不下（Calculator / Fountain Pen /「デスクライト」），与其截成 "Calc…" 不如只留图标和价格；
    名字在选中后的说明里、以及按钮的无障碍名称里都有 */
-.game[data-layout='landscape']:not([data-compact]) .build-btn .b-name:lang(en) {
+.game[data-layout='landscape']:not([data-compact]) .build-btn .b-name:lang(en),
+.game[data-layout='landscape']:not([data-compact]) .build-btn .b-name:lang(ja) {
   /* 只是看不见，读屏仍能读到 */
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* 竖屏（手机）英文 / 日文塔名一行放不下：缩一号字、最多折两行，不截成省略号 */
+.game[data-layout='portrait'] .build-btn .b-name:lang(en),
+.game[data-layout='portrait'] .build-btn .b-name:lang(ja) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .build-btn .b-cost {
@@ -721,7 +746,12 @@
   flex-wrap: wrap;
 }
 
-/* 形态徽章：.dd-badge + 颜色 */
+/* 形态徽章：.dd-badge + 颜色；窄侧栏里长名字（"Mythic · Rainbow Pencil Case"）折行，不顶出面板 */
+.info-title .tier-badge {
+  min-width: 0;
+  white-space: normal;
+}
+
 .t2 .tier-badge {
   background-color: var(--tint-green);
   color: var(--good-text-strong);
@@ -738,7 +768,9 @@
 
 .t4.br-B .tier-badge {
   background-color: var(--magenta);
-  color: var(--on-color);
+  /* 强调色块上的字用墨色（白字压洋红只有 3.8:1）；洋红再提亮一点，墨色字才够 4.5:1 */
+  background-color: color-mix(in srgb, var(--magenta) 86%, #fff);
+  color: var(--ink-fixed);
 }
 
 .lv-row {
@@ -750,12 +782,31 @@
 .lv {
   font-family: var(--font-hand);
   font-size: var(--fs-s);
-  color: var(--c-level);
+  /* 等级橙压白底只有 2.1:1，文字用深一档的橙 */
+  color: var(--warn-text);
 }
 
 .level-pips .pip {
   width: 8px;
   height: 8px;
+}
+
+/* 传奇 / 神话：等级已满，十个圆点不再提供信息——收起圆点，「Lv10」与折扣经验条并成一行 */
+.tower-info.t4 .info-title,
+.tower-info.t5 .info-title {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: center;
+}
+
+.tower-info.t4 .info-title > h3,
+.tower-info.t5 .info-title > h3 {
+  grid-column: 1 / -1;
+}
+
+.tower-info.t4 .level-pips,
+.tower-info.t5 .level-pips {
+  display: none;
 }
 
 /* 经验条：.dd-bar（蓝色排线填充），进度由 InfoPanel 写进 --v */
@@ -860,13 +911,33 @@
   color: var(--good-text);
 }
 
+/* 「更多信息」+「再放一个」同一行：按钮贴在折叠标题右端（展开后仍留在标题那一行） */
+.more-row {
+  position: relative;
+  min-width: 0;
+}
+
 .quick-again {
-  flex: none;
+  position: absolute;
+  top: var(--sp-1);
+  /* 右边给排线阴影留位置 */
+  right: var(--sp-1);
+  max-width: calc(100% - 104px);
   gap: var(--sp-1);
   padding: 0 var(--sp-2);
   font-size: var(--fs-xs);
-  /* 右、下给排线阴影留位置 */
-  margin: 0 var(--sp-1) var(--sp-1) 0;
+}
+
+.quick-again .qa-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 有按钮时折叠标题与按钮等高，两者垂直居中对齐 */
+.more-row:has(> .quick-again:not([hidden])) .info-more-sum {
+  min-height: 40px;
 }
 
 .quick-again .gi {
@@ -1031,6 +1102,8 @@
 }
 
 .stats-grid > div {
+  /* 格子不被「旧值 → 新值」撑宽：放不下时「→ 新值」折到下一行 */
+  min-width: 0;
   padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-s);
   background-color: var(--surface-2);
@@ -1051,6 +1124,16 @@
   font-weight: 400;
 }
 
+/* 块级 flex 才会按格子宽度折行（inline-flex 按内容定宽，会顶出格子） */
+.stats-grid dd .stat-v {
+  display: flex;
+}
+
+/* 灰底格子上的「升级后」绿字用深一档，保证 4.5:1 */
+.stats-grid .stat-v .stat-up {
+  color: var(--good-text-strong);
+}
+
 .traits {
   list-style: none;
   margin: 0;
@@ -1059,16 +1142,16 @@
   gap: 6px;
 }
 
+/* 未解锁的特性不整行压淡（说明文字会掉到 2:1）：靠锁图标 + 灰底等级角标区分，文字保持正文对比度 */
 .trait {
   display: flex;
   gap: 6px;
   align-items: flex-start;
   font-size: var(--fs-xs);
-  opacity: 0.5;
 }
 
-.trait.on {
-  opacity: 1;
+.traits:not(.evo-traits) .trait:not(.on) .trait-lv {
+  background-color: var(--surface-2);
 }
 
 .trait-lv {
@@ -1267,6 +1350,16 @@
   width: min(92%, 440px);
   display: grid;
   gap: var(--sp-2);
+}
+
+/* 避开入口：BoardOverlay 把血条缩窄、停到入口旁边那段顶边上（left / width 由它写进行内样式） */
+.overlay-top .boss-bars[data-dock] {
+  justify-self: start;
+}
+
+.boss-bars[data-dock] .boss-name {
+  gap: var(--sp-2);
+  white-space: nowrap;
 }
 
 .boss-row {
@@ -1508,9 +1601,9 @@
   color: var(--ink-fixed);
 }
 
-.perk-card.r-rare .perk-rarity,
+/* 史诗紫偏深：提亮一点，墨色字才够 4.5:1（卡片边框仍用原色） */
 .perk-card.r-epic .perk-rarity {
-  color: var(--on-color);
+  background-color: color-mix(in srgb, var(--rc) 90%, #fff);
 }
 
 .perk-note {
@@ -1634,6 +1727,8 @@
   width: min(100%, 480px);
   max-height: 100%;
   overflow-y: auto;
+  /* 按钮行钉在卡片底部（见 .go-actions），卡片自己的下内边距改由按钮行提供 */
+  padding-bottom: 0;
 }
 
 .go-head {
@@ -1644,8 +1739,8 @@
 }
 
 .go-ico {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
 }
 
 .go-ico svg {
@@ -1713,29 +1808,34 @@
 
 .go-reward.new {
   background-color: var(--red);
-  color: var(--on-color);
+  color: var(--ink-fixed);
 }
 
 .mvp {
   display: grid;
-  gap: 6px;
+  /* 各行共用同一组列（subgrid），数值列等宽，伤害条右端对齐 */
+  grid-template-columns: 24px 32px minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
 }
 
 .mvp h3 {
+  grid-column: 1 / -1;
   justify-self: start;
   font-size: var(--fs-m);
 }
 
 .mvp-row {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 24px 36px 1fr auto;
+  grid-template-columns: 24px 32px minmax(0, 1fr) auto;
+  grid-template-columns: subgrid;
   gap: var(--sp-2);
   align-items: center;
 }
 
 .mvp-row > .ico {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
 }
 
 .mvp-rank {
@@ -1780,17 +1880,39 @@
   font-size: var(--fs-xs);
 }
 
+/*
+ * 「再来一局 / 换难度 / 返回菜单」钉在卡片底部：卡片比屏幕高时（1280×800 的胜利页、手机）
+ * 上面的内容在按钮行后面滚动，三个按钮始终首屏可见。
+ * order: 1 —— 排到「种子」那行后面，成为卡片的最后一行，钉住时下面不漏内容。
+ */
 .go-actions {
+  order: 1;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: grid;
-  /* 两个次按钮并排；窄到放不下一个 160px 的按钮（手机 + 英文 "Change difficulty"）时改成一列 */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-  gap: 10px var(--sp-3);
+  /* 主按钮独占一行，两个次按钮并排 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0 calc(var(--sp-5) * -1);
   /* 右、下给排线阴影留位置 */
-  padding: 0 6px 6px 0;
+  padding: 10px calc(var(--sp-5) + 6px) var(--sp-4) var(--sp-5);
+  border-top: 2px dashed var(--pencil-line);
+  background-color: var(--surface);
 }
 
 .go-actions .btn.primary {
   grid-column: 1 / -1;
+}
+
+/* 次按钮：字小一号、允许折行，"Change difficulty" 这类长文案不顶出按钮 */
+.go-actions .btn.big:not(.primary) {
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-l);
+  line-height: 1.1;
+  white-space: normal;
 }
 
 /* —— 读取 —— */
@@ -1822,6 +1944,15 @@
   color: var(--ink);
   display: grid;
   gap: var(--sp-1);
+  pointer-events: auto;
+}
+
+/* 非引导性的一次性提示（AI 助手 / 随机事件 / 传奇专精）：不拦截棋盘点击，只有按钮能点 */
+.coach[data-passive] {
+  pointer-events: none;
+}
+
+.coach[data-passive] button {
   pointer-events: auto;
 }
 

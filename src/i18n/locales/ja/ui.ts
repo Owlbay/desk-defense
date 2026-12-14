@@ -484,7 +484,7 @@ export default {
   'ui.leaderboard.typeLabel': 'ランキングの種類',
   'ui.leaderboard.goChallenge': '挑戦する',
   'ui.leaderboard.noRecord': 'まだ記録がありません',
-  'ui.daily.title': 'デイリーチャレンジ',
+  'ui.daily.title': 'デイリー',
   'ui.daily.empty': '今日はまだ誰もいません。一番乗りを目指そう！',
   'ui.daily.myBest': '自己ベスト',
   'ui.daily.points': '{score} 点',

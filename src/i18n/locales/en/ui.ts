@@ -32,7 +32,7 @@ export default {
   'ui.settings.mazeHintHint': 'Faintly marks suggested book-wall spots on the board (a serpentine maze planned for the current map)',
   'ui.settings.bgPlay': 'Background mode',
   'ui.settings.bgPlayHint':
-    'While an AI is playing (AI player, Let AI play for me, AI vs AI), the run keeps going when you switch tabs or minimize the window, with progress in the tab title. Mobile browsers pause pages in the background, so it can’t continue there',
+    "While an AI is playing (AI player, Let AI play for me, AI vs AI), the run keeps going when you switch tabs or minimize the window, with progress in the tab title. Mobile browsers pause pages in the background, so it can't continue there",
   'ui.bg.title': '▶ Wave {wave} · ❤ {lives} · Desk Defense',
   'ui.bg.titleOver': '■ Over · Wave {wave} · Desk Defense',
   'ui.bg.back': 'Played {n} wave in the background|Played {n} waves in the background',
@@ -146,7 +146,7 @@ export default {
   'ui.game.interest': '(interest {n})',
   'ui.game.terrainChanged': 'The desk changed — paths updated',
   'ui.game.tower': 'Tower',
-  'ui.game.evolvedTier': '{name} evolved into “{tier}”',
+  'ui.game.evolvedTier': '{name} evolved into "{tier}"',
   'ui.game.victory': 'Victory!',
   'ui.game.defeat': 'Defeat',
   'ui.game.victorySub': 'The line held',
@@ -255,12 +255,12 @@ export default {
   'ui.modal.legendBranch': 'Legend {b}',
   'ui.modal.branchTitle': '{name} · Choose a legend path',
   'ui.modal.branchPerk':
-    'Legend in Sight: this Lv{level} tower becomes a legend right away for half the usual cost. The path can’t be changed later.',
-  'ui.modal.branchCost': 'Spend {n}g to reach Lv10. The path can’t be changed later.',
+    "Legend in Sight: this Lv{level} tower becomes a legend right away for half the usual cost. The path can't be changed later.",
+  'ui.modal.branchCost': "Spend {n}g to reach Lv10. The path can't be changed later.",
   'ui.modal.otherTower': 'Pick another tower',
   'ui.modal.thinkAgain': 'Not yet',
   'ui.modal.quitSaved': 'Progress is saved as of the last finished wave. Resume it from the main menu.',
-  'ui.modal.quitUnsaved': 'The first wave isn’t done yet, so this run won’t be saved.',
+  'ui.modal.quitUnsaved': "The first wave isn't done yet, so this run won't be saved.",
   'ui.modal.paused': 'Paused',
   'ui.modal.resume': 'Resume',
   'ui.modal.restartTitle': 'Restart?',
@@ -337,16 +337,16 @@ export default {
   'ui.tutorial.ch1-start.body': 'Tap here when ready. Enemies enter from the top and follow the path to the homework at the bottom.',
   'ui.tutorial.ch1-wall.title': 'Reroute with Book Walls',
   'ui.tutorial.ch1-wall.body':
-    'Book Walls are cheap. The new path is highlighted before you place one. A longer path means more hits from your towers. You can’t fully block the path.',
+    "Book Walls are cheap. The new path is highlighted before you place one. A longer path means more hits from your towers. You can't fully block the path.",
   'ui.tutorial.ch1-upgrade.title': 'Grow your towers',
   'ui.tutorial.ch1-upgrade.body':
     'Select a tower: its XP bar fills with kills, or you can upgrade with gold. The more XP it has, the cheaper the upgrade.',
   'ui.tutorial.ch1-sell.title': 'Sell and undo',
   'ui.tutorial.ch1-sell.body':
-    'Sell towers you don’t need. Higher levels refund less (70% → 25%). Within 5 seconds of placing, you can undo for a full refund.',
+    "Sell towers you don't need. Higher levels refund less (70% → 25%). Within 5 seconds of placing, you can undo for a full refund.",
   'ui.tutorial.ch1-maze-row.title': 'Maze ①: build a wall row',
   'ui.tutorial.ch1-maze-row.body':
-    'Enemies always take the shortest path. Build a horizontal row of book walls along the glowing cells (5 gold each) and leave a gap at one end only. Enemies must walk all the way to that end to get through, so the route gets much longer. Tap a glowing cell to place a wall, or tap “Place suggested”.',
+    'Enemies always take the shortest path. Build a horizontal row of book walls along the glowing cells (5 gold each) and leave a gap at one end only. Enemies must walk all the way to that end to get through, so the route gets much longer. Tap a glowing cell to place a wall, or tap "Place suggested".',
   'ui.tutorial.ch1-maze-snake.title': 'Maze ②: gap on the other end',
   'ui.tutorial.ch1-maze-snake.body':
     "Leave one empty row, then build a second wall row with its gap at the opposite end. Enemies now walk from one end to the other between the rows. That's a serpentine maze: alternating gaps force them to cross the full width of every lane.",

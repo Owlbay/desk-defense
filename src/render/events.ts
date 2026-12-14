@@ -282,6 +282,8 @@ export class EventFx {
         break;
       }
       case 'waveStart':
+        // 上一波的「第 N 波 ✓」还没淡出（自动 / AI 连续开波）：先收掉，免得和波次卡叠在一起
+        fx.dropStamps();
         for (const s of st.grid.spawns) fx.ring(P(s.x + 0.5), P(s.y + 0.5), 4, 30, C.bad, 0.5, 3);
         break;
       case 'waveEnd':

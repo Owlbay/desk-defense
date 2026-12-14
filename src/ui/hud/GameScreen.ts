@@ -264,7 +264,8 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       start: () => wavePanel.startBtn,
       info: () => (ui.state.selected !== null ? info.el : null),
       board: () => boardWrap,
-      events: () => overlay.eventsEl() ?? wavePanel.el,
+      // 没有正在显示的事件横幅 / 小图标时不画提示圈
+      events: () => overlay.eventsEl(),
       ai: () => aiMenu?.btn ?? null,
     },
     mazeGuide,

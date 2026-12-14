@@ -859,7 +859,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-2);
-  padding: var(--sp-2) 10px;
+  /* 上下 10px：行高 20px 左右，点击区域到 40px（按基线对齐，不能用 min-height 撑，字会贴顶） */
+  padding: 10px;
   border: 0;
   border-radius: var(--r-s);
   background: none;
@@ -920,7 +921,9 @@
   background: none;
   color: var(--bad-text);
   font-size: var(--fs-s);
-  padding: 2px 6px;
+  /* 破坏性操作：点击区域不小于 40px，别和旁边的按钮误触 */
+  min-height: 40px;
+  padding: 2px var(--sp-2);
   border-radius: var(--r-s);
   cursor: pointer;
 }
@@ -955,6 +958,11 @@
 
   .ai-code {
     flex-direction: column;
+  }
+
+  /* 竖排时 flex: 1 1 0 的基准是高度 0，命令框会被压成一条缝：改回按内容高度 */
+  .ai-code pre {
+    flex: none;
   }
 
   .ai-code .ai-copy {

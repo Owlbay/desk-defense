@@ -288,6 +288,28 @@ kbd {
   transition: transform var(--dur-xs, 90ms) var(--ease-out, ease-out);
 }
 
+/* 文字要折成两行时两行尽量一样长，不在末尾孤零零剩一两个字 */
+.seg {
+  text-wrap: balance;
+}
+
+/*
+ * 日文没有空格，默认按字符折行，会折在词中间（「プログラマーのデス / ク」）：
+ * 促音、长音符不放行首（line-break: strict）；支持的浏览器按文节断（auto-phrase）；实在放不下才在任意位置断。
+ */
+:lang(ja) .seg {
+  line-break: strict;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+
+/* 选项文字长的三等分组（设置页的配乐风格、开波方式）：日文在手机上三列一行只放得下五个字，改成两列 */
+@media (max-width: 560px) {
+  :lang(ja) .seg-grid.three.long-labels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .seg:active:not(:disabled) {
   transform: translate(1px, 2px);
 }

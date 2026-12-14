@@ -129,7 +129,8 @@ export function settingsPanel(app: App, opts: { inGame?: boolean; host?: HTMLEle
   };
   renderTheme();
 
-  const waveSeg = h('div.seg-grid.three');
+  // .long-labels：选项文字长（日文「難易度に応じて」），窄屏上日文改成两列（main.css）
+  const waveSeg = h('div.seg-grid.three.long-labels');
   const renderWave = () => {
     const cur = app.store.get().settings.autoWave;
     const opts: [boolean | null, string][] = [
@@ -224,7 +225,7 @@ export function settingsPanel(app: App, opts: { inGame?: boolean; host?: HTMLEle
 
   // 配乐风格：自动轮换（默认，新曲风优先）或固定一套；存在本机，不进存档
   const styleLabel = t('ui.music.style');
-  const styleSeg = h('div.seg-grid.three', { attrs: { role: 'radiogroup', 'aria-label': styleLabel } });
+  const styleSeg = h('div.seg-grid.three.long-labels', { attrs: { role: 'radiogroup', 'aria-label': styleLabel } });
   const renderStyle = () => {
     const cur = audio.musicStyle;
     const opts: MusicStylePref[] = ['auto', ...MUSIC_STYLES];

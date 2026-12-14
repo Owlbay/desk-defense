@@ -3,7 +3,7 @@
  * 页面内容是静态 HTML，这里不渲染任何东西，也不加载游戏代码。
  */
 import type { Dict, Locale } from '../i18n';
-import { LANG_KEY, loadDict, pickLocale, SOURCE } from './i18n';
+import { LANG_KEY, loadDict, pickLocale, SOURCE, SOURCE_EXTRA } from './i18n';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 /** 与游戏共用（src/ui/theme.ts 的 STORE_KEY） */
@@ -58,7 +58,7 @@ const sourceText = new Map(slots.map((s) => [s.key, s.source]));
 let locale: Locale = SOURCE;
 let dict: Dict | null = null;
 
-const tr = (key: string): string => dict?.[key] ?? sourceText.get(key) ?? key;
+const tr = (key: string): string => dict?.[key] ?? sourceText.get(key) ?? SOURCE_EXTRA[key] ?? key;
 
 function applyLocale(): void {
   for (const s of slots) {

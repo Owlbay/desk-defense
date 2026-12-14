@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { detect, normalize, pickLocale } from '../../src/about/i18n';
+import { detect, normalize, pickLocale, SOURCE_EXTRA } from '../../src/about/i18n';
 import en from '../../src/i18n/locales/en/guide';
 import ja from '../../src/i18n/locales/ja/guide';
 import zhCN from '../../src/i18n/locales/zh-CN/guide';
@@ -65,6 +65,18 @@ describe('介绍页 about.html', () => {
   it('用到的 key 在每种语言里都有', () => {
     const used = new Set([...html.matchAll(/guide\.about\.[\w.]+/g)].map((m) => m[0]));
     for (const k of used) for (const [l, d] of Object.entries(dicts)) expect(d[k], `${l} ${k}`).toBeTruthy();
+  });
+
+  it('脚本里兜底的简体中文（页面上没有对应元素的 key）与 zh-CN 字典一致', () => {
+    expect(Object.keys(SOURCE_EXTRA).length).toBeGreaterThan(0);
+    for (const [key, text] of Object.entries(SOURCE_EXTRA)) expect(text, key).toBe(src[key]);
+    // main.ts 里用到、但 about.html 里取不到原文的 key，都要有兜底
+    const main = readFileSync(new URL('../../src/about/main.ts', import.meta.url), 'utf8');
+    const inScript = new Set([...main.matchAll(/guide\.about\.[\w.]+/g)].map((m) => m[0].replace(/\.$/, '')));
+    for (const k of inScript) {
+      const keys = k === 'guide.about.theme' ? ['auto', 'light', 'dark'].map((m) => `${k}.${m}`) : [k];
+      for (const key of keys) if (!html.includes(key)) expect(SOURCE_EXTRA[key], key).toBeTruthy();
+    }
   });
 
   it('语言选择：?lang= > 游戏里选过的 > 浏览器语言', () => {

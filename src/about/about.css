@@ -263,15 +263,11 @@ a {
   top: 0;
   z-index: 10;
   padding-top: env(safe-area-inset-top, 0px);
-  background: rgb(var(--bg-rgb) / 0.92);
+  /* 和游戏里的页头一样：不透明的同一张方格纸盖住滚上来的内容，底下一条铅笔虚线。不用毛玻璃 */
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 16px 16px;
   border-bottom: 2px dashed var(--pencil-line);
-}
-
-@supports (backdrop-filter: blur(8px)) {
-  .top {
-    background: rgb(var(--bg-rgb) / 0.78);
-    backdrop-filter: blur(8px);
-  }
 }
 
 .top-in {
@@ -285,6 +281,9 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  /* 手机上只剩 32px 的图标：点击区域撑到 40px */
+  min-width: 40px;
+  min-height: 40px;
   font-size: 18px;
   text-decoration: none;
   white-space: nowrap;

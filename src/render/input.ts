@@ -87,7 +87,14 @@ export class BoardInput {
       }
     });
     // iOS：阻止双击缩放与长按菜单
-    on('touchstart', (e) => e.preventDefault(), { passive: false });
+    // 滚动已经开始后的 touchstart 不可取消，再调 preventDefault 只会在控制台留一条警告
+    on(
+      'touchstart',
+      (e) => {
+        if (e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
     on('dblclick', (e) => e.preventDefault());
   }
 

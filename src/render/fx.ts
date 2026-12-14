@@ -603,6 +603,15 @@ export class Fx {
     this.spawnText(x, y, str, kind);
   }
 
+  /** 立刻收掉还在场的清波盖章：下一波紧接着开始时，波次卡出现在同一位置，两者不能叠在一起 */
+  dropStamps(): void {
+    for (const ft of this.texts) {
+      if (!ft.active || ft.style !== 'stamp') continue;
+      this.releaseText(ft);
+      ft.t.setVisible(false);
+    }
+  }
+
   /**
    * 伤害数字：同一敌人短时间内的同类小伤害合并成一个数字（累加、轻轻回弹），
    * 超出合并窗口的新数字错开位置，避免叠在一起。暴击单独显示、更大。

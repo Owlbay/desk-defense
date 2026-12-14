@@ -116,6 +116,17 @@
   margin-bottom: var(--sp-2);
 }
 
+/*
+ * 主菜单是一张放在木桌上的纸（screens.css 同一个断点：纸最宽 1080px、四周留 --sp-5）：
+ * 便利贴贴在纸的右下角里面，不伸到木桌上；收起时在按钮区下方，不盖按钮。
+ */
+@media (min-width: 1000px) and (min-height: 600px) {
+  #app:has(> .menu-screen) > .update-card.dd-sticky {
+    right: max(calc(var(--sp-5) + var(--sp-4) + var(--sar)), calc((100vw - 1080px) / 2 + var(--sp-4)));
+    bottom: calc(var(--sp-5) + var(--sp-4) + var(--sab));
+  }
+}
+
 /* 手机：便利贴贴底、左右留边，更新内容最多占小半屏 */
 @media (max-width: 600px) {
   .update-card.dd-sticky {
@@ -127,5 +138,36 @@
 
   .update-card .changelog-list {
     max-height: 30vh;
+  }
+
+  /*
+   * 「已更新到 vX」只有一个按钮：标题、「更新内容」和按钮排成一排，便利贴压到 80px 上下，
+   * 落在主菜单最后一排按钮的下面，不挡按钮。展开更新内容时按钮回到标题那一行，列表占满整宽。
+   */
+  .update-card.whats-new {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 var(--sp-3);
+    padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
+  }
+
+  .update-card.whats-new > .update-head {
+    grid-area: 1 / 1;
+  }
+
+  .update-card.whats-new > .update-notes {
+    grid-area: 2 / 1;
+  }
+
+  .update-card.whats-new > .row {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .update-card.whats-new > .update-notes[open] {
+    grid-column: 1 / -1;
+  }
+
+  .update-card.whats-new:has(> .update-notes[open]) > .row {
+    grid-row: 1;
   }
 }

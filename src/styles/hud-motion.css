@@ -344,7 +344,9 @@
   animation: m-rise var(--dur-m) var(--frames);
   --m-y: 10px;
 }
-.info-ghost {
+/* .info-body > —— 权重要高过下面的 .tower-info { position: relative }，否则塔信息的残影仍占布局，
+   取消选中时会把波次面板顶下去 200 毫秒 */
+.info-body > .info-ghost {
   position: absolute;
   inset: 0;
   overflow: hidden;

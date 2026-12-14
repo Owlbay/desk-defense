@@ -1,5 +1,7 @@
 import type { CrateChoice, GameEvent, RandomEventState, WavePreview, WorldState } from '../../core/types';
+import { GRID_COLS } from '../../core/types';
 import { t } from '../../i18n';
+import { boardRectIn } from '../../render/layout';
 import { enemyIcon } from '../assets';
 import { ENEMY_META } from '../coreMeta';
 import { fmtNum, h, img, setText } from '../dom';
@@ -39,6 +41,12 @@ interface BossRow {
 export class BoardOverlay {
   readonly el: HTMLElement;
   private bossBox: HTMLElement;
+  private topBox: HTMLElement;
+  /** 叠加层与顶部容器的尺寸（只在尺寸变化后重新量一次，不每帧读布局） */
+  private geo = { w: 0, h: 0, topL: 0, topW: 0 };
+  private geoDirty = true;
+  private dockKey = '';
+  private ro: ResizeObserver | null = null;
   private toastBox: HTMLElement;
   private bannerBox: HTMLElement;
   readonly hintBox: HTMLElement;
@@ -61,21 +69,64 @@ export class BoardOverlay {
     this.toastBox = h('div.toasts', { attrs: { 'aria-live': 'polite' } });
     this.bannerBox = h('div.banner-host');
     this.hintBox = h('div.board-hint-host');
-    this.el = h(
-      'div.board-overlay',
-      null,
-      h('div.overlay-top', null, this.bossBox, this.eventHost),
-      this.chipBox,
-      this.toastBox,
-      this.bannerBox,
-      this.crateBox,
-      this.hintBox,
-    );
+    this.topBox = h('div.overlay-top', null, this.bossBox, this.eventHost);
+    this.el = h('div.board-overlay', null, this.topBox, this.chipBox, this.toastBox, this.bannerBox, this.crateBox, this.hintBox);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.ro = new ResizeObserver(() => {
+        this.geoDirty = true;
+      });
+      this.ro.observe(this.el);
+    }
   }
 
-  /** 当前显示中的事件横幅（新手提示定位用） */
+  /**
+   * Boss 血条避开入口：出生点在棋盘顶上时，血条不再居中压在入口那一行，
+   * 而是缩窄后停在入口左侧（或右侧，取较宽的一边）的那段顶边上，入口格和刚出生的敌人始终看得见。
+   * 出生点不在顶上、或两边都太窄时保持居中。
+   */
+  private dockBoss(st: WorldState): void {
+    if (this.bosses.size === 0) return;
+    if (this.geoDirty) {
+      this.geoDirty = false;
+      const topW = this.topBox.offsetWidth;
+      // .overlay-top 用 left: 50% + translateX(-50%) 居中，offsetLeft 是中线
+      this.geo = { w: this.el.clientWidth, h: this.el.clientHeight, topW, topL: this.topBox.offsetLeft - topW / 2 };
+    }
+    const { w, h: hh, topL, topW } = this.geo;
+    const xs = st.grid.spawns.filter((p) => p.y <= 1).map((p) => p.x);
+    const key = `${w},${hh},${topL},${topW},${xs.join()}`;
+    if (key === this.dockKey) return;
+    this.dockKey = key;
+    const box = this.bossBox;
+    const clear = (): void => {
+      delete box.dataset.dock;
+      box.style.marginLeft = '';
+      box.style.width = '';
+    };
+    if (xs.length === 0 || w <= 0 || hh <= 0) return clear();
+    const { ox, oy, cell } = boardRectIn(w, hh);
+    // 棋盘上方本来就有留白（手机竖屏）：血条在留白里，压不到入口，保持居中的宽条
+    if (oy >= 36) return clear();
+    const pad = 6;
+    const boardL = ox + pad;
+    const boardR = ox + cell * GRID_COLS - pad;
+    const spawnL = ox + Math.min(...xs) * cell - pad;
+    const spawnR = ox + (Math.max(...xs) + 1) * cell + pad;
+    const leftW = spawnL - boardL;
+    const rightW = boardR - spawnR;
+    const useLeft = leftW >= rightW - 1;
+    const width = Math.min(440, useLeft ? leftW : rightW);
+    if (width < 120) return clear();
+    box.dataset.dock = useLeft ? 'left' : 'right';
+    box.style.marginLeft = `${((useLeft ? boardL : spawnR) - topL).toFixed(1)}px`;
+    box.style.width = `${width.toFixed(1)}px`;
+  }
+
+  /** 当前显示中的事件横幅 / 状态栏小图标本身（新手提示的红圈要圈住真实元素，不是外层容器）；都没有时返回 null */
   eventsEl(): HTMLElement | null {
-    return this.eventHost.childElementCount > 0 ? this.eventHost : this.chipBox.childElementCount > 0 ? this.chipBox : null;
+    for (const c of this.cards.values()) return c.el;
+    for (const c of this.chips.values()) return c.el;
+    return null;
   }
 
   // ───────────── 随机事件（文档 09 §3.3） ─────────────
@@ -323,6 +374,7 @@ export class BoardOverlay {
         this.bosses.delete(uid);
       }
     }
+    this.dockBoss(st);
   }
 
   /** 清掉还在显示的提示（回放跳转后，旧时间点的提示不该留在画面上） */

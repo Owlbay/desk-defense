@@ -50,6 +50,9 @@ interface Active {
 
 const isMaze = (s: TutorialStep | undefined): s is MazeStep => !!s && (MAZE_STEPS as readonly string[]).includes(s);
 
+/** 非引导性的一次性提示（不要求玩家点某个地方）：气泡不拦截棋盘点击，只有「知道了」能点 */
+const isTip = (s: TutorialStep): boolean => s === 'tip-ai' || s === 'tip-event' || s === 'tip-evolve';
+
 /** 气泡文字：ui.tutorial.<step>.title / .body */
 const text = (step: TutorialStep): { title: string; body: string } => {
   return { title: t(`ui.tutorial.${step}.title`), body: t(`ui.tutorial.${step}.body`) };
@@ -293,7 +296,7 @@ export class Tutorial {
     }
     const bubble = h(
       'div.coach.dd-pop-solo',
-      { attrs: { role: 'note' }, data: maze ? { maze: '' } : undefined },
+      { attrs: { role: 'note' }, data: maze ? { maze: '' } : isTip(s) ? { passive: '' } : undefined },
       h('div.coach-title', null, tx.title),
       h('div.coach-body', null, tx.body),
       route ?? null,
@@ -328,12 +331,20 @@ export class Tutorial {
     const root = this.ctx.root.getBoundingClientRect();
     const bw = a.bubble.offsetWidth;
     const bh = a.bubble.offsetHeight;
+    const put = (left: number, top: number, side: string): void => {
+      a.bubble.style.left = `${left}px`;
+      a.bubble.style.top = `${top}px`;
+      a.bubble.dataset.side = side;
+    };
+    // 桌面横屏的两处「不挡东西」的位置：侧栏空档（优先）、棋盘左下角
+    const desk = this.deskSpots(root, bw, bh);
     if (!tgt || !tgt.isConnected || tgt.getClientRects().length === 0) {
+      // 找不到目标：不画圈；气泡放到不挡棋盘的位置
       a.ring.style.opacity = '0';
       delete a.ring.dataset.k;
-      a.bubble.style.left = `${(root.width - bw) / 2}px`;
-      a.bubble.style.top = `${Math.max(10, Math.min(root.height - bh - 10, root.height * 0.3))}px`;
-      a.bubble.dataset.side = 'none';
+      const spot = desk?.slot ?? desk?.corner;
+      if (spot) put(spot.left, spot.top, 'none');
+      else put((root.width - bw) / 2, Math.max(10, Math.min(root.height - bh - 10, root.height * 0.3)), 'none');
       return;
     }
     const r = tgt.getBoundingClientRect();
@@ -349,6 +360,19 @@ export class Tutorial {
     }
     const cx = x + r.width / 2;
     const cy = y + r.height / 2;
+    if (desk) {
+      // 目标是塔栏 / 开波 / AI 按钮、整块棋盘（摆迷宫）或事件横幅：气泡不贴着目标放（会盖住要点的格子、入口和状态栏），
+      // 侧栏空档有位置就放那里，没有（选中了塔）就放棋盘左下角；提示圈仍然圈着目标。
+      // 目标是塔信息面板（升级 / 出售 / 专精）时照旧放在面板左侧，箭头指着面板
+      const spot = tgt.closest('.g-info') ? null : (desk.slot ?? desk.corner);
+      if (spot) {
+        // 贴着波次面板上沿放时，目标正好是下面的开波按钮：带向下的箭头
+        const below = spot === desk.slot && !!tgt.closest('.g-wave');
+        put(spot.left, spot.top, below ? 'top' : 'none');
+        a.bubble.style.setProperty('--ax', `${Math.max(14, Math.min(bw - 14, cx - spot.left))}px`);
+        return;
+      }
+    }
     const margin = 10;
     const gap = 14;
     const clampX = (v: number) => Math.max(margin, Math.min(root.width - bw - margin, v));
@@ -403,12 +427,44 @@ export class Tutorial {
         left = clampX(pick === 'left' ? edgeL - gap - bw : edgeR + gap);
       }
     }
-    a.bubble.style.left = `${left}px`;
-    a.bubble.style.top = `${top}px`;
-    a.bubble.dataset.side = side;
+    put(left, top, side);
     const arrowX = Math.max(14, Math.min(bw - 14, cx - left));
     a.bubble.style.setProperty('--ax', `${arrowX}px`);
     a.bubble.style.setProperty('--ay', `${Math.max(14, Math.min(bh - 14, cy - top))}px`);
+  }
+
+  /**
+   * 桌面横屏（非紧凑）下气泡的两处落点，坐标相对 root：
+   * - slot：侧栏里塔栏与波次面板之间的空档，贴着波次面板上沿。只在没选中塔时可用
+   *   （那里只有键盘小抄或建造说明；选中塔后是升级 / 出售，不能盖）。
+   * - corner：棋盘左下角——离入口（上方）、出口（下方正中）、Boss 血条和状态栏都远。
+   * 其他布局返回 null，沿用「贴着目标找空位」的老办法。
+   */
+  private deskSpots(
+    root: DOMRect,
+    bw: number,
+    bh: number,
+  ): { slot: { left: number; top: number } | null; corner: { left: number; top: number } | null } | null {
+    const game = this.ctx.root;
+    if (!this.ctx.landscape() || game.dataset.compact !== undefined) return null;
+    const rect = (sel: string): DOMRect | null => {
+      const e = game.querySelector<HTMLElement>(sel);
+      return e && e.getClientRects().length > 0 ? e.getBoundingClientRect() : null;
+    };
+    let slot: { left: number; top: number } | null = null;
+    const build = rect('.g-build');
+    const wave = rect('.g-wave');
+    const kind = game.querySelector<HTMLElement>('.g-info')?.dataset.kind ?? 'hint';
+    if (build && wave && (kind.startsWith('hint') || kind === 'build')) {
+      const top = wave.top - 10 - bh;
+      if (top >= build.bottom + 6 && build.width >= bw)
+        slot = { left: build.left + (build.width - bw) / 2 - root.left, top: top - root.top };
+    }
+    let corner: { left: number; top: number } | null = null;
+    const board = this.tg.board()?.getBoundingClientRect();
+    if (board && board.width >= bw + 20 && board.height >= bh + 20)
+      corner = { left: board.left + 10 - root.left, top: board.bottom - bh - 12 - root.top };
+    return { slot, corner };
   }
 
   /** 玩家已经用过对应的按钮：正在显示就收起，否则直接记为已看过 */

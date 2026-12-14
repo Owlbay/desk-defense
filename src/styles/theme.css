@@ -127,8 +127,9 @@ html.reduce-motion.theme-fade *::after {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
-  margin: -4px 0;
+  /* 点击区域 40px；用负外边距吃回去，卡片里的行距不变 */
+  min-height: 40px;
+  margin: -8px 0;
   padding: 4px 0;
   border: 0;
   background: none;
