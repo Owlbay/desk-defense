@@ -4557,8 +4557,127 @@ kbd.key-hint.inline {
  * 所以把文字 / 图标 / 纸面 / 描边相关的变量在它们内部改回浅色主题的取值（里面嵌套的按钮、徽章也跟着用浅色那套）。
  * 新增亮底元素时把选择器加进来，或直接给元素加 class="on-bright"。
  */
+:is(
+  .on-bright,
+  .btn.primary,
+  .btn.on,
+  .seg.on,
+  .logo-en,
+  .menu-btn.primary,
+  .tab.on,
+  .is-paused .pause-btn,
+  .build-btn.on,
+  .t3 .tier-badge,
+  .t4.br-A .tier-badge,
+  .t5 .tier-badge,
+  .btn.upgrade .disc,
+  .spec-disc,
+  .btn.sell.undo,
+  .wave-tag.air,
+  .banner.win,
+  .board-hint,
+  .go-reward,
+  .coach,
+  .coach-arrow,
+  .evo-traits .trait-lv,
+  .ai-model-chip.on,
+  .stat-pop,
+  .badge.today
+) {
+  color-scheme: light;
+  --surface: #fbf8f1;
+  --surface-2: #f4eddf;
+  --surface-hi: #ffffff;
+  --surface-rgb: 251 248 241;
+  --border: var(--ink-fixed);
+  --shadow-color: var(--ink-fixed);
+  --shadow-rgb: 59 47 42;
+  --inverse: var(--ink-fixed);
+  --on-inverse: #fbf8f1;
+  --hi-rgb: 255 255 255;
+  --hi-k: 1;
+  --ink: var(--ink-fixed);
+  --ink-rgb: 59 47 42;
+  --ink-muted: rgba(59, 47, 42, 0.75);
+  --ink-faint: rgba(59, 47, 42, 0.18);
+  --border-soft: rgba(59, 47, 42, 0.62);
+  --border-faint: rgba(59, 47, 42, 0.18);
+  --icon-line: var(--ink-fixed);
+  --art-halo: none;
+  --good-text: #17786c;
+  --good-text-strong: #17786c;
+  --bad-text: #b3202c;
+  --bad-text-strong: #b3202c;
+  --warn-text: #7a3e00;
+  --info-text: #2e4a7d;
+  --purple-text: #5a4a69;
+  --gold-text: #6e5510;
+}
 
 /* 深色主题下，亮色块里没有自己写 color 的元素要改用深色字（特异性压到最低，只盖过 button{color:inherit}） */
+html:where([data-theme='dark'])
+  :where(
+    .on-bright,
+    .btn.primary,
+    .btn.on,
+    .seg.on,
+    .logo-en,
+    .menu-btn.primary,
+    .tab.on,
+    .is-paused .pause-btn,
+    .build-btn.on,
+    .t3 .tier-badge,
+    .t4.br-A .tier-badge,
+    .t5 .tier-badge,
+    .btn.upgrade .disc,
+    .spec-disc,
+    .btn.sell.undo,
+    .wave-tag.air,
+    .banner.win,
+    .board-hint,
+    .go-reward,
+    .coach,
+    .coach-arrow,
+    .evo-traits .trait-lv,
+    .ai-model-chip.on,
+    .stat-pop,
+    .badge.today
+  ) {
+  color: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme='light']))
+    :where(
+      .on-bright,
+      .btn.primary,
+      .btn.on,
+      .seg.on,
+      .logo-en,
+      .menu-btn.primary,
+      .tab.on,
+      .is-paused .pause-btn,
+      .build-btn.on,
+      .t3 .tier-badge,
+      .t4.br-A .tier-badge,
+      .t5 .tier-badge,
+      .btn.upgrade .disc,
+      .spec-disc,
+      .btn.sell.undo,
+      .wave-tag.air,
+      .banner.win,
+      .board-hint,
+      .go-reward,
+      .coach,
+      .coach-arrow,
+      .evo-traits .trait-lv,
+      .ai-model-chip.on,
+      .stat-pop,
+      .badge.today
+    ) {
+    color: var(--ink);
+  }
+}
 
 /* 内联 SVG 图标：描边写死成墨色（#3B2F2A），用 CSS 改成跟随主题（CSS 规则优先于 SVG 表现属性） */
 svg[stroke='#3B2F2A' i] {
