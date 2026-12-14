@@ -28,8 +28,11 @@ function versionJson(): Plugin {
   };
 }
 
-/** 只属于 AI 参战的模块：src/agent、AI 面板，以及除 Phaser 外的所有第三方依赖（游戏本体只依赖 Phaser） */
-const AI_MODULE_RE = /\/src\/agent\/|\/src\/ui\/ai\/|\/node_modules\/(?!phaser\/)/;
+/**
+ * 只属于 AI 参战的模块：src/agent、AI 面板，以及除 Phaser 和 workbox-window 外的所有第三方依赖。
+ * workbox-window 是注册 Service Worker 用的（src/ui/update.ts），属于游戏本体，必须进预缓存，否则离线时加载失败。
+ */
+const AI_MODULE_RE = /\/src\/agent\/|\/src\/ui\/ai\/|\/node_modules\/(?!phaser\/|workbox-window\/)/;
 
 export default defineConfig({
   base: './',
