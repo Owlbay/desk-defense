@@ -1,4 +1,5 @@
 // 把 art/ 下的所有 SVG 内联进 art/gallery.html，方便直接用浏览器打开预览（无需服务器）。
+// art/ 是 scripts/doodle-art.mjs 生成的涂鸦画法成品，art-src/ 是原图；总览页两者并排，原图可以用开关隐藏。
 // 用法：node scripts/build-gallery.mjs
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const art = join(root, 'art');
+const artSrc = join(root, 'art-src');
 
 const list = (dir) =>
   existsSync(join(art, dir))
@@ -16,9 +18,10 @@ const list = (dir) =>
 
 // 内联多个 SVG 时，渐变 / 滤镜的 id 可能重名，给每个文件加前缀避免冲突
 let uid = 0;
-const inline = (dir, file) => {
+const inline = (dir, file, base = art) => {
+  if (!existsSync(join(base, dir, file))) return null;
   const p = `s${uid++}_`;
-  let svg = readFileSync(join(art, dir, file), 'utf8').replace(/<\?xml[^>]*>/, '');
+  let svg = readFileSync(join(base, dir, file), 'utf8').replace(/<\?xml[^>]*>/, '');
   const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   const defs = ids.filter((id) => new RegExp(`url\\(#${id}\\)|href="#${id}"`).test(svg));
   for (const id of defs) {
@@ -136,8 +139,10 @@ const NAMES = {
 };
 
 const towerFiles = new Set(list('towers'));
-const cell = (svg, label) =>
-  `<figure>${svg ? `<div class="tile">${svg}</div>` : '<div class="tile missing">缺</div>'}<figcaption>${label}</figcaption></figure>`;
+const cell = (svg, label, src = null) =>
+  `<figure><div class="pair">${svg ? `<div class="tile">${svg}</div>` : '<div class="tile missing">缺</div>'}${
+    src ? `<div class="tile src">${src}</div>` : ''
+  }</div><figcaption>${label}</figcaption></figure>`;
 
 let towerRows = '';
 for (const [id, name] of TOWERS) {
@@ -145,7 +150,7 @@ for (const [id, name] of TOWERS) {
   const cells = files.map((t) => {
     const f = `${id}_${t}.svg`;
     const label = id === 'wall' ? `Lv${t[1]}` : TIERS.find((x) => x[0] === t)[1];
-    return cell(towerFiles.has(f) ? inline('towers', f) : null, label);
+    return cell(towerFiles.has(f) ? inline('towers', f) : null, label, inline('towers', f, artSrc));
   });
   towerRows += `<div class="row"><h3>${name}<small>${id}</small></h3><div class="cells">${cells.join('')}</div></div>`;
 }
@@ -154,49 +159,80 @@ const grid = (dir) =>
   list(dir)
     .map((f) => {
       const id = f.replace('.svg', '');
-      return cell(inline(dir, f), `${NAMES[id] ?? id}<small>${id}</small>`);
+      return cell(inline(dir, f), `${NAMES[id] ?? id}<small>${id}</small>`, inline(dir, f, artSrc));
     })
     .join('');
+
+// 小尺寸检查：每一类挑几张有代表性的（神话塔、Boss、图标），外加全部素材的 24px 总览
+const SIZES = [48, 32, 24, 16];
+const sized = (dir, id) => {
+  const f = `${id}.svg`;
+  if (!existsSync(join(art, dir, f))) return '';
+  return `<figure><div class="tile sz">${SIZES.map((n) => `<span style="--s:${n}px">${inline(dir, f)}</span>`).join('')}</div><figcaption>${NAMES[id] ?? id}<small>${dir}/${id}</small></figcaption></figure>`;
+};
+const SIZE_SAMPLES = [
+  ['towers', ['pencil_t1', 'pencil_t3', 'pencil_t5a', 'lamp_t4a', 'lamp_t5b', 'pen_t4b', 'calculator_t5a', 'piggy_t5b', 'wall_l2']],
+  ['enemies', ['crumb', 'ant', 'paperclip', 'plane', 'moth', 'boss_coffee', 'boss_alarm', 'boss_shredder', 'boss_inkbottle']],
+  ['affixes', ['hard', 'swift', 'stealth', 'rally']],
+  ['abilities', ['pencil_a', 'glue_b', 'lamp_a', 'swatter_b']],
+  ['events', ['coins', 'fan', 'nap', 'supply_crate']],
+];
+const all24 = ['towers', 'enemies', 'affixes', 'abilities', 'events']
+  .map(
+    (dir) =>
+      `<div class="strip"><b>${dir}</b>${list(dir)
+        .map((f) => `<span title="${dir}/${f}">${inline(dir, f)}</span>`)
+        .join('')}</div>`,
+  )
+  .join('');
 
 const html = `<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>书桌防线 · 素材预览</title>
 <style>
-  :root { --bg:#E8D5B5; --ink:#3B2F2A; --card:#FBF8F1; --line:#D4BC94; }
+  :root { --bg:#f4f1e6; --ink:#26262f; --card:#fdfcf7; --line:#b4c8e2; --src:#f1e6d2 }
   * { box-sizing:border-box }
   body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--ink);
          font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif }
-  main { max-width:1100px; margin:0 auto }
+  main { max-width:1500px; margin:0 auto }
   h1 { margin:0 0 4px; font-size:24px } h2 { margin:32px 0 12px; font-size:18px }
   h3 { margin:0; font-size:15px; min-width:96px } small { display:block; opacity:.55; font-weight:400; font-size:11px }
   .row { display:flex; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); flex-wrap:wrap }
   .cells, .grid { display:flex; gap:12px; flex-wrap:wrap }
   figure { margin:0; text-align:center; font-size:12px }
-  .tile { width:112px; height:112px; background:var(--card); border-radius:12px; display:grid; place-items:center;
+  .pair { display:flex; gap:2px }
+  .tile { width:104px; height:104px; background:var(--card); border-radius:10px; display:grid; place-items:center;
           box-shadow:inset 0 0 0 1px var(--line) }
-  .tile svg { width:96px; height:96px }
-  .tile.missing { color:#B23A48; font-weight:600 }
-  .size { display:flex; gap:8px; align-items:center; margin-top:8px }
-  .sizes .tile { width:auto; height:auto; padding:8px; display:flex; gap:10px; align-items:end }
-  .s48 svg { width:48px; height:48px } .s32 svg { width:32px; height:32px } .s16 svg { width:16px; height:16px }
-  label { cursor:pointer; user-select:none }
-  body.dark { --bg:#2B2522; --card:#3B3330; --line:#4A403B; color:#F2E8DA }
+  .tile svg { width:92px; height:92px }
+  .tile.src { width:60px; height:104px; background:var(--src) } .tile.src svg { width:52px; height:52px }
+  body.nosrc .tile.src { display:none }
+  .tile.missing { color:#ff5a5f; font-weight:600 }
+  .tile.sz { width:auto; height:auto; padding:8px 10px; display:flex; gap:10px; align-items:end }
+  .tile.sz span { display:block; line-height:0 } .tile.sz svg { width:var(--s); height:var(--s) }
+  .strip { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; margin-bottom:6px; background:var(--card);
+           border-radius:10px; box-shadow:inset 0 0 0 1px var(--line) }
+  .strip b { min-width:72px; font-size:12px } .strip span { line-height:0 } .strip svg { width:24px; height:24px }
+  label { cursor:pointer; user-select:none; margin-right:12px }
+  body.path { --card:#fbf1d6 }
+  body.dark { --bg:#161a28; --card:#1d2233; --line:#3a4568; --src:#2b2522; color:#eef1f8 }
 </style></head><body><main>
 <h1>书桌防线 · 素材预览</h1>
-<p>由 <code>scripts/build-gallery.mjs</code> 生成。 <label><input type="checkbox" onchange="document.body.classList.toggle('dark',this.checked)"> 深色背景对比</label></p>
-<h2>防御塔 · 形态</h2>${towerRows}
-<h2>实际尺寸检查（48 / 32 / 16 px）</h2>
-<div class="grid sizes">${['pencil_t1', 'pencil_t3', 'lamp_t4a', 'pen_t4b']
-  .filter((n) => towerFiles.has(`${n}.svg`))
-  .map((n) => {
-    const s = inline('towers', `${n}.svg`);
-    return `<figure><div class="tile"><span class="s48">${s}</span><span class="s32">${inline('towers', `${n}.svg`)}</span><span class="s16">${inline('towers', `${n}.svg`)}</span></div><figcaption>${n}</figcaption></figure>`;
-  })
-  .join('')}</div>
-<h2>敌人与 Boss</h2><div class="grid">${grid('enemies')}</div>
-<h2>精英词缀</h2><div class="grid">${grid('affixes')}</div>
-<h2>神话塔主动能力</h2><div class="grid">${grid('abilities')}</div>
-<h2>随机事件</h2><div class="grid">${grid('events')}</div>
+<p>由 <code>scripts/build-gallery.mjs</code> 生成。大图是 <code>art/</code> 里的涂鸦画法成品（<code>npm run art:doodle</code> 生成），旁边的小图是 <code>art-src/</code> 里的原图。
+<label><input type="checkbox" checked onchange="document.body.classList.toggle('nosrc',!this.checked)"> 显示原图</label>
+<label><input type="checkbox" onchange="document.body.classList.toggle('dark',this.checked)"> 深色背景对比</label></p>
+<h2 id="towers">防御塔 · 形态</h2>${towerRows}
+<h2 id="sizes">小尺寸检查（48 / 32 / 24 / 16 px）</h2>
+${SIZE_SAMPLES.map(([dir, ids]) => `<div class="grid" style="margin-bottom:10px">${ids.map((id) => sized(dir, id)).join('')}</div>`).join('')}
+<h2 id="all24">全部素材 · 24 px</h2>${all24}
+<h2 id="enemies">敌人与 Boss</h2><div class="grid">${grid('enemies')}</div>
+<h2 id="affixes">精英词缀</h2><div class="grid">${grid('affixes')}</div>
+<h2 id="abilities">神话塔主动能力</h2><div class="grid">${grid('abilities')}</div>
+<h2 id="events">随机事件</h2><div class="grid">${grid('events')}</div>
+<script>
+  // 截图 / 核对用：?dark 深色纸、?path 路径纸带色、?nosrc 隐藏原图
+  const q = new URLSearchParams(location.search);
+  for (const k of ['dark', 'nosrc', 'path']) if (q.has(k)) document.body.classList.add(k);
+</script>
 </main></body></html>`;
 
 writeFileSync(join(art, 'gallery.html'), html);

@@ -1,22 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <clipPath id="bandClip"><path clip-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z"/></clipPath>
-  </defs>
-  <g id="shadow">
-    <ellipse cx="64" cy="108" rx="24" ry="6" fill="#3B2F2A" fill-opacity="0.18"/>
-  </g>
-  <g id="body">
-    <path d="M44 100 Q64 106 84 100 M50 110 Q64 114 78 110" fill="none" stroke="#3B2F2A" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
-    <path fill-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" fill="#E8833A"/>
-    <g clip-path="url(#bandClip)">
-      <ellipse cx="68" cy="100" rx="44" ry="20" fill="#E07A5F" fill-opacity="0.8"/>
-      <ellipse cx="64" cy="62" rx="21" ry="21" fill="none" stroke="#3B2F2A" stroke-opacity="0.15" stroke-width="5"/>
-    </g>
-    <path d="M36 72 A28 28 0 0 1 37 52" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>
-    <path fill-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" fill="none" stroke="#3B2F2A" stroke-width="4" stroke-linejoin="round"/>
-    <circle cx="56" cy="38" r="3.8" fill="#3B2F2A"/>
-    <circle cx="72" cy="38" r="3.8" fill="#3B2F2A"/>
-    <circle cx="57.2" cy="36.8" r="1.3" fill="#FFFFFF"/>
-    <circle cx="73.2" cy="36.8" r="1.3" fill="#FFFFFF"/>
-  </g>
+<defs><filter id="dd-a" filterUnits="userSpaceOnUse" x="-16" y="-16" width="160" height="160" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="1" seed="190" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="dd-b" filterUnits="userSpaceOnUse" x="-16" y="-16" width="160" height="160" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="1" seed="221" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix type="matrix" values="0 0 0 0 0.149 0 0 0 0 0.149 0 0 0 0 0.184 -0.354 -0.696 -0.13 1.18 0"/></filter><clipPath id="bandClip"><path clip-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z"/></clipPath></defs>
+<g id="shadow"><path d="M41.21 109.86L46.54 104.35M44.35 111.7L52.31 102.98M48.08 112.32L58.36 102.11M53.13 112.89L64.02 101.82M57.97 114.25L69.04 102.33M62.22 113.61L74.24 102.23M67.79 113.75L78.61 103.07M73.73 113.99L82.66 104.78M79.59 112.83L86.24 106.26" fill="none" stroke="#26262f" stroke-width="1.5" stroke-linecap="round" stroke-opacity=".5"/></g>
+<g id="body"><g filter="url(#dd-a)" stroke-linecap="round" stroke-linejoin="round"><g fill="#fdfcf7" stroke="#fdfcf7"><path d="M44 100 Q64 106 84 100 M50 110 Q64 114 78 110" stroke-width="8" fill="none"/><path d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" stroke-width="5.5"/><path d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" stroke-width="10.1" fill="none"/><circle cx="56" cy="38" r="3.8" stroke-width="5.5"/><circle cx="72" cy="38" r="3.8" stroke-width="5.5"/><circle cx="57.2" cy="36.8" r="1.3" stroke-width="5.5"/><circle cx="73.2" cy="36.8" r="1.3" stroke-width="5.5"/></g><path d="M44 100 Q64 106 84 100 M50 110 Q64 114 78 110" fill="none" stroke="#26262f" stroke-opacity="0.35" stroke-width="2.5"/><path fill-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" fill="#eea169"/><g clip-path="url(#bandClip)"><ellipse cx="64" cy="62" rx="21" ry="21" fill="none" stroke="#26262f" stroke-opacity="0.15" stroke-width="5"/></g><path fill-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" fill="none" stroke="#26262f" stroke-width="4.6"/><circle cx="56" cy="38" r="3.8" fill="#26262f"/><circle cx="72" cy="38" r="3.8" fill="#26262f"/><circle cx="57.2" cy="36.8" r="1.3" fill="#fff"/><circle cx="73.2" cy="36.8" r="1.3" fill="#fff"/></g><g filter="url(#dd-b)" opacity=".55" fill="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M44 100 Q64 106 84 100 M50 110 Q64 114 78 110" fill="none" stroke="#26262f" stroke-opacity="0.35" stroke-width="2.2"/><path fill-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" fill="#fff"/><g clip-path="url(#bandClip)"><ellipse cx="64" cy="62" rx="21" ry="21" fill="none" stroke="#26262f" stroke-opacity="0.15" stroke-width="2.2"/></g><path fill-rule="evenodd" d="M32 62 a32 32 0 1 0 64 0 a32 32 0 1 0 -64 0 Z M47 62 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z" fill="none" stroke="#26262f" stroke-width="2.2"/><circle cx="56" cy="38" r="3.8" fill="#fff"/><circle cx="72" cy="38" r="3.8" fill="#fff"/><circle cx="57.2" cy="36.8" r="1.3" fill="#fff"/><circle cx="73.2" cy="36.8" r="1.3" fill="#fff"/></g></g>
 </svg>
