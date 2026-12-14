@@ -39,6 +39,7 @@ import { fmtNumber, onLocaleChange, t } from '../../i18n';
 import { audio } from '../audio';
 import { clear, fmtNum, h, setText } from '../dom';
 import { G } from '../icons';
+import { closePop } from '../modal';
 import { applyAction, describeCall, failReason, parseAction, reasonName } from './actions';
 import { mountComposer } from './composer';
 import { demoAdvisor } from './demoAdvisor';
@@ -205,6 +206,8 @@ export function mountAiHud(ctx: AiAttachCtx, launch: AiLaunch): AiHudHandle {
     budgetAsk.setAttribute('aria-label', t('agent.hud.budgetOut'));
     speedBtn.setAttribute('aria-label', t('agent.hud.speed'));
     setText(feedTitle, t('agent.hud.feed'));
+    // 空列表的占位文字由样式用 attr(data-empty) 显示
+    feedList.dataset.empty = t('agent.hud.feedEmpty');
     panel.setAttribute('aria-label', t('agent.hud.panel'));
     setText(
       panelTitle,
@@ -631,11 +634,8 @@ export function mountAiHud(ctx: AiAttachCtx, launch: AiLaunch): AiHudHandle {
   };
   const addSuggestion = (s: Suggestion): void => {
     const parsed = s.actions.map((raw) => ({ raw, a: parseAction(raw) }));
-    const card = h('div.ai-suggest-card');
-    const dismiss = (): void => {
-      card.classList.add('out');
-      setTimeout(() => card.remove(), 200);
-    };
+    const card = h('div.ai-suggest-card.dd-pop-solo');
+    const dismiss = (): void => closePop(card);
     const rows = parsed.map(({ raw, a }) => {
       const label = a ? (describeCall(world, a.name, a.input) ?? raw) : raw;
       if (!a) return h('li.unparsed', null, h('span', null, label));

@@ -15,6 +15,8 @@ export default {
   'ui.settings.qualityHint': '低画质关闭发光层和光环粒子，适合老手机。',
   'ui.settings.reduceMotion': '减少动画',
   'ui.settings.reduceMotionHint': '关闭页面切换、弹跳和漂浮等动效，画面更安静',
+  'ui.settings.haptics': '震动反馈',
+  'ui.settings.hapticsHint': '漏怪、Boss 登场、建造和升级时手机轻震一下（设备不支持时无效；开启「减少动画」后不震）',
   'ui.settings.sound': '声音',
   'ui.settings.sfx': '音效',
   'ui.settings.music': '音乐',
@@ -137,7 +139,6 @@ export default {
   'ui.quick.sellTitle': '出售，退还 {n} 金（快捷键 S / Delete）',
   'ui.quick.upgradeTitle': '升级（快捷键 U）',
   'ui.quick.buildKey': '快捷键 {key}：选中后可连续放置，右键 / Esc 取消',
-  'ui.game.waveDone': '第 {wave} 波完成',
   'ui.game.goldGain': '+{n} 金',
   'ui.game.interest': '（利息 {n}）',
   'ui.game.terrainChanged': '桌面变了，路线已更新',
@@ -184,6 +185,8 @@ export default {
   'ui.render.grid': '电网!',
   'ui.render.net': '撒网!',
   'ui.render.pickTower': '请选择一座塔',
+  'ui.render.waveClear': '第 {wave} 波 ✓',
+  'ui.render.bossWarn': 'BOSS 来了!',
 
   // ───── 命名空间 ui（zh-CN）：对局 HUD——信息面板、弹窗、波次面板、新手引导 ─────
   'ui.info.perkTarget': '在棋盘上点一座塔，作为增益的目标。',
@@ -209,6 +212,7 @@ export default {
   'ui.info.xpFullGold': '经验已满 · 需花钱升级',
   'ui.info.xpDisc': '经验 −{n}%',
   'ui.info.maxed': '已满级',
+  'ui.info.afterUpgrade': '升级后 {v}',
   'ui.info.chooseBranch': '选择传奇分支',
   'ui.info.upgrade': '升级',
   'ui.info.undo': '撤销 ({n}s)',

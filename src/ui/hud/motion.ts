@@ -3,18 +3,10 @@
  * 约定：只动 transform / opacity / filter；「减少动画」开启时所有 JS 动画直接跳过。
  */
 
-let mq: MediaQueryList | null = null;
+import { reducedMotion } from '../motionPref';
 
-/** 设置里的「减少动画」或系统的减少动态效果 */
-export function reduced(): boolean {
-  try {
-    if (document.documentElement.classList.contains('reduce-motion')) return true;
-    mq ??= window.matchMedia('(prefers-reduced-motion: reduce)');
-    return mq.matches;
-  } catch {
-    return false;
-  }
-}
+/** 设置里的「减少动画」或系统的减少动态效果（唯一判断在 ../motionPref） */
+export const reduced = reducedMotion;
 
 const timers = new WeakMap<HTMLElement, Map<string, number>>();
 

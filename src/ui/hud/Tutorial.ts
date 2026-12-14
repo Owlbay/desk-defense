@@ -4,6 +4,7 @@ import { ui } from '../../game/UiStore';
 import { onLocaleChange, t } from '../../i18n';
 import { audio } from '../audio';
 import { h, setText } from '../dom';
+import { closePop } from '../modal';
 import type { GameCtx } from './context';
 import { firstStep, ghostSegment, type LessonEvent, lessonStep, MAZE_STEPS, type MazeStep } from './maze-lesson';
 import type { MazeGuide } from './MazeGuide';
@@ -291,7 +292,7 @@ export class Tutorial {
       if (ui.state.build && ui.state.build !== 'wall') ui.set({ build: null, pending: null });
     }
     const bubble = h(
-      'div.coach',
+      'div.coach.dd-pop-solo',
       { attrs: { role: 'note' }, data: maze ? { maze: '' } : undefined },
       h('div.coach-title', null, tx.title),
       h('div.coach-body', null, tx.body),
@@ -434,10 +435,9 @@ export class Tutorial {
     if (!a) return;
     this.active = null;
     if (isMaze(a.step)) this.maze?.setLesson(null);
-    a.bubble.classList.add('out');
     a.ring.classList.add('out');
     setTimeout(() => a.ring.remove(), 200);
-    setTimeout(() => a.bubble.remove(), 200);
+    closePop(a.bubble);
   }
 
   destroy(): void {

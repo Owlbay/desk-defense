@@ -362,6 +362,7 @@ export default {
   'agent.hud.budgetOut': 'Budget used up',
   'agent.hud.speed': 'Game speed',
   'agent.hud.feed': 'Decision log',
+  'agent.hud.feedEmpty': 'No decisions yet',
   'agent.hud.closePanel': 'Collapse AI panel',
   'agent.hud.panel': 'AI panel',
   'agent.hud.player': 'AI player',

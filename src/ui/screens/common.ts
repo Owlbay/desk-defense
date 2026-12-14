@@ -78,50 +78,53 @@ export function switchRow(
   return { el, input };
 }
 
+/** 杂物在缩略图里的颜色：马克笔平涂（与 src/ui/icons.ts 同一组色），两套主题通用 */
 const OBST_COLOR: Record<string, string> = {
-  cup: '#9BD1E5',
-  books: '#B23A48',
-  keyboard: '#A0AEC0',
-  mouse: '#CBD5E0',
-  palette: '#F2C14E',
-  paint: '#F28AA0',
-  eraser: '#F28AA0',
-  pencilcup: '#2A9D8F',
-  sticky: '#F5D76E',
-  phone: '#4A5568',
-  ruler: '#9BD1E5',
-  tape: '#D4A373',
-  stapler: '#6C5B7B',
-  clip: '#A0AEC0',
+  cup: '#b9d4ff',
+  books: '#ff7479',
+  keyboard: '#b9c3d6',
+  mouse: '#dfe5f0',
+  palette: '#ffd45c',
+  paint: '#ff8fb0',
+  eraser: '#ff8fb0',
+  pencilcup: '#5dd4a1',
+  sticky: '#ffe58a',
+  phone: '#8e9bb3',
+  ruler: '#b9d4ff',
+  tape: '#e6c79c',
+  stapler: '#b79bff',
+  clip: '#b9c3d6',
 };
 
-/** 布局缩略图（文档 09 §5.2）：杂物、出生点、出口 */
+/** 缩略图里的手画方块：四个角各偏一点（偏移只由位置决定，同一布局每次画出来一样） */
+function sketchRect(x: number, y: number, w: number, h: number, inset: number, fill: string, lw: number): string {
+  const j = (n: number): number => {
+    const v = Math.sin((x * 12.9898 + y * 78.233 + n * 37.719) * 43758.5453);
+    return (v - Math.floor(v) - 0.5) * 0.09;
+  };
+  const x0 = x + inset;
+  const y0 = y + inset;
+  const x1 = x + w - inset;
+  const y1 = y + h - inset;
+  const p = (px: number, py: number, n: number): string => `${(px + j(n)).toFixed(2)} ${(py + j(n + 1)).toFixed(2)}`;
+  return `<path d="M${p(x0, y0, 0)}L${p(x1, y0, 2)}L${p(x1, y1, 4)}L${p(x0, y1, 6)}Z" fill="${fill}" stroke-width="${lw}"/>`;
+}
+
+/** 布局缩略图（文档 09 §5.2）：杂物、出生点、出口。墨线跟随主题（--icon-line），底色是外层 .layout-svg 的纸面 */
 export function layoutThumb(map: MapId, seed: string, fixedLayout = false): HTMLElement {
   const lay = generateLayout(map, seed, fixedLayout);
   if (!lay) return h('div.layout-thumb.empty', null, h('small.muted', null, t('ui.screen.layoutUnavailable')));
   const W = GRID_COLS;
   const H = GRID_ROWS;
   const parts: string[] = [];
-  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="0.4" fill="#F4EDDF"/>`);
-  for (let x = 1; x < W; x++) parts.push(`<path d="M${x} 0V${H}" stroke="#3B2F2A" stroke-opacity=".08" stroke-width=".04"/>`);
-  for (let y = 1; y < H; y++) parts.push(`<path d="M0 ${y}H${W}" stroke="#3B2F2A" stroke-opacity=".08" stroke-width=".04"/>`);
-  for (const o of lay.obstacles) {
-    parts.push(
-      `<rect x="${o.x + 0.06}" y="${o.y + 0.06}" width="${o.w - 0.12}" height="${o.h - 0.12}" rx=".18" fill="${OBST_COLOR[o.kind] ?? '#C9AD80'}" stroke="#3B2F2A" stroke-width=".08"/>`,
-    );
-  }
-  for (const sp of lay.spawners) {
-    for (const c of sp.cells) {
-      parts.push(
-        `<rect x="${c.x + 0.1}" y="${c.y + 0.1}" width=".8" height=".8" rx=".2" fill="#E63946" fill-opacity="0.85" stroke="#3B2F2A" stroke-width=".07"/>`,
-      );
-    }
-  }
-  for (const e of lay.exits)
-    parts.push(
-      `<rect x="${e.x + 0.1}" y="${e.y + 0.1}" width=".8" height=".8" rx=".15" fill="#2E4A7D" stroke="#3B2F2A" stroke-width=".07"/>`,
-    );
-  const svg = `<svg viewBox="-0.2 -0.2 ${W + 0.4} ${H + 0.4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t('ui.screen.layoutThumb')}">${parts.join('')}</svg>`;
+  let grid = '';
+  for (let x = 1; x < W; x++) grid += `M${x} 0V${H}`;
+  for (let y = 1; y < H; y++) grid += `M0 ${y}H${W}`;
+  parts.push(`<path d="${grid}" style="stroke:rgb(var(--grain-rgb,180 200 226))" stroke-width=".05"/>`);
+  for (const o of lay.obstacles) parts.push(sketchRect(o.x, o.y, o.w, o.h, 0.09, OBST_COLOR[o.kind] ?? '#e6c79c', 0.14));
+  for (const sp of lay.spawners) for (const c of sp.cells) parts.push(sketchRect(c.x, c.y, 1, 1, 0.13, '#ff5a5f', 0.12));
+  for (const e of lay.exits) parts.push(sketchRect(e.x, e.y, 1, 1, 0.13, '#4d8dff', 0.12));
+  const svg = `<svg viewBox="-0.2 -0.2 ${W + 0.4} ${H + 0.4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t('ui.screen.layoutThumb')}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" style="stroke:var(--icon-line,currentColor)">${parts.join('')}</svg>`;
   const names = lay.spawners.map((s) => spawnerName(s.id));
   return h(
     'div.layout-thumb',

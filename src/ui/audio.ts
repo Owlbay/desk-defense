@@ -1,4 +1,5 @@
 import type { GameEvent, TowerId } from '../core/types';
+import { sfxFor } from './eventFeedback';
 import { MUSIC_STYLES, MusicEngine, type MusicState, type MusicStylePref } from './music';
 
 export type { MusicState, MusicStyle, MusicStylePref } from './music';
@@ -39,6 +40,7 @@ export type Sfx =
   | 'waveStart'
   | 'waveEnd'
   | 'bossWarn'
+  | 'bossSpawn'
   | 'coins'
   | 'perkOffer'
   | 'perk'
@@ -317,6 +319,9 @@ class AudioEngine {
         this.noise(0.12, { freq: 3000, q: 0.7, gain: 0.05, delay: 0.1 });
         break;
       case 'waveEnd':
+        // 盖章的「咚」+ 上行三连音（配合棋盘上的「第 N 波 ✓」）
+        this.noise(0.07, { freq: 320, q: 0.8, gain: 0.28, type: 'lowpass' });
+        this.tone(130, 0.1, { type: 'sine', gain: 0.3, slide: 80 });
         this.arp([76, 79, 84], 0.07, { gain: 0.15 });
         break;
       case 'bossWarn':
@@ -324,6 +329,14 @@ class AudioEngine {
           this.tone(196, 0.32, { type: 'sawtooth', gain: 0.14, delay: i * 0.38, slide: 185 });
           this.tone(98, 0.32, { type: 'square', gain: 0.08, delay: i * 0.38 });
         }
+        break;
+      case 'bossSpawn':
+        // Boss 落地：低音砸下 + 一声往下掉的咆哮 + 纸张被压的闷响（和开波的三声警报 bossWarn 区分开）
+        this.tone(70, 0.5, { type: 'sine', gain: 0.5, slide: 34 });
+        this.tone(147, 0.6, { type: 'sawtooth', gain: 0.16, slide: 55, delay: 0.04 });
+        this.tone(156, 0.6, { type: 'sawtooth', gain: 0.1, slide: 58, delay: 0.04, detune: 18 });
+        this.noise(0.4, { freq: 420, q: 0.7, gain: 0.3, type: 'lowpass', sweep: 110 });
+        this.arp([51, 50, 46], 0.11, { type: 'square', gain: 0.07, len: 0.26 });
         break;
       case 'coins':
         this.tone(midi(88) * r, 0.08, { type: 'square', gain: 0.05 });
@@ -436,63 +449,27 @@ class AudioEngine {
     }
   }
 
-  /** 把游戏事件映射为音效 */
+  /**
+   * 游戏事件 → 音效 + 配乐状态。
+   * 哪个事件出哪个音效在 eventFeedback.ts 的 sfxFor（和棋盘 / 界面 / 震动的对照表放在一起）；这里只多管配乐。
+   */
   onGameEvent(ev: GameEvent): void {
     switch (ev.type) {
-      case 'place':
-        return this.play('place');
-      case 'sell':
-        return this.play('sell');
-      case 'levelUp':
-        return this.play(ev.tierChanged ? 'tierUp' : ev.byXp ? 'levelXp' : 'upgrade');
-      case 'fire':
-        return this.play('fire', ev.tower);
-      case 'beam':
-      case 'sweep':
-        return;
-      case 'hit':
-        return this.play('hit');
-      case 'death':
-        return this.play(ev.boss ? 'bossDeath' : 'death');
-      case 'leak':
-        return this.play('leak');
-      case 'waveStart': {
-        const boss = ev.tags.includes('boss');
+      case 'waveStart':
         this.music?.setEnergy(ev.wave);
-        this.musicEvent(boss ? 'boss' : 'wave');
-        return this.play(boss ? 'bossWarn' : 'waveStart');
-      }
+        this.musicEvent(ev.tags.includes('boss') ? 'boss' : 'wave');
+        break;
       case 'waveEnd':
         this.musicEvent('build');
-        return this.play('waveEnd');
-      case 'perkOffer':
-        return this.play('perkOffer');
-      case 'perkChosen':
-        return this.play('perk');
+        break;
       case 'gameOver':
         this.musicEvent(ev.won ? 'victory' : 'defeat');
-        return this.play(ev.won ? 'win' : 'lose');
-      case 'gold':
-        if (ev.reason === 'interest' || ev.reason === 'piggy' || ev.reason === 'early') this.play('coins');
-        return;
-      case 'randomEvent':
-        if (ev.phase === 'warn') return this.play('eventWarn', ev.tone);
-        if (ev.phase === 'start') return this.play('eventStart', ev.tone);
-        return;
-      case 'pickup':
-        if (ev.phase === 'collect') return this.play(ev.kind === 'coin' ? 'coin' : 'crateOpen');
-        return;
-      case 'autoWave':
-        return this.play('countdown', String(ev.secondsLeft));
-      case 'evolve':
-        return this.play(ev.mythic ? 'mythic' : 'evolveStar');
-      case 'towerAbility':
-        return this.play('ability');
-      case 'chain':
-        return this.play('zap');
+        break;
       default:
-        return;
+        break;
     }
+    const s = sfxFor(ev);
+    if (s) this.play(s.sfx, s.variant);
   }
 
   // ───────────── 背景音乐（生成式配乐，见 music.ts） ─────────────

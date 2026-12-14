@@ -14,15 +14,8 @@
   padding: var(--sp-4) var(--sp-4) var(--sp-3);
   display: grid;
   gap: var(--sp-3);
-  animation: pop-in 0.22s cubic-bezier(0.3, 1.4, 0.6, 1);
-  transition:
-    opacity 0.24s,
-    transform 0.24s;
-}
-
-.update-card.dd-sticky.out {
-  opacity: 0;
-  transform: translateY(8px);
+  /* 进退场走 .dd-pop-solo；便利贴落定后保持 .dd-sticky 的歪角 */
+  --pop-rest: -1.5deg;
 }
 
 .update-head {
@@ -103,16 +96,6 @@
 .version-btn {
   justify-self: center;
   margin-top: var(--sp-2);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .update-card.dd-sticky {
-    animation: none;
-  }
-}
-
-html.reduce-motion .update-card.dd-sticky {
-  animation: none;
 }
 
 .update-notes > summary {

@@ -8,7 +8,7 @@
  *     其余：[data-mode='drawer'] 盖在棋盘上（竖屏：棋盘上半部；横屏：棋盘左侧），位置由脚本按棋盘矩形写入 --tr-x/y/w/h。
  *
  * 状态点、拖动条、细边、批注条、数据小标、代码块、聚焦框的声明在 ai.css 的「AI 共用件」里，这里只写位置和差异。
- * 字体：面板里绝大部分是模型输出和日志 —— 正文字体 / 等宽字体（--ai-mono）；只有标题、标签、按钮是手写体。
+ * 字体：面板里绝大部分是模型输出和日志 —— 正文字体 / 等宽字体（--font-mono）；只有标题、标签、按钮是手写体。
  * 动画只用 transform / opacity。
  */
 
@@ -72,7 +72,11 @@
   z-index: 45;
   border: var(--line-bold) solid transparent;
   border-image: var(--dd-frame) var(--dd-bi);
-  animation: tr-drawer var(--dur-m, 260ms) var(--ease-out, ease-out) both;
+  /* 抽屉进场：和弹窗同一条 dd-pop-in，只是不缩放、不歪，从出来的那一边偏过来 */
+  animation: dd-pop-in var(--dur-m) var(--frames) backwards;
+  --pop-y: -16px;
+  --pop-r: 0deg;
+  --pop-s: 1;
 }
 
 .tr-panel[data-mode='drawer'][data-side='top'] {
@@ -81,21 +85,8 @@
 
 .tr-panel[data-mode='drawer'][data-side='left'] {
   border-radius: 0 var(--r-m) var(--r-m) 0;
-  animation-name: tr-drawer-left;
-}
-
-@keyframes tr-drawer {
-  from {
-    opacity: 0;
-    transform: translateY(-16px);
-  }
-}
-
-@keyframes tr-drawer-left {
-  from {
-    opacity: 0;
-    transform: translateX(-16px);
-  }
+  --pop-x: -16px;
+  --pop-y: 0px;
 }
 
 .tr-inner {
@@ -302,14 +293,14 @@
 }
 
 .tr-card.folded > .tr-card-head::after {
-  content: '展开';
+  content: attr(data-expand);
   margin-left: auto;
   font-size: var(--fs-xs);
   color: var(--ink-muted);
 }
 
 .tr-d {
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
   color: var(--ink-muted);
 }
@@ -381,7 +372,7 @@
   white-space: normal;
   padding: 0 5px;
   border-radius: var(--r-s);
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
 }
 
 .tr-param {
@@ -448,7 +439,7 @@
 }
 
 .tr-toolchip code {
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
   color: var(--ink-muted);
 }
@@ -469,7 +460,7 @@
 
 .tr-result {
   font-size: var(--fs-xs);
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
 }
 
 .tr-effect {
@@ -642,16 +633,6 @@
 
 .replay-view[data-trace-mode='column'] .replay-bar .tr-toggle {
   display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tr-panel[data-mode='drawer'] {
-    animation: none;
-  }
-}
-
-html.reduce-motion .tr-panel[data-mode='drawer'] {
-  animation: none;
 }
 
 /* ───────────── 抽屉模式：小屏紧凑 ───────────── */

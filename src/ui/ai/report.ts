@@ -185,7 +185,7 @@ export function reportCard(app: App, s: AiRunSummary, hd: AiGameOverHandlers): H
     : null;
 
   return h(
-    `div.overlay.gameover-overlay.ai-report-overlay.${s.info.won ? 'won' : 'lost'}`,
+    `div.overlay.dd-pop.gameover-overlay.ai-report-overlay.${s.info.won ? 'won' : 'lost'}`,
     null,
     h(
       'div.dialog.card.gameover.ai-report',

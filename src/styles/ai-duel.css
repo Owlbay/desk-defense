@@ -73,6 +73,6 @@
 /* 模型名是标识符：等宽 */
 .ai-duel-model {
   overflow-wrap: anywhere;
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-s);
 }

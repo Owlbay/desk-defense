@@ -95,13 +95,7 @@
   border-top-color: var(--border);
   border-right-color: var(--border);
   border-radius: 50%;
-  animation: online-spin 0.9s steps(8) infinite;
-}
-
-@keyframes online-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: m-spin 0.9s steps(8) infinite;
 }
 
 /* 全服榜表格 */
@@ -122,15 +116,9 @@
   border-bottom: 2px dashed var(--pencil-line);
   font-size: var(--fs-m);
   font-variant-numeric: tabular-nums;
-  animation: olb-in var(--dur-m, 260ms) var(--ease-out, ease-out) both;
+  animation: m-rise var(--dur-m) var(--frames) backwards;
+  --m-y: 6px;
   animation-delay: calc(var(--i, 0) * var(--stagger, 40ms));
-}
-
-@keyframes olb-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 
 .olb-row.olb-head {
@@ -332,7 +320,8 @@
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
   background-color: var(--surface-2);
-  animation: olb-in var(--dur-m, 260ms) var(--ease-out, ease-out) both;
+  animation: m-rise var(--dur-m) var(--frames) backwards;
+  --m-y: 6px;
 }
 
 .online-submit .os-line {
@@ -401,7 +390,7 @@
   padding: calc(var(--sp-2) + var(--sat, 0px)) calc(var(--sp-3) + var(--sar, 0px)) calc(var(--sp-2) + var(--sab, 0px))
     calc(var(--sp-3) + var(--sal, 0px));
   gap: var(--sp-2);
-  animation: fade-in var(--dur-m, 260ms) var(--ease-out, ease-out);
+  animation: m-fade var(--dur-m) var(--frames);
 }
 
 .replay-bar {

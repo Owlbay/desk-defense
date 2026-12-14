@@ -29,6 +29,8 @@ const GEOM = ['cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'd', 'po
 const SHAPES = new Set(['path', 'circle', 'rect', 'ellipse', 'polygon', 'polyline', 'line']);
 /** 与 src/render/assets.ts 的 PAD 保持一致 */
 const PAD = 0.125;
+/** 炮塔主体比底座略大的几张塔：炮塔的大块形状不垫贴纸白边（原因见 doodle() 里 bigBody 的注释）。以后有同样问题的图把文件名加进来 */
+const BIG_TURRET_NO_HALO = new Set(['stapler_t5b.svg', 'compass_t5a.svg', 'eraser_t5a.svg']);
 
 // ---------- 极简 XML 解析 / 序列化（素材里只有元素和属性，没有文本、样式表、实体） ----------
 
@@ -632,13 +634,21 @@ function doodle(src, group, file) {
   // 炮塔 / 翅膀里完全落在底座范围内的形状不垫白边（否则浅色纸上底座里面会多出一圈白线）；伸出底座的才垫
   const staticBox = staticHalos.length ? bboxOf(staticHalos) : null;
   const inside = (b, o) => !!o && b[0] >= o[0] + 2 * k && b[1] >= o[1] + 2 * k && b[2] <= o[2] - 2 * k && b[3] <= o[3] - 2 * k;
+  // 个别神话塔的炮塔主体比底座略大一圈，按上面的规则会整圈垫白边，浅色纸上看得到底座里面多一圈白线。
+  // 这几张（见 BIG_TURRET_NO_HALO）的炮塔里，包围盒面积达到底座 35% 的大块形状不垫白边；伸出去的小零件（针尖等）照旧垫。
+  const area = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const bigBody = (b, o) => BIG_TURRET_NO_HALO.has(file) && !!o && area(b) >= 0.35 * area(o);
   const out = [];
   for (const it of items) {
     if (it.kind === 'shadow') out.push(el('g', { id: it.id }, hatchShadow(it.layer)));
     else if (it.kind === 'glow') out.push(el('g', { id: it.id }, flatGlow(it.layer)));
     else {
       let halos;
-      if (it.kind === 'own') halos = halosOf(it).filter((h) => !inside(bboxOf([h]), staticBox));
+      if (it.kind === 'own')
+        halos = halosOf(it).filter((h) => {
+          const hb = bboxOf([h]);
+          return !inside(hb, staticBox) && !bigBody(hb, staticBox);
+        });
       else if (!merge) halos = halosOf(it);
       else halos = it === statics[0] ? staticHalos : [];
       const two = it.nodes.length || halos.length ? twoPass(it.nodes, it.layer ?? null, halos) : [];

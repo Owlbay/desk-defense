@@ -8,7 +8,7 @@ import { LANG_KEY, loadDict, pickLocale, SOURCE } from './i18n';
 type ThemeMode = 'system' | 'light' | 'dark';
 /** 与游戏共用（src/ui/theme.ts 的 STORE_KEY） */
 const THEME_KEY = 'dd.theme';
-const THEME_COLOR = { light: '#E8D5B5', dark: '#2A211C' } as const;
+const THEME_COLOR = { light: '#fdfcf7', dark: '#1d2233' } as const;
 const OG_LOCALE: Record<Locale, string> = { 'zh-CN': 'zh_CN', 'zh-TW': 'zh_TW', en: 'en_US', ja: 'ja_JP' };
 
 const store = {

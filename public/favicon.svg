@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="#E8D5B5" stroke="#3B2F2A" stroke-width="6"/>
-  <rect x="18" y="74" width="92" height="30" rx="6" fill="#FBF8F1" stroke="#3B2F2A" stroke-width="5"/>
-  <path d="M30 89h68" stroke="#D4BC94" stroke-width="4" stroke-linecap="round"/>
-  <g transform="rotate(-38 64 56)">
-    <rect x="54" y="22" width="20" height="58" fill="#F2C14E" stroke="#3B2F2A" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M54 22 L64 4 L74 22 Z" fill="#E07A5F" stroke="#3B2F2A" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M60.5 11 L64 4 L67.5 11 Z" fill="#4A4A4A"/>
-    <rect x="54" y="80" width="20" height="12" rx="3" fill="#F28AA0" stroke="#3B2F2A" stroke-width="5"/>
+  <!-- 书桌防线 · 小尺寸图标（16–48px 用）：public/icon.svg 的简化稿，只留纸片、荧光笔和铅笔，线更粗，不带滤镜。手抖直接写在坐标里。 -->
+  <path d="M30 7Q64 4 99 8Q120 9 121 31Q124 64 120 98Q119 120 97 121Q64 124 30 120Q8 119 7 97Q4 64 8 30Q9 8 30 7Z" fill="#fdfcf7" stroke="#26262f" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M52 101L110 94" fill="none" stroke="#ffc933" stroke-width="18"/>
+  <g transform="translate(62 67) rotate(40)" stroke="#26262f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-16 -28L0 -60L16 -28Z" fill="#f0a58f"/>
+    <path d="M-5 -49L0 -60L5 -49Z" fill="#26262f" stroke-width="4"/>
+    <rect x="-16" y="-28" width="32" height="54" fill="#ffc933"/>
+    <rect x="-16" y="26" width="32" height="20" rx="6" fill="#ff8fb0"/>
   </g>
 </svg>

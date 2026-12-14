@@ -13,6 +13,9 @@ export default {
   'ui.settings.qualityHint': 'Low turns off glow layers and aura particles. Good for older phones.',
   'ui.settings.reduceMotion': 'Reduce motion',
   'ui.settings.reduceMotionHint': 'Turns off page transitions, bounces and floating effects',
+  'ui.settings.haptics': 'Vibration',
+  'ui.settings.hapticsHint':
+    'A short buzz on leaks, boss arrivals, building and upgrading (no effect on devices without vibration; off while Reduce motion is on)',
   'ui.settings.sound': 'Sound',
   'ui.settings.sfx': 'Effects',
   'ui.settings.music': 'Music',
@@ -139,7 +142,6 @@ export default {
   'ui.quick.sellTitle': 'Sell for {n} gold (shortcut S / Delete)',
   'ui.quick.upgradeTitle': 'Upgrade (shortcut U)',
   'ui.quick.buildKey': 'Shortcut {key}: stays selected for repeated placement, right-click / Esc to cancel',
-  'ui.game.waveDone': 'Wave {wave} cleared',
   'ui.game.goldGain': '+{n} gold',
   'ui.game.interest': '(interest {n})',
   'ui.game.terrainChanged': 'The desk changed — paths updated',
@@ -186,6 +188,8 @@ export default {
   'ui.render.grid': 'Power grid!',
   'ui.render.net': 'Net!',
   'ui.render.pickTower': 'Pick a tower',
+  'ui.render.waveClear': 'Wave {wave} ✓',
+  'ui.render.bossWarn': 'BOSS!',
 
   // ───── Namespace ui (en): in-game HUD — info panel, modals, wave panel, tutorial ─────
   'ui.info.perkTarget': 'Tap a tower on the board to receive the perk.',
@@ -211,6 +215,7 @@ export default {
   'ui.info.xpFullGold': 'XP full · upgrade with gold',
   'ui.info.xpDisc': 'XP −{n}%',
   'ui.info.maxed': 'Maxed',
+  'ui.info.afterUpgrade': 'After upgrade: {v}',
   'ui.info.chooseBranch': 'Pick legend path',
   'ui.info.upgrade': 'Upgrade',
   'ui.info.undo': 'Undo ({n}s)',

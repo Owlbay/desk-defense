@@ -26,10 +26,6 @@
   min-height: 0;
 }
 
-.g-board.shake {
-  animation: shake 0.3s ease;
-}
-
 .board-host {
   position: absolute;
   inset: 0;
@@ -464,8 +460,8 @@
   color: var(--ink);
   text-align: center;
   transition:
-    transform var(--dur-xs, 90ms) var(--ease-out, ease-out),
-    opacity 0.15s;
+    transform var(--dur-xs) steps(2, jump-none),
+    opacity var(--dur-s);
 }
 
 .build-btn:active {
@@ -835,6 +831,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 数值对比：当前 → 升级后（升级后的值用绿色；满级或不变的项没有这一段） */
+.stat-v {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-1);
+  min-width: 0;
+}
+
+.stat-next {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+}
+
+.stat-next[hidden] {
+  display: none;
+}
+
+.stat-arrow {
+  /* 手写体的箭头字形偏左，补一点左边距让两侧间距看起来相等 */
+  margin-left: 3px;
+  color: var(--ink-muted);
+}
+
+.stat-v .stat-up {
+  color: var(--good-text);
+}
+
 .quick-again {
   flex: none;
   gap: var(--sp-1);
@@ -980,7 +1005,7 @@
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform 0.15s;
+  transition: transform var(--dur-s) var(--frames);
 }
 
 .info-more[open] > .info-more-sum::before {
@@ -1253,14 +1278,7 @@
   border-radius: var(--r-s);
   border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
   background-color: var(--surface);
-  transition:
-    opacity 0.3s,
-    transform 0.3s;
-}
-
-.boss-row.out {
-  opacity: 0;
-  transform: translateY(-8px);
+  --pop-y: -14px;
 }
 
 .boss-row > .ico {
@@ -1349,14 +1367,10 @@
   color: var(--ink);
   font-family: var(--font-hand);
   transform: rotate(-2deg);
-  transition:
-    opacity 0.4s,
-    transform 0.4s;
-}
-
-.banner.out {
-  opacity: 0;
-  transform: rotate(-2deg) scale(0.9) translateY(-10px);
+  /* 进退场（.dd-pop-solo）落定后保持歪着 */
+  --pop-rest: -2deg;
+  --pop-r: -7deg;
+  --pop-s: 0.8;
 }
 
 .banner-title {
@@ -1604,7 +1618,7 @@
   border-radius: var(--r-s);
   background-color: var(--surface-2);
   border: 2px dashed var(--pencil-line);
-  font-family: ui-monospace, Menlo, monospace;
+  font-family: var(--font-mono);
   -webkit-user-select: all;
   user-select: all;
 }
@@ -1632,7 +1646,6 @@
 .go-ico {
   width: 56px;
   height: 56px;
-  animation: bob 1.8s ease-in-out infinite;
 }
 
 .go-ico svg {
@@ -1793,7 +1806,7 @@
 
 .load-fill {
   width: 0;
-  transition: width 0.1s;
+  transition: width var(--dur-xs);
 }
 
 /* ───────────── 新手引导气泡：一张便利贴色的纸条 ───────────── */
@@ -1809,12 +1822,7 @@
   color: var(--ink);
   display: grid;
   gap: var(--sp-1);
-  transition: opacity 0.2s;
   pointer-events: auto;
-}
-
-.coach.out {
-  opacity: 0;
 }
 
 .coach-title {
@@ -1906,7 +1914,7 @@
   border: var(--line-bold) dashed var(--red);
   border-radius: var(--r-l);
   pointer-events: none;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-s);
 }
 
 /* ───────────── 魔境对局配色：深紫纸面（平涂），面板仍是普通纸片 ───────────── */
@@ -1926,72 +1934,7 @@
   border-top-color: var(--abyss-line);
 }
 
-/* ───────────── 动画（局内的进场 / 反馈动画在 hud-motion.css） ───────────── */
-@keyframes screen-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.88);
-  }
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.95);
-  }
-}
-
-@keyframes bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(3deg);
-  }
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@keyframes shake {
-  25% {
-    transform: translateX(-4px);
-  }
-  50% {
-    transform: translateX(3px);
-  }
-  75% {
-    transform: translateX(-2px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
+/* 动画：共用关键帧和「减少动态效果」总开关在 motion.css，局内的进场 / 反馈动画在 hud-motion.css */
 /* 矮屏（横屏手机 / iPhone SE） */
 @media (max-height: 700px) {
   .game[data-layout='portrait'] .build-btn {

@@ -11,7 +11,10 @@ import { createAiSlot, takeAiLaunch } from '../ai/launch';
 import type { App, Route, Screen } from '../App';
 import { audio } from '../audio';
 import { h, isTypingTarget } from '../dom';
+import { dispatchFeedback } from '../feedbackDispatch';
+import { haptics } from '../haptics';
 import { G } from '../icons';
+import { closePop } from '../modal';
 import { AiMenu } from './AiMenu';
 import { BoardOverlay } from './BoardOverlay';
 import { BuildBar } from './BuildBar';
@@ -123,7 +126,10 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       if (spec) return refuse();
       const r = session.command(c);
       if (!r.ok) {
+        // 操作被拒：错误音 + 短震 + 提示原因；金币不足时金币栏抖一下
         audio.play('error');
+        haptics.play('error');
+        if (r.code === 'noGold') denyGold();
         // 原因码优先按当前界面语言重译（AI 在 zh-CN 下执行指令时 reason 是中文）；带参数的原因无法重译则退回原文
         const msg = r.code ? tOr(`core.reason.${r.code}`, r.reason ?? '') : r.reason;
         if (msg && !/\{\w+\}/.test(msg)) overlay.toast(msg, 'warn');
@@ -306,7 +312,7 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
 
   function resume(): void {
     audio.play('click');
-    pauseEl?.remove();
+    closePop(pauseEl);
     pauseEl = null;
     session.setAutoPaused(false);
     session.togglePause(false);
@@ -396,6 +402,12 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
   // ───────────── 事件 ─────────────
   let dirty = true;
 
+  /** 金币不够：金币栏左右抖一下（和漏怪时生命格的抖动是同一个 .hurt） */
+  function denyGold(): void {
+    const box = topBar.goldIcon.closest<HTMLElement>('.stat');
+    if (box) replay(box, 'hurt', 520);
+  }
+
   /**
    * 自动拾取：硬币掉下来就收，补给箱自动打开（三选一仍由玩家挑；同一时间只开一个）。
    * 走和点击一样的 collect 指令（进回放日志），回放与全服校验不受影响。续玩重放存档期间（live = false）不发指令。
@@ -417,23 +429,31 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
     });
   };
 
+  /**
+   * 游戏事件的界面处理。四路反馈的对照表见 src/ui/eventFeedback.ts：
+   * 声音 + 震动在 dispatchFeedback 里一次发完，棋盘特效由 Board 自己订阅（src/render/events.ts），这里只管界面。
+   */
   const onEvent = (ev: GameEvent) => {
-    audio.onGameEvent(ev);
+    // 震动只给玩家自己的对局：读档重放、观看回放、AI 在替玩家操作时不震
+    dispatchFeedback(ev, { haptic: live && !spec && aiSlot?.role !== 'player' });
     if (!spec) tutorial.onEvent(ev);
     if (ev.type === 'pickup' && ev.phase === 'spawn') autoCollect();
     switch (ev.type) {
       case 'toast':
+        // Boss 来袭已由开波卡片、血条和棋盘红字交代，这里不再弹第四遍
+        if (ev.key === 'core.toast.bossIncoming') break;
         overlay.toast(ev.key ? tOr(ev.key, ev.text, ev.params) : ev.text, ev.tone);
         break;
       case 'waveStart':
         overlay.banner(ev.wave, ev.tags, world.state.totalWaves);
         break;
       case 'waveEnd': {
-        const parts = [t('ui.game.waveDone', { wave: ev.wave })];
+        // 「第 N 波 ✓」由棋盘上的盖章说，提示条只报这一波的收入
+        const parts: string[] = [];
         const gain = ev.bonus + ev.interest + ev.piggy;
         if (gain > 0) parts.push(t('ui.game.goldGain', { n: Math.round(gain) }));
         if (ev.interest > 0) parts.push(t('ui.game.interest', { n: Math.round(ev.interest) }));
-        overlay.toast(parts.join(' '), 'good');
+        if (parts.length) overlay.toast(parts.join(' '), 'good');
         // AI 参战局不存档；对局中启用过 AI 的局照常存档，并带上公平性标记
         if (aiSlot && !dedicatedAi && !ended && world.state.phase !== 'won' && world.state.phase !== 'lost') {
           const assist = aiSlot.assist;
@@ -444,9 +464,6 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
         }
         break;
       }
-      case 'leak':
-        shake();
-        break;
       case 'death':
         // 击杀掉落的金币随 death 事件给出：小硬币从敌人位置飞进金币栏
         if (ev.gold > 0) goldFx.push(ev.gold, ev.x, ev.y);
@@ -493,18 +510,21 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       game.classList.toggle('is-paused', session.paused || session.autoPaused);
     }),
   );
+  /** 选中了哪座塔：变化时出一声 select（增益选塔流程自己有提示音，不重复） */
+  let lastSelected: number | null = null;
   cleanups.push(
     ui.subscribe(() => {
+      const sel = ui.state.selected;
+      if (sel !== lastSelected) {
+        lastSelected = sel;
+        if (sel !== null && perkPending === null && !ended) audio.play('select');
+      }
       buildBar.syncSelected();
       perkHint.hidden = !ui.state.perkTargeting && perkPending === null;
       if (perkPending !== null && ui.state.selected !== null && !branchEl) pickPerkTower(perkPending, ui.state.selected);
       dirty = true;
     }),
   );
-
-  function shake(): void {
-    replay(boardWrap, 'shake', 320);
-  }
 
   function pickPerkTower(perkId: string, uid: number): void {
     const tw = world.state.towers.get(uid);
@@ -731,7 +751,8 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
       buildBar.update(opts2);
       wavePanel.update(st);
       const sel = ui.state.selected;
-      const ti = sel !== null ? world.getTowerInfo(sel) : null;
+      // next：面板要显示「当前 → 升级后」
+      const ti = sel !== null ? world.getTowerInfo(sel, { next: true }) : null;
       // 结束后不再清：AI 报告上打开的回放与这里共用 ui 选择（选的是回放里的塔）
       if (sel !== null && !ti && !ended) ui.set({ selected: null });
       const bo: BuildOption | null = ui.state.build ? (opts2.find((o) => o.id === ui.state.build) ?? null) : null;
@@ -789,7 +810,7 @@ function buildGame(app: App, opts: RunOptions, route: Extract<Route, { name: 'ga
     modals.appendChild(ld.el);
     replayAsync(world, run, (p) => ld.set(p))
       .then(() => {
-        ld.el.remove();
+        closePop(ld.el);
         begin();
       })
       .catch((e) => {

@@ -13,7 +13,7 @@ import { charCount, clampChars, FEEDBACK_CONTACT_MAX, FEEDBACK_KINDS, FEEDBACK_T
 import { audio } from './audio';
 import { copyText, h } from './dom';
 import { G } from './icons';
-import { DUR, motionOK } from './screens/motion';
+import { closePop, openPop } from './modal';
 
 interface Draft {
   kind: FeedbackKind;
@@ -36,8 +36,7 @@ export function feedbackDialog(parent: HTMLElement, route: RouteLike | null | un
     if (closed) return;
     closed = true;
     audio.play('click');
-    overlay.classList.add('out');
-    setTimeout(() => overlay.remove(), motionOK() ? DUR.s + 40 : 0);
+    closePop(overlay);
     document.removeEventListener('keydown', onKey, true);
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   };
@@ -209,6 +208,6 @@ export function feedbackDialog(parent: HTMLElement, route: RouteLike | null | un
 
   syncText();
   document.addEventListener('keydown', onKey, true);
-  parent.appendChild(overlay);
+  openPop(parent, overlay);
   requestAnimationFrame(() => textArea.focus({ preventScroll: true }));
 }

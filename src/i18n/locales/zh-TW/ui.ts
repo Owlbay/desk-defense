@@ -13,6 +13,8 @@ export default {
   'ui.settings.qualityHint': '低畫質會關閉發光層和光環粒子，適合舊手機。',
   'ui.settings.reduceMotion': '減少動畫',
   'ui.settings.reduceMotionHint': '關閉頁面切換、彈跳和漂浮等動態效果，畫面更安靜',
+  'ui.settings.haptics': '震動回饋',
+  'ui.settings.hapticsHint': '漏怪、Boss 登場、建造和升級時手機輕震一下（裝置不支援時無效；開啟「減少動畫」後不震）',
   'ui.settings.sound': '聲音',
   'ui.settings.sfx': '音效',
   'ui.settings.music': '音樂',
@@ -135,7 +137,6 @@ export default {
   'ui.quick.sellTitle': '出售，退還 {n} 金（快捷鍵 S / Delete）',
   'ui.quick.upgradeTitle': '升級（快捷鍵 U）',
   'ui.quick.buildKey': '快捷鍵 {key}：選中後可連續放置，右鍵 / Esc 取消',
-  'ui.game.waveDone': '第 {wave} 波完成',
   'ui.game.goldGain': '+{n} 金',
   'ui.game.interest': '（利息 {n}）',
   'ui.game.terrainChanged': '桌面變了，路線已更新',
@@ -182,6 +183,8 @@ export default {
   'ui.render.grid': '電網!',
   'ui.render.net': '撒網!',
   'ui.render.pickTower': '請選擇一座塔',
+  'ui.render.waveClear': '第 {wave} 波 ✓',
+  'ui.render.bossWarn': 'BOSS 來了!',
 
   // ───── 命名空間 ui（zh-TW）：對局 HUD ─────
   'ui.info.perkTarget': '在棋盤上點一座塔，作為增益的目標。',
@@ -207,6 +210,7 @@ export default {
   'ui.info.xpFullGold': '經驗已滿 · 需花錢升級',
   'ui.info.xpDisc': '經驗 −{n}%',
   'ui.info.maxed': '已滿級',
+  'ui.info.afterUpgrade': '升級後 {v}',
   'ui.info.chooseBranch': '選擇傳奇分支',
   'ui.info.upgrade': '升級',
   'ui.info.undo': '撤銷 ({n}s)',

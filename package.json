@@ -21,6 +21,7 @@
     "art:doodle": "node scripts/doodle-art.mjs",
     "gallery": "node scripts/build-gallery.mjs",
     "frames": "node scripts/gen-doodle-frames.mjs",
+    "icons": "node scripts/gen-icons.mjs",
     "font:subset": "node scripts/subset-font.mjs",
     "deploy": "npm run build && npx wrangler@4 pages deploy dist --project-name desk-defense",
     "release": "node scripts/release.mjs",

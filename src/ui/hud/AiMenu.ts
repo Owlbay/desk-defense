@@ -9,6 +9,7 @@ import { type AiLaunch, type AiRole, type AiSlot, attackLaunch, requestAiLaunch 
 import { audio } from '../audio';
 import { h, setText } from '../dom';
 import { G } from '../icons';
+import { closePop, showPop } from '../modal';
 import type { GameCtx } from './context';
 
 type Item = { el: HTMLButtonElement; title: HTMLElement; sub: HTMLElement };
@@ -167,7 +168,7 @@ export class AiMenu {
     this.onUsed();
     this.isOpen = true;
     this.paint();
-    this.menu.hidden = false;
+    showPop(this.menu, 'solo');
     this.btn.setAttribute('aria-expanded', 'true');
     this.place();
     document.addEventListener('pointerdown', this.onOutside, true);
@@ -181,7 +182,7 @@ export class AiMenu {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.attackArmed = false;
-    this.menu.hidden = true;
+    closePop(this.menu, { keep: true });
     this.btn.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', this.onOutside, true);
     if (focusBtn) this.btn.focus({ preventScroll: true });

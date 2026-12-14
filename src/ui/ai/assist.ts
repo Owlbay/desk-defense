@@ -11,6 +11,7 @@ import type { App } from '../App';
 import { audio } from '../audio';
 import { h, setText } from '../dom';
 import { G } from '../icons';
+import { closePop, openPop } from '../modal';
 import { bridgeProvider, getBridge } from './bridge-state';
 import { AI_GLYPH } from './icon';
 import type { AiLaunch, AiRole } from './launch';
@@ -58,7 +59,7 @@ export function offerDialog(parent: HTMLElement, role: AiRole, reason: string | 
       if (done) return;
       done = true;
       audio.play('click');
-      el.remove();
+      closePop(el);
       document.removeEventListener('keydown', onKey, true);
       if (!v && opener?.isConnected) opener.focus({ preventScroll: true });
       resolve(v);
@@ -105,7 +106,7 @@ export function offerDialog(parent: HTMLElement, role: AiRole, reason: string | 
       ),
     );
     document.addEventListener('keydown', onKey, true);
-    parent.appendChild(el);
+    openPop(parent, el);
     requestAnimationFrame(() => demoBtn.focus());
   });
 }
@@ -135,7 +136,7 @@ export function openConfigOverlay(
     if (closed) return;
     closed = true;
     form?.destroy();
-    el.remove();
+    closePop(el);
     document.removeEventListener('keydown', onKey, true);
     if (opener?.isConnected) opener.focus({ preventScroll: true });
     o.onClose(r);
@@ -217,7 +218,7 @@ export function openConfigOverlay(
   // 对局快捷键（数字建塔等）不要穿透到对局
   el.addEventListener('keydown', (e) => e.stopPropagation());
   document.addEventListener('keydown', onKey, true);
-  parent.appendChild(el);
+  openPop(parent, el);
   requestAnimationFrame(() => doneBtn.focus({ preventScroll: true }));
   return () => close({ changed: false });
 }

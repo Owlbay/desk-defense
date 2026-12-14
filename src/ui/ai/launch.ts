@@ -16,6 +16,7 @@ import { t } from '../../i18n';
 import { type AiAssist, emptyAssist, markAssist } from '../../meta/aiAssist';
 import type { App } from '../App';
 import { h } from '../dom';
+import { pop } from '../modal';
 
 export type AiRole = 'player' | 'advisor';
 
@@ -309,7 +310,7 @@ export function createAiSlot(ctx: AiAttachCtx, init: { assist?: AiAssist } = {})
       }
       if (c.hud) return c.hud.gameOverCard(d, hd);
       // 极少见：面板还没加载完对局就结束了
-      const host = h('div.overlay.ai-report-overlay');
+      const host = pop(h('div.overlay.ai-report-overlay'));
       void c.loading?.then((hud) => {
         if (hud && host.isConnected) host.replaceWith(hud.gameOverCard(d, hd));
         else if (host.isConnected) {

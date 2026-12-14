@@ -4,8 +4,10 @@ import type { MidRun, ProfileStore, Settings } from '../meta/profile';
 import { setRenderQuality } from '../render';
 import { audio } from './audio';
 import { h } from './dom';
+import { haptics } from './haptics';
 import { G } from './icons';
-import { countTo, DUR, EASE_IN, EASE_OUT, flip, motionOK, shake } from './screens/motion';
+import { closePop, isClosing, openPop } from './modal';
+import { countTo, DUR, flip, FRAMES, motionOK, shake } from './screens/motion';
 import { normalizeTheme, setTheme } from './theme';
 
 export interface Screen {
@@ -40,6 +42,7 @@ export function applySettings(s: Settings): void {
   audio.setVolumes(s.sfx, s.music);
   // 动画小组约定：html.reduce-motion 表示设置里开启了"减少动画"
   if (typeof document !== 'undefined') document.documentElement.classList.toggle('reduce-motion', !!s.reduceMotion);
+  haptics.setEnabled(s.haptics !== false);
   // 浅色 / 深色主题（界面 + 棋盘）
   setTheme(normalizeTheme(s.theme));
   try {
@@ -134,12 +137,13 @@ export class App {
         this.enterAnims.push(s.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.s, easing: 'linear' }));
         this.paperWipe(s.el);
       } else {
-        const x = dir * 36;
+        // 新的一页像一张纸拍上来：逐帧、带一点歪；前进 / 返回从对应一侧过来
+        const x = dir * 28;
         const from: Keyframe =
-          dir === 0 ? { opacity: 0, transform: 'translateY(10px) scale(0.985)' } : { opacity: 0, transform: `translateX(${x}px)` };
-        this.enterAnims.push(
-          s.el.animate([from, { opacity: 1, transform: 'none' }], { duration: dir === 0 ? DUR.m : DUR.l - 100, easing: EASE_OUT }),
-        );
+          dir === 0
+            ? { opacity: 0, transform: 'translateY(10px) rotate(-0.4deg)' }
+            : { opacity: 0, transform: `translateX(${x}px) rotate(${dir * 0.5}deg)` };
+        this.enterAnims.push(s.el.animate([from, { opacity: 1, transform: 'none' }], { duration: DUR.m, easing: FRAMES }));
       }
     }
     // 入场结束后去掉标记：之后页面内部重新渲染的元素不再重播依次入场
@@ -188,8 +192,11 @@ export class App {
     el.classList.add('is-leaving');
     el.setAttribute('inert', '');
     el.setAttribute('aria-hidden', 'true');
-    const to: Keyframe = dir === 0 ? { opacity: 0, transform: 'scale(0.985)' } : { opacity: 0, transform: `translateX(${-dir * 36}px)` };
-    const anim = el.animate([{ opacity: 1, transform: 'none' }, to], { duration: DUR.s + 20, easing: EASE_IN, fill: 'forwards' });
+    const to: Keyframe =
+      dir === 0
+        ? { opacity: 0, transform: 'translateY(-6px)' }
+        : { opacity: 0, transform: `translateX(${-dir * 28}px) rotate(${-dir * 0.5}deg)` };
+    const anim = el.animate([{ opacity: 1, transform: 'none' }, to], { duration: DUR.s, easing: FRAMES, fill: 'forwards' });
     const entry = { el, anim };
     this.leaving.push(entry);
     anim.onfinish = () => {
@@ -203,9 +210,9 @@ export class App {
     const sheet = h('div.paper-wipe', { attrs: { 'aria-hidden': 'true' } });
     host.appendChild(sheet);
     const a = sheet.animate([{ transform: 'translateX(0) skewX(-8deg)' }, { transform: 'translateX(-125%) skewX(-8deg)' }], {
-      duration: DUR.l + 80,
-      delay: 220,
-      easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+      duration: DUR.l,
+      delay: DUR.m,
+      easing: 'steps(6, jump-none)',
       fill: 'forwards',
     });
     a.onfinish = a.oncancel = () => sheet.remove();
@@ -215,14 +222,13 @@ export class App {
   /** 菜单页面的短提示：弹入，旧提示被新提示顶上去 */
   toast(text: string, tone: 'info' | 'warn' | 'good' = 'info'): void {
     const host = this.toastHost;
-    const live = Array.from(host.children).filter((c) => !c.classList.contains('out')) as HTMLElement[];
+    const live = Array.from(host.children).filter((c) => !isClosing(c)) as HTMLElement[];
     while (live.length >= MAX_TOASTS) live.shift()?.remove();
     const settle = flip(Array.from(host.children));
-    const t = h(`div.app-toast.tone-${tone}`, null, text);
+    const t = h(`div.app-toast.dd-pop-solo.tone-${tone}`, null, text);
     host.appendChild(t);
     settle();
-    setTimeout(() => t.classList.add('out'), 2300);
-    setTimeout(() => t.remove(), 2300 + DUR.m + 40);
+    setTimeout(() => closePop(t), 2300);
   }
 }
 
@@ -290,8 +296,7 @@ export function confirmDialog(parent: HTMLElement, o: ConfirmOptions): Promise<b
       if (closed) return;
       closed = true;
       audio.play('click');
-      overlay.classList.add('out');
-      setTimeout(() => overlay.remove(), motionOK() ? DUR.s + 40 : 0);
+      closePop(overlay);
       document.removeEventListener('keydown', onKey, true);
       if (opener?.isConnected) opener.focus({ preventScroll: true });
       resolve(v);
@@ -319,7 +324,7 @@ export function confirmDialog(parent: HTMLElement, o: ConfirmOptions): Promise<b
       ),
     );
     document.addEventListener('keydown', onKey, true);
-    parent.appendChild(overlay);
+    openPop(parent, overlay);
     requestAnimationFrame(() => okBtn.focus());
   });
 }

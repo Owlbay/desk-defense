@@ -345,6 +345,7 @@ export default {
   'agent.hud.budgetOut': '預算已用完',
   'agent.hud.speed': '遊戲速度',
   'agent.hud.feed': '決策紀錄',
+  'agent.hud.feedEmpty': '還沒有決策',
   'agent.hud.closePanel': '收起 AI 面板',
   'agent.hud.panel': 'AI 面板',
   'agent.hud.player': 'AI 玩家',

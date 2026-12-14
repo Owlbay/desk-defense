@@ -10,6 +10,7 @@ import { audio } from '../audio';
 import { eventMeta, TOWER_META } from '../coreMeta';
 import { copyText, fmtNum, h, img, setText } from '../dom';
 import { G } from '../icons';
+import { closePop, pop, showPop } from '../modal';
 import { mountOnlineSubmit } from '../online/submit';
 import { starRow } from '../screens/common';
 import { runSummary } from '../screens/menu';
@@ -18,7 +19,7 @@ import { type GameCtx, RARITY_NAME } from './context';
 import { countUp } from './motion';
 
 function overlay(cls: string, ...children: HTMLElement[]): HTMLElement {
-  return h(`div.overlay.${cls}`, null, ...children);
+  return pop(h(`div.overlay.${cls}`, null, ...children));
 }
 
 // ───────────── 局内增益三选一 ─────────────
@@ -85,7 +86,8 @@ export class PerkModal {
     const show = st.phase === 'perk' && !!st.perkChoices && st.perkChoices.length > 0 && !ui.state.perkTargeting && !this.suppressed();
     if (show !== this.visible) {
       this.visible = show;
-      this.el.hidden = !show;
+      if (show) showPop(this.el);
+      else closePop(this.el, { keep: true });
     }
     if (this.locale !== getLocale()) {
       // 语言切换：静态文字就地更新，卡片按新语言重建
@@ -160,8 +162,7 @@ export function branchModal(ctx: GameCtx, uid: number, onClose: (done: boolean) 
   const names = info.branches ?? (def ? { A: def.A, B: def.B } : null);
   if (!names) return null;
   const close = (done: boolean) => {
-    el.classList.add('out');
-    setTimeout(() => el.remove(), 160);
+    closePop(el);
     onClose(done);
   };
   const card = (b: 'A' | 'B') => {

@@ -620,6 +620,8 @@ export interface BuildOption {
 export interface StatLine {
   label: string; // "伤害"、"攻击间隔"、"射程"…
   value: string; // 已格式化
+  /** 普通升级一级之后的值（已格式化）。只在 getTowerInfo(uid, { next: true }) 且该项会变化时才有 */
+  next?: string;
 }
 
 export interface TraitLine {
@@ -722,7 +724,11 @@ export interface IWorld {
   /** 当前路径（无假设放置） */
   currentPaths(): { x: number; y: number }[][];
   getBuildOptions(): BuildOption[];
-  getTowerInfo(uid: number): TowerInfo | null;
+  /**
+   * 塔的面板数据。opts.next：给会变化的数值附上「升一级之后」的值（StatLine.next），只读预览，
+   * 不改对局状态；默认不带，AI 的观察 / 工具输出不受影响。
+   */
+  getTowerInfo(uid: number, opts?: { next?: boolean }): TowerInfo | null;
   /** 某类塔 Lv1 的射程（放置预览画圈） */
   baseRange(tower: TowerId): { range: number; inner?: number; aura?: number };
   /** 敌人显示名 */

@@ -22,7 +22,7 @@ export type ResolvedTheme = 'light' | 'dark';
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
 /** 地址栏 / 状态栏颜色 = 桌面底色（与 tokens.css 的 --bg 一致） */
-const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#E8D5B5', dark: '#2A211C' };
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#fdfcf7', dark: '#1d2233' };
 const STORE_KEY = 'dd.theme';
 const FADE_MS = 200;
 

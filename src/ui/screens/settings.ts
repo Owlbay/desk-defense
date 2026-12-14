@@ -8,16 +8,17 @@ import { audio, MUSIC_STYLES, type MusicStylePref } from '../audio';
 import { collapsible } from '../collapse';
 import { h } from '../dom';
 import { feedbackDialog } from '../feedback';
+import { haptics } from '../haptics';
 import { G } from '../icons';
 import { rememberLocale } from '../locale';
 import { THEME_MODES, type ThemeMode } from '../theme';
 import { changelogDialog } from '../update';
-import { anim, popSelected } from './motion';
+import { anim, DUR, FRAMES, popSelected } from './motion';
 
 /** 滑块数值变化时轻轻跳一下（上一次没播完就接着播，不叠加） */
 function bump(el: HTMLElement): void {
   if (el.getAnimations?.().length) return;
-  anim(el, [{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' });
+  anim(el, [{ transform: 'scale(1.14) rotate(-2deg)' }, { transform: 'scale(1)' }], { duration: DUR.s, easing: FRAMES });
 }
 
 /** 「反馈」按钮：打开反馈对话框（附带当前页面 / 对局模式） */
@@ -191,6 +192,15 @@ export function settingsPanel(app: App, opts: { inGame?: boolean; host?: HTMLEle
     save(() => (app.store.get().settings.reduceMotion = motionInput.checked));
   };
 
+  const hapticInput = h<HTMLInputElement>('input', { attrs: { type: 'checkbox' } });
+  hapticInput.checked = s.haptics;
+  hapticInput.onchange = () => {
+    audio.play('click');
+    save(() => (app.store.get().settings.haptics = hapticInput.checked));
+    // 打开时震一下，让人马上知道这台设备有没有震动（save 里的 applySettings 已经把开关同步给 haptics）
+    if (hapticInput.checked) haptics.play('success');
+  };
+
   const volume = (label: string, glyph: string, key: 'sfx' | 'music') => {
     const out = h('output.slider-val', null, `${Math.round(s[key] * 100)}%`);
     const input = h<HTMLInputElement>('input.range', { attrs: { type: 'range', min: 0, max: 100, step: 5, 'aria-label': label } });
@@ -284,6 +294,12 @@ export function settingsPanel(app: App, opts: { inGame?: boolean; host?: HTMLEle
         null,
         h('span', null, h('b', null, t('ui.settings.reduceMotion')), h('small.muted', null, t('ui.settings.reduceMotionHint'))),
         h('span.switch', null, motionInput, h('span.knob')),
+      ),
+      h(
+        'label.switch-row',
+        null,
+        h('span', null, h('b', null, t('ui.settings.haptics')), h('small.muted', null, t('ui.settings.hapticsHint'))),
+        h('span.switch', null, hapticInput, h('span.knob')),
       ),
     ),
     h(

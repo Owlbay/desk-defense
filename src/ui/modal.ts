@@ -1,0 +1,93 @@
+/**
+ * 弹窗 / 对话框 / 抽屉 / 横幅的进场和退场：全游戏只有这一套。
+ *
+ * 样式在 src/styles/doodle.css「弹窗进退场」：
+ *   .dd-pop        带遮罩的弹窗（遮罩淡入，里面的纸片"拍"到位）
+ *   .dd-pop-solo   没有遮罩的浮层（下拉菜单、横幅、提示、便利贴、抽屉）
+ *   .is-closing    退场（反向、更快）
+ *
+ * 用法：
+ *   openPop(parent, el)           挂到 parent 上并播进场
+ *   pop(el) / pop(el, 'solo')     只做标记（节点由别处挂载；挂上去时自动播进场）
+ *   showPop(el)                   反复显示 / 隐藏的浮层：重新显示
+ *   closePop(el)                  播退场，播完再移除节点
+ *   closePop(el, { keep: true })  播退场，播完设 hidden（节点留着下次用）
+ *
+ * 焦点、Esc、点遮罩关闭仍由各弹窗自己处理：closePop 只负责"播完再拿走"，
+ * 退场期间节点带 inert，不接收点击和键盘焦点。
+ * "减少动画"或系统的减少动态效果开启时不等动画，立即移除。
+ */
+
+import { reducedMotion } from './motionPref';
+
+export type PopKind = 'scrim' | 'solo';
+
+/** 退场时长（毫秒），与 motion.css 的 --dur-s 一致 */
+export const POP_OUT_MS = 160;
+
+const CLOSING = 'is-closing';
+const timers = new WeakMap<HTMLElement, number>();
+
+function cancel(el: HTMLElement): void {
+  const id = timers.get(el);
+  if (id !== undefined) {
+    clearTimeout(id);
+    timers.delete(el);
+  }
+}
+
+/** 标记成弹窗（挂进文档时自动播进场）。返回原元素，方便套在 h(...) 外面 */
+export function pop<T extends HTMLElement>(el: T, kind: PopKind = 'scrim'): T {
+  cancel(el);
+  el.classList.remove(CLOSING);
+  el.removeAttribute('inert');
+  el.classList.add(kind === 'solo' ? 'dd-pop-solo' : 'dd-pop');
+  return el;
+}
+
+/** 挂到 parent 上并播进场 */
+export function openPop<T extends HTMLElement>(parent: Node, el: T, kind: PopKind = 'scrim'): T {
+  parent.appendChild(pop(el, kind));
+  return el;
+}
+
+/** 反复显示 / 隐藏的浮层：重新显示（取消还没播完的退场） */
+export function showPop(el: HTMLElement, kind: PopKind = 'scrim'): void {
+  pop(el, kind);
+  el.hidden = false;
+}
+
+/** 正在播退场（节点还在文档里，但已经不算"打开着"） */
+export function isClosing(el: Element | null | undefined): boolean {
+  return !!el && el.classList.contains(CLOSING);
+}
+
+export interface CloseOptions {
+  /** 播完后设 hidden 而不是移除节点 */
+  keep?: boolean;
+  /** 节点移除 / 隐藏之后调用 */
+  then?: () => void;
+}
+
+/** 播退场，播完再移除（或隐藏）节点。重复调用无副作用 */
+export function closePop(el: HTMLElement | null | undefined, o: CloseOptions = {}): void {
+  if (!el) return;
+  const finish = (): void => {
+    timers.delete(el);
+    if (o.keep) {
+      el.hidden = true;
+      el.classList.remove(CLOSING);
+      el.removeAttribute('inert');
+    } else el.remove();
+    o.then?.();
+  };
+  if (timers.has(el)) return;
+  if (!el.isConnected || el.hidden || reducedMotion()) {
+    finish();
+    return;
+  }
+  el.classList.add(CLOSING);
+  el.setAttribute('inert', '');
+  // 用定时器而不是 animationend：标签页在后台、动画被别的规则关掉时也一定会收尾
+  timers.set(el, window.setTimeout(finish, POP_OUT_MS));
+}

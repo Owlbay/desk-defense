@@ -6,6 +6,7 @@ import { getNickname, isDefaultNickname, setNickname } from '../../meta/online';
 import { NICK_MAX } from '../../shared/leaderboard';
 import { audio } from '../audio';
 import { h } from '../dom';
+import { closePop, openPop } from '../modal';
 import { nicknameError } from './util';
 
 /** 对话框挂载点：优先挂在 .app 根上（fixed 覆盖层） */
@@ -38,8 +39,7 @@ export function askNickname(o: { parent?: HTMLElement | null; title?: string; hi
       if (done) return;
       done = true;
       document.removeEventListener('keydown', onKey, true);
-      overlay.classList.add('out');
-      setTimeout(() => overlay.remove(), 160);
+      closePop(overlay);
       resolve(v);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -98,7 +98,7 @@ export function askNickname(o: { parent?: HTMLElement | null; title?: string; hi
       form,
     );
     document.addEventListener('keydown', onKey, true);
-    host(o.parent).appendChild(overlay);
+    openPop(host(o.parent), overlay);
     setTimeout(() => input.focus(), 30);
   });
 }

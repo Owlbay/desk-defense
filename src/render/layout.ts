@@ -17,6 +17,21 @@ export const VIEW_H = BOARD_H + PAD_T + PAD_B;
 export const VIEW_CX = BOARD_W / 2 + (PAD_R - PAD_L) / 2;
 export const VIEW_CY = BOARD_H / 2 + (PAD_B - PAD_T) / 2;
 
+/** 画布（CSS 像素，宽 w 高 h）里棋盘的缩放：每个逻辑像素占多少 CSS 像素 */
+export const boardScaleFor = (w: number, h: number): number => Math.min(w / VIEW_W, h / VIEW_H);
+
+/**
+ * 棋盘在画布里的实际位置（CSS 像素，相对画布左上角）：格 (0,0) 左上角在 (ox, oy)，每格 cell 像素。
+ * 界面层把格坐标换成页面坐标时用它（画布按「棋盘 + 留白」缩放并居中，不是铺满容器）。
+ * w / h 传容器的宽高（与 Board 一样向下取整）。
+ */
+export function boardRectIn(w: number, h: number): { ox: number; oy: number; cell: number } {
+  const cw = Math.max(1, Math.floor(w));
+  const ch = Math.max(1, Math.floor(h));
+  const s = boardScaleFor(cw, ch);
+  return { ox: cw / 2 - VIEW_CX * s, oy: ch / 2 - VIEW_CY * s, cell: CELL * s };
+}
+
 /** 渲染层级 */
 export const DEPTH = {
   bg: 0,

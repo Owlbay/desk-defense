@@ -81,7 +81,11 @@
   border-bottom-width: 0;
   border-radius: var(--r-m) var(--r-m) 0 0;
   border-image: var(--dd-frame) var(--ai-bi-sheet);
-  animation: dock-up var(--dur-m, 260ms) var(--ease-out, ease-out) both;
+  /* 抽屉进场：和弹窗同一条 dd-pop-in，只是不缩放、不歪，从底边升起来 */
+  animation: dd-pop-in var(--dur-m) var(--frames) backwards;
+  --pop-y: 20px;
+  --pop-r: 0deg;
+  --pop-s: 1;
 }
 
 .ai-dock[data-mode='sheet'][data-snap='half'] {
@@ -99,23 +103,6 @@
   height: var(--dk-drag) !important;
   animation: none;
   transition: none;
-}
-
-@keyframes dock-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-dock[data-mode='sheet'] {
-    animation: none;
-  }
-}
-
-html.reduce-motion .ai-dock[data-mode='sheet'] {
-  animation: none;
 }
 
 .dock-inner {

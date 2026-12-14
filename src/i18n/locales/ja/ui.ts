@@ -13,6 +13,9 @@ export default {
   'ui.settings.qualityHint': '低画質では発光レイヤーとオーラのパーティクルをオフにします。古いスマホ向け。',
   'ui.settings.reduceMotion': 'アニメーションを減らす',
   'ui.settings.reduceMotionHint': '画面切り替え・バウンド・浮遊などの演出をオフにします',
+  'ui.settings.haptics': 'バイブレーション',
+  'ui.settings.hapticsHint':
+    '敵の通過、ボス出現、建設・強化のときに短く振動します（非対応の端末では無効。「アニメーションを減らす」がオンのときは振動しません）',
   'ui.settings.sound': 'サウンド',
   'ui.settings.sfx': '効果音',
   'ui.settings.music': 'BGM',
@@ -139,7 +142,6 @@ export default {
   'ui.quick.sellTitle': '売却して {n} ゴールド戻す（ショートカット S / Delete）',
   'ui.quick.upgradeTitle': 'アップグレード（ショートカット U）',
   'ui.quick.buildKey': 'ショートカット {key}：選択したまま連続設置、右クリック / Esc で取消',
-  'ui.game.waveDone': 'ウェーブ {wave} クリア',
   'ui.game.goldGain': '+{n} G',
   'ui.game.interest': '（利息 {n}）',
   'ui.game.terrainChanged': '机の上が変化。ルートを更新しました',
@@ -186,6 +188,8 @@ export default {
   'ui.render.grid': '電撃網!',
   'ui.render.net': '投網!',
   'ui.render.pickTower': 'タワーを選んでください',
+  'ui.render.waveClear': 'ウェーブ {wave} ✓',
+  'ui.render.bossWarn': 'ボス出現!',
 
   // ───── 名前空間 ui（ja）：ゲーム中 HUD ─────
   'ui.info.perkTarget': '盤面のタワーをタップして、強化の対象に選んでください。',
@@ -211,6 +215,7 @@ export default {
   'ui.info.xpFullGold': '経験値MAX · ゴールドで強化',
   'ui.info.xpDisc': '経験 −{n}%',
   'ui.info.maxed': 'レベルMAX',
+  'ui.info.afterUpgrade': '強化後 {v}',
   'ui.info.chooseBranch': '伝説ルートを選ぶ',
   'ui.info.upgrade': '強化',
   'ui.info.undo': '取り消し ({n}秒)',

@@ -17,6 +17,7 @@ import { audio } from '../audio';
 import { AFFIX_META, ENEMY_META, MAP_META } from '../coreMeta';
 import { clear, fmtNum, h } from '../dom';
 import { G } from '../icons';
+import { closePop, openPop } from '../modal';
 import { duelSideText, duelVsText } from './model-tag';
 import { stateBox, whenEl } from './table';
 import { fmtTime } from './util';
@@ -245,7 +246,7 @@ export function openDuelDetail(app: App, id: string): void {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const close = (): void => {
     document.removeEventListener('keydown', onKey, true);
-    overlay.remove();
+    closePop(overlay);
     opener?.focus?.();
   };
   const onKey = (e: KeyboardEvent): void => {
@@ -326,6 +327,6 @@ export function openDuelDetail(app: App, id: string): void {
     dialog,
   );
   document.addEventListener('keydown', onKey, true);
-  ((document.querySelector('.app') as HTMLElement | null) ?? document.body).appendChild(overlay);
+  openPop((document.querySelector('.app') as HTMLElement | null) ?? document.body, overlay);
   setTimeout(() => (dialog.querySelector('button') as HTMLElement | null)?.focus(), 30);
 }

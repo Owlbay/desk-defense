@@ -80,9 +80,27 @@ interface FloatText {
   slot: number;
   /** 合并时的小回弹（1 → 0） */
   bump: number;
+  /** 盖章类（stamp / alarm）：不上升，从大到小砸下来；x0 是落点（alarm 抖动时用） */
+  stamp: boolean;
+  x0: number;
 }
 
-export type TextStyleKind = 'dmg' | 'crit' | 'dot' | 'shield' | 'gold' | 'goldLoss' | 'heal' | 'info' | 'warn' | 'level' | 'toast';
+export type TextStyleKind =
+  | 'dmg'
+  | 'crit'
+  | 'dot'
+  | 'shield'
+  | 'gold'
+  | 'goldLoss'
+  | 'heal'
+  | 'info'
+  | 'warn'
+  | 'level'
+  | 'toast'
+  /** 盖章：清完一波的「第 N 波 ✓」。从大到小砸下来，停一会儿再淡出，不上升 */
+  | 'stamp'
+  /** 红笔警示：Boss 登场。盖章式出现，头半秒左右抖 */
+  | 'alarm';
 
 /** 随主题变化的颜色占位：生成文字时再换成 B 里的值 */
 const T_INK = -1; // B.textStroke：深色描边
@@ -113,7 +131,12 @@ const STYLE: Record<
   warn: { size: 12, color: D.orange, stroke: T_INK, bold: true, life: 1.0, vy: -20, prio: 1, tilt: true },
   level: { size: 13, color: D.orange, stroke: T_INK, bold: true, life: 1.1, vy: -24, prio: 2, tilt: false },
   toast: { size: 13, color: D.red, stroke: T_HALO, bold: true, life: 1.4, vy: -14, prio: 3, tilt: false },
+  stamp: { size: 30, color: D.green, stroke: T_HALO, bold: true, life: 1.7, vy: 0, prio: 3, tilt: false },
+  alarm: { size: 28, color: D.red, stroke: T_HALO, bold: true, life: 1.6, vy: 0, prio: 3, tilt: false },
 };
+
+/** 盖章类文字（不上升、从大到小砸下来）落定后的角度 */
+const STAMP_ROT: Partial<Record<TextStyleKind, number>> = { stamp: -0.1, alarm: -0.06 };
 
 /** 批注的倾斜角（弧度），轮流取 */
 const TILT = [-0.14, -0.05, 0.07, -0.1];
@@ -125,7 +148,17 @@ const MERGE_WINDOW = 0.28;
 const STACK_X = [0, 9, -9, 5];
 const STACK_Y = [0, -6, -11, -16];
 /** 各样式的上升距离（像素） */
-const RISE: Partial<Record<TextStyleKind, number>> = { dmg: 16, dot: 11, shield: 16, crit: 26, gold: 20, goldLoss: 16, toast: 8 };
+const RISE: Partial<Record<TextStyleKind, number>> = {
+  dmg: 16,
+  dot: 11,
+  shield: 16,
+  crit: 26,
+  gold: 20,
+  goldLoss: 16,
+  toast: 8,
+  stamp: 0,
+  alarm: 0,
+};
 
 function lighten(c: number, k: number): number {
   const r = (c >> 16) & 255,
@@ -500,6 +533,8 @@ export class Fx {
         dirty: false,
         slot: 0,
         bump: 0,
+        stamp: false,
+        x0: 0,
       };
       this.texts.push(ft);
       return ft;
@@ -537,14 +572,15 @@ export class Fx {
         fontStyle: st.bold ? 'bold' : 'normal',
         color: hex(themed(st.color)),
         stroke: hex(themed(st.stroke)),
-        strokeThickness: kind === 'toast' || kind === 'crit' ? 4.5 : 3.5,
+        strokeThickness: kind === 'stamp' || kind === 'alarm' ? 7 : kind === 'toast' || kind === 'crit' ? 4.5 : 3.5,
       });
     }
     t.setText(str);
     t.setPosition(x, y);
-    t.setRotation(st.tilt ? TILT[this.textSeq++ % TILT.length] : kind === 'toast' ? -0.03 : 0);
+    const stamp = kind === 'stamp' || kind === 'alarm';
+    t.setRotation(st.tilt ? TILT[this.textSeq++ % TILT.length] : (STAMP_ROT[kind] ?? (kind === 'toast' ? -0.03 : 0)));
     t.setAlpha(1);
-    t.setScale(this.reduced ? 1 : 0.5);
+    t.setScale(this.reduced ? 1 : stamp ? 2.2 : 0.5);
     t.setVisible(true);
     ft.life = 0;
     ft.max = st.life;
@@ -558,6 +594,8 @@ export class Fx {
     ft.dirty = false;
     ft.slot = 0;
     ft.bump = 0;
+    ft.stamp = stamp;
+    ft.x0 = x;
     return ft;
   }
 
@@ -634,6 +672,20 @@ export class Fx {
         ft.t.setText(String(ft.amount));
       }
       const p = ft.life / ft.max;
+      if (ft.stamp) {
+        // 盖章：头 0.16 秒分 4 格从 2.2 倍砸到 1 倍（逐帧，不补间），停住，最后 30% 淡出
+        const k = Math.min(1, ft.life / 0.16);
+        const step = Math.floor(k * 4) / 4;
+        const out = p < 0.7 ? 0 : (p - 0.7) / 0.3;
+        ft.t.setAlpha((0.4 + 0.6 * step) * (1 - out * out));
+        ft.t.setScale(this.reduced ? 1 : 2.2 - 1.2 * step);
+        // 红笔警示：落定后左右抖几下（每 0.06 秒换一个位置）
+        if (ft.style === 'alarm' && !this.reduced) {
+          const shaking = ft.life > 0.16 && ft.life < 0.7;
+          ft.t.x = ft.x0 + (shaking ? (Math.floor(ft.life / 0.06) % 2 ? 3 : -3) : 0);
+        }
+        continue;
+      }
       // 上升：先快后慢
       const q = 1 - p;
       ft.t.y = ft.y0 - ft.rise * (1 - q * q * q);

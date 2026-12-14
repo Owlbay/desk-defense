@@ -1,16 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#E8D5B5"/>
-  <g stroke="#3B2F2A" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="104" y="300" width="304" height="132" rx="20" fill="#FBF8F1"/>
-    <path d="M140 344h232M140 388h232" stroke-width="8" stroke="#D4BC94"/>
-    <g transform="rotate(-38 256 210)">
-      <rect x="216" y="70" width="80" height="230" rx="10" fill="#F2C14E"/>
-      <rect x="216" y="70" width="80" height="44" rx="10" fill="#F28AA0"/>
-      <path d="M216 300 L256 372 L296 300 Z" fill="#E07A5F"/>
-      <path d="M244 350 L256 372 L268 350 Z" fill="#3B2F2A"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!--
+    书桌防线 · 应用图标源文件（涂鸦风：方格纸 + 墨线铅笔 + 橡皮屑 + 一道荧光笔黄）。
+    各尺寸 PNG 由 npm run icons（scripts/gen-icons.mjs）从这个文件导出，不要手改 PNG。
+    脚本靠下面的 tile / art 两对注释标记拆出「纸片」和「主体」：
+      普通图标 = 整个文件原样渲染；
+      maskable / apple-touch = 满版方格纸 + 主体绕中心缩小（留出安全区）。
+    小尺寸（favicon）用另一份简化稿 public/favicon.svg。
+  -->
+  <defs>
+    <clipPath id="tile-clip"><rect x="16" y="16" width="480" height="480" rx="104"/></clipPath>
+    <filter id="wobble" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <!-- tile:start -->
+  <g id="tile">
+    <rect x="16" y="16" width="480" height="480" rx="104" fill="#fdfcf7"/>
+    <g clip-path="url(#tile-clip)">
+      <path d="M64 0V512M128 0V512M192 0V512M256 0V512M320 0V512M384 0V512M448 0V512M0 64H512M0 128H512M0 192H512M0 256H512M0 320H512M0 384H512M0 448H512" fill="none" stroke="#d3dff0" stroke-width="3"/>
     </g>
-    <circle cx="378" cy="130" r="36" fill="#F497B6"/>
+    <rect x="16" y="16" width="480" height="480" rx="104" fill="none" stroke="#26262f" stroke-width="16" filter="url(#wobble)"/>
   </g>
-  <circle cx="368" cy="124" r="6" fill="#3B2F2A"/>
-  <circle cx="390" cy="124" r="6" fill="#3B2F2A"/>
+  <!-- tile:end -->
+  <!-- art:start -->
+  <g id="art" filter="url(#wobble)" stroke="#26262f" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 荧光笔 -->
+    <path d="M150 408L452 380" fill="none" stroke="#ffc933" stroke-opacity=".85" stroke-width="46" stroke-linecap="butt"/>
+    <!-- 铅笔塔（造型取自 art-src/towers/pencil_t1.svg 的 turret，加了金属箍和橡皮头） -->
+    <g transform="translate(196 318) rotate(40) scale(.78)" stroke-width="18">
+      <path d="M-46 -146L0 -250L46 -146Z" fill="#f0a58f"/>
+      <path d="M-16 -212Q0 -201 16 -212L0 -250Z" fill="#26262f" stroke-width="8"/>
+      <path d="M-46 -156Q-31 -184 -15 -156Q0 -184 15 -156Q31 -184 46 -156L46 92L-46 92Z" fill="#ffc933"/>
+      <path d="M-15 -148V86M15 -148V86" fill="none" stroke-opacity=".3" stroke-width="7"/>
+      <rect x="-46" y="92" width="92" height="34" fill="#b9c6dd"/>
+      <rect x="-46" y="126" width="92" height="48" rx="15" fill="#ff8fb0"/>
+    </g>
+    <!-- 橡皮屑（造型取自 art-src/enemies/crumb.svg） -->
+    <g transform="translate(388 134) scale(1.75) translate(-64 -62)" stroke-width="8">
+      <path d="M42 44Q46 30 62 31Q78 30 88 42Q97 54 93 70Q89 86 72 91Q55 95 43 86Q31 76 33 61Q34 51 42 44Z" fill="#ffa9c2"/>
+      <g stroke="none">
+        <ellipse cx="46" cy="65" rx="4.5" ry="2.8" fill="#ff6f97"/>
+        <ellipse cx="82" cy="65" rx="4.5" ry="2.8" fill="#ff6f97"/>
+        <circle cx="55" cy="55" r="4.8" fill="#26262f"/>
+        <circle cx="73" cy="55" r="4.8" fill="#26262f"/>
+      </g>
+      <path d="M59 66Q64 71 69 66" fill="none" stroke-width="3.4"/>
+    </g>
+  </g>
+  <!-- art:end -->
 </svg>

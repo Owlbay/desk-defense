@@ -61,7 +61,8 @@
   border-image: var(--dd-frame-s) var(--dd-bi-s);
   overflow: hidden;
   background-color: var(--surface-2);
-  animation: pop-in 0.25s ease;
+  animation: m-pop-in var(--dur-m) var(--frames) backwards;
+  --m-from: 0.88;
 }
 
 .layout-svg svg {
@@ -97,7 +98,7 @@
 }
 
 .lg.exit {
-  background: var(--navy);
+  background: var(--blue);
 }
 
 .lg.obst {
@@ -228,7 +229,9 @@
 }
 
 .start-btn.blink {
-  animation: count-blink 0.5s ease;
+  animation: m-pop var(--dur-l) var(--frames);
+  --m-k: 1.06;
+  --m-r: 0deg;
 }
 
 .start-btn.blocked:disabled {
@@ -260,18 +263,6 @@
 .boss-hint .gi {
   width: 16px;
   height: 16px;
-}
-
-@keyframes count-blink {
-  0% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
 }
 
 /* —— 即将发生（事件时间轴）：一排 .dd-badge —— */
@@ -363,9 +354,11 @@
   background-color: var(--surface);
   color: var(--ink);
   transform-origin: top left;
+  /* 过渡只给「缩进状态栏」（.collapse / FLIP）用；进场是 .dd-pop-solo */
   transition:
-    opacity 0.35s,
-    transform 0.35s;
+    opacity var(--dur-l),
+    transform var(--dur-l);
+  --pop-y: -20px;
 }
 
 .event-card.collapse {
@@ -495,14 +488,7 @@
   background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: var(--grid-size) var(--grid-size);
   color: var(--ink);
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
-}
-
-.crate-card.out {
-  opacity: 0;
-  transform: translateY(12px);
+  --pop-y: 28px;
 }
 
 .crate-head {

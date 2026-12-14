@@ -43,7 +43,36 @@ interface QuickRefs {
   row: HTMLElement;
   again: HTMLButtonElement;
   /** 常显的关键数值（前几项；完整列表在「更多信息」里） */
-  sum: HTMLElement[];
+  sum: StatEl[];
+}
+
+/** 一项数值：当前值 +（会变化时）「→ 升级后」 */
+interface StatEl {
+  el: HTMLElement;
+  cur: HTMLElement;
+  nextWrap: HTMLElement;
+  next: HTMLElement;
+}
+
+function statEl(): StatEl {
+  const cur = h('b');
+  const next = h('b.stat-up');
+  const nextWrap = h('span.stat-next', null, h('span.stat-arrow', { attrs: { 'aria-hidden': 'true' } }, '→'), next);
+  nextWrap.hidden = true;
+  return { el: h('span.stat-v', null, cur, nextWrap), cur, nextWrap, next };
+}
+
+/** 满级或升级后不变的项只显示当前值 */
+function setStat(s: StatEl | undefined, value: string, next: string | undefined): void {
+  if (!s) return;
+  setText(s.cur, value);
+  const show = next !== undefined && next !== value;
+  if (s.nextWrap.hidden === show) s.nextWrap.hidden = !show;
+  if (show) {
+    setText(s.next, next);
+    const label = t('ui.info.afterUpgrade', { v: next });
+    if (s.nextWrap.title !== label) s.nextWrap.title = label;
+  }
 }
 
 interface TowerRefs {
@@ -55,7 +84,7 @@ interface TowerRefs {
   xpBar: HTMLElement;
   xpFill: HTMLElement;
   xpText: HTMLElement;
-  stats: HTMLElement[];
+  stats: StatEl[];
   modeBtns: Map<TargetMode, HTMLElement>;
   upBtn: HTMLButtonElement;
   upLabel: HTMLElement;
@@ -280,7 +309,7 @@ export class InfoPanel {
     const xpFill = h('i.xp-fill');
     const xpBar = h(`span.xp-bar.dd-bar${legend ? '.evo' : ''}`, null, xpFill);
     const xpText = h('span.xp-text');
-    const statEls = i.stats.map(() => h('b'));
+    const statEls = i.stats.map(statEl);
     const modeBtns = new Map<TargetMode, HTMLElement>();
     const modeRow =
       i.targetMode !== null && i.targetModes.length > 1
@@ -451,7 +480,7 @@ export class InfoPanel {
         h(
           'dl.stats-grid',
           null,
-          i.stats.map((s, k) => h('div', null, h('dt', null, s.label), h('dd', null, statEls[k]))),
+          i.stats.map((s, k) => h('div', null, h('dt', null, s.label), h('dd', null, statEls[k].el))),
         ),
         specList,
         traitList(i.traits),
@@ -545,11 +574,11 @@ export class InfoPanel {
       h('span.qa-text', null, t('ui.quick.again')),
       h('kbd.key-hint', null, 'B'),
     );
-    const sum = i.stats.slice(0, SUM_STATS).map(() => h('b'));
+    const sum = i.stats.slice(0, SUM_STATS).map(statEl);
     const sumRow = h(
       'div.stat-sum',
       null,
-      i.stats.slice(0, SUM_STATS).map((st, k) => h('span.st', null, h('span.st-k', null, st.label), sum[k])),
+      i.stats.slice(0, SUM_STATS).map((st, k) => h('span.st', null, h('span.st-k', null, st.label), sum[k].el)),
     );
     const row = h('div.quick-row', null, sumRow, again);
     return { row, again, sum };
@@ -582,8 +611,8 @@ export class InfoPanel {
       setText(r.xpText, `${Math.floor(i.xp)}/${Math.ceil(i.xpNext)}`);
     }
     i.stats.forEach((s, k) => {
-      if (r.stats[k]) setText(r.stats[k], s.value);
-      if (r.quick.sum[k]) setText(r.quick.sum[k], s.value);
+      setStat(r.stats[k], s.value, s.next);
+      setStat(r.quick.sum[k], s.value, s.next);
     });
     for (const [m, b] of r.modeBtns) toggle(b, 'on', i.targetMode === m);
     // 升级（传奇之后隐藏，见专精区）

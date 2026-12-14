@@ -1412,7 +1412,8 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
   };
 
   const buildCard = (c: Card): void => {
-    c.head = h('div.tr-card-head');
+    // 折叠时右侧的「展开」由样式用 attr(data-expand) 显示
+    c.head = h('div.tr-card-head', { data: { expand: t('ui.fold.expand') } });
     c.el = h(`li.tr-card${c.full ? '' : '.folded'}`, { data: { d: String(c.d) } }, c.head);
     if (c.full) {
       c.body = h('ol.tr-body');

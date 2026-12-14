@@ -7,7 +7,7 @@
  *   描边      --border（所有 2px 描边） --border-soft --border-faint     硬投影：--shadow-color / --shadow
  *   强调      --accent（青） --accent-ink（青底上的字）   --good --bad --warn   文字用 --good-text --bad-text --warn-text --info-text
  *   亮色块    --pencil --gold-l --sky --orange --pink --cyan：两套主题里都是亮色，上面的字必须是深色，
- *             选择器要登记到本文件末尾的「亮色块」名单里，或者直接给元素加 class="on-bright"
+ *             选择器要登记到 theme.css 的「亮色块」名单里，或者直接给元素加 class="on-bright"
  *   淡色底    --tint-yellow / amber / peach / red / green / blue / pink / purple（各有 -2 加深档）：浅色下是粉彩，深色下是压暗的同色相
  *   稀有度    --rarity-common --rarity-rare --rarity-epic      形态：--tier-2 --tier-3 --branch-a --branch-b
  *   深渊      --abyss-bg --abyss-card --abyss-card-2 --abyss-line --abyss-text（两套主题都是紫色夜景，深色下更深一档）
@@ -60,8 +60,6 @@
   --scrim: rgba(38, 38, 47, 0.55);
   /* 内联 SVG 图标的描边色 */
   --icon-line: #26262f;
-  /* 美术素材（<img> SVG，深色描边）在深色底上的浅色勾边 */
-  --art-halo: none;
 
   /* —— 强调色 —— */
   --accent: #2f6fe0;
@@ -146,10 +144,6 @@
   --abyss-line: #9b6bd3;
   --abyss-text: #eadcff;
 
-  /* —— 标题字（纸色字 + 墨色描边） —— */
-  --logo-fill: #ffffff;
-  --logo-stroke: #26262f;
-
   /* —— 旧名别名 —— */
   --desk: var(--bg);
   --desk-dark: var(--bg-2);
@@ -193,7 +187,6 @@
   --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.4);
   --scrim: rgba(8, 10, 18, 0.74);
   --icon-line: #eef1f8;
-  --art-halo: drop-shadow(0 0 0.6px rgba(238, 241, 248, 0.9)) drop-shadow(0 0 2px rgba(238, 241, 248, 0.3));
 
   --accent: #3f7df0;
   --good: #23b07a;
@@ -246,9 +239,6 @@
   --abyss-card-2: #342644;
   --abyss-line: #a97be0;
   --abyss-text: #eadcff;
-
-  --logo-fill: #eef1f8;
-  --logo-stroke: #0b0d15;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -283,7 +273,6 @@
     --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.4);
     --scrim: rgba(8, 10, 18, 0.74);
     --icon-line: #eef1f8;
-    --art-halo: drop-shadow(0 0 0.6px rgba(238, 241, 248, 0.9)) drop-shadow(0 0 2px rgba(238, 241, 248, 0.3));
 
     --accent: #3f7df0;
     --good: #23b07a;
@@ -336,8 +325,5 @@
     --abyss-card-2: #342644;
     --abyss-line: #a97be0;
     --abyss-text: #eadcff;
-
-    --logo-fill: #eef1f8;
-    --logo-stroke: #0b0d15;
   }
 }

@@ -239,8 +239,8 @@
   text-wrap: pretty;
 }
 
-/* 正文里的强调：正文字体有粗体，可以加粗 */
-.guide strong {
+/* 正文里的强调：正文字体有粗体，可以加粗。用 :where 压低优先级，免得盖掉上面手写体条目名（.guide-row-title strong 等）的常规字重 */
+:where(.guide) strong {
   font-weight: 700;
 }
 
@@ -352,7 +352,7 @@
   padding: var(--sp-2) var(--sp-3);
   background-color: var(--surface-2);
   color: var(--ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* 示意图靠等宽对齐，不能用手写体 */
+  font-family: var(--font-mono); /* 示意图靠等宽对齐，不能用手写体 */
   font-size: var(--fs-m);
   line-height: 1.25;
   letter-spacing: 0.25em;

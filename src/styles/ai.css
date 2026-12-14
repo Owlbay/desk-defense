@@ -4,13 +4,11 @@
  * 通用件（.btn / .seg / .badge / .input / .card）在 main.css，这里只写 AI 页面专属的规则。
  * 文件开头的「AI 共用件」同时服务 ai-trace.css / ai-dock.css / ai-duel.css（它们按需加载，排在本文件之后）：
  *   状态点、拖动条、细边、批注条、数据小标、代码块、提示框、聚焦框各只有一份声明，不要在别处再写一套。
- * 字体：框、标题、按钮、徽章用手写体；模型输出、日志、代码、JSON、用量数字用正文字体或等宽字体（--ai-mono）。
+ * 字体：框、标题、按钮、徽章用手写体；模型输出、日志、代码、JSON、用量数字用正文字体或等宽字体（--font-mono）。
  * 动画只用 transform / opacity，时长与缓动取 motion.css 的变量（减少动画时自动变为瞬时）。
  */
 
 :root {
-  /* 代码 / 日志 / 模型名用的等宽字体（AI 相关样式共用这一份） */
-  --ai-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono CJK SC', monospace;
   /* 只画一部分边的手抖框（配 --dd-frame 用，写法同 --dd-bi）：贴屏幕边的侧栏只画左边；底部抽屉画上 / 左 / 右 */
   --ai-bi-left: 24 / 0 0 0 24px / 0 0 0 2px round;
   --ai-bi-sheet: 24 / 24px 24px 0 24px / 2px 2px 0 2px round;
@@ -50,20 +48,7 @@
   border: var(--line) solid var(--border-faint);
   border-top-color: var(--border);
   border-radius: 50%;
-  animation: ai-spin 0.9s linear infinite;
-}
-
-@keyframes ai-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ai-pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  animation: m-spin 0.9s steps(8) infinite;
 }
 
 /* —— 状态点（棋盘徽标 / 侧栏页签条 / 细边 / 思路面板）：
@@ -276,7 +261,7 @@
   background-color: var(--code-bg);
   background-clip: padding-box;
   color: var(--code-ink);
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
   line-height: 1.5;
   white-space: pre;
@@ -506,7 +491,7 @@
   border-image: var(--dd-frame-s) var(--dd-bi-s);
   background-color: var(--surface);
   color: inherit;
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
   text-align: left;
@@ -679,7 +664,8 @@
   border-image: var(--dd-frame-s) var(--dd-bi-s);
   background-color: var(--surface-2);
   line-height: 1.5;
-  animation: ai-pop var(--dur-m) var(--ease-out) both;
+  animation: m-rise var(--dur-m) var(--frames) backwards;
+  --m-y: 6px;
 }
 
 .ai-diag-card.pending {
@@ -710,7 +696,7 @@
 /* 服务端返回的原始报错：等宽、可换行 */
 .ai-diag-card .ai-diag-err {
   overflow-wrap: anywhere;
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
 }
 
@@ -894,7 +880,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--ai-mono);
+  font-family: var(--font-mono);
   font-size: var(--fs-s);
 }
 
@@ -1262,7 +1248,7 @@
 }
 
 .ai-feed-list:empty::after {
-  content: '还没有决策';
+  content: attr(data-empty);
   font-size: var(--fs-s);
   color: var(--ink-muted);
 }
@@ -1275,7 +1261,8 @@
   background-color: var(--surface-2);
   font-size: var(--fs-s);
   line-height: 1.45;
-  animation: ai-pop var(--dur-m) var(--ease-out) both;
+  animation: m-rise var(--dur-m) var(--frames) backwards;
+  --m-y: 6px;
 }
 
 .ai-feed-item.by-bot {
@@ -1342,15 +1329,9 @@
     5px 7px 0 rgb(var(--shadow-rgb) / 0.08);
   font-size: var(--fs-s);
   line-height: 1.45;
-  animation: ai-pop var(--dur-m) var(--ease-spring) both;
-  transition:
-    opacity var(--dur-s) var(--ease-in),
-    transform var(--dur-s) var(--ease-in);
-}
-
-.ai-suggest-card.out {
-  opacity: 0;
-  transform: translateX(-12px);
+  /* 进退场：.dd-pop-solo */
+  --pop-x: -10px;
+  --pop-y: 0px;
 }
 
 .ai-suggest-card p {
@@ -1499,13 +1480,8 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
 }
 
 .ai-btn.busy .gi {
-  animation: ai-btn-pulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes ai-btn-pulse {
-  to {
-    opacity: 0.35;
-  }
+  animation: m-blink 1.8s steps(2, jump-none) infinite;
+  --m-a: 0.35;
 }
 
 .ai-top-badge.idle {
@@ -1525,14 +1501,8 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
   background-color: var(--surface);
   transform-origin: top right;
-  animation: ai-menu-in var(--dur-s, 0.16s) var(--ease-out, ease-out);
-}
-
-@keyframes ai-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
+  /* 进退场：.dd-pop-solo（AiMenu.ts 用 showPop / closePop） */
+  --pop-y: -6px;
 }
 
 .ai-menu-item {

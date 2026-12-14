@@ -37,7 +37,7 @@ Besides playing it yourself, you can plug in a large language model: let the AI 
 - **Global leaderboards**: Endless, Daily and Campaign, plus an AI board and an AI vs AI board. The core logic is fully deterministic and every score carries its full command log, so runs can be replayed and verified.
 - **Four languages**: Simplified Chinese, Traditional Chinese, English, Japanese; light and dark themes.
 - **Online updates and changelog**: when a new version ships, an open game updates itself (during a run it waits until the run ends or you return to the menu). Saves and records are always kept, and a backup is made before each version change, which you can bring back from Settings → Save → Restore from backup. The bottom of the Settings page shows the changelog for every version ([CHANGELOG.md](CHANGELOG.md), Chinese). Every panel can be collapsed, so nothing covers the board on phones either.
-- **Original art and music**: towers and enemies are flat geometric SVGs; the background music is synthesized live with WebAudio (4 styles).
+- **Original art and music**: a hand-drawn doodle look, as if the whole game were sketched in a graph-paper notebook: ink outlines, flat marker fills, hatched shadows and a handwriting font. Towers and enemies are SVGs. The background music is synthesized live with WebAudio (4 styles).
 
 ## Let an LLM play
 
@@ -131,7 +131,8 @@ The native apps (iOS / Android / desktop) wrap the same `dist/`; see [doc 07 §2
 | `migrations/` | D1 database migrations |
 | `scripts/` | Balance simulation, bots, AI evaluation, MCP server, doc and art generation |
 | `tests/` | Unit tests (500+, no network needed) |
-| `art/` | SVG art sources (`art/gallery.html` previews every asset) |
+| `art-src/` | Original SVG art |
+| `art/` | Doodle-style art generated from the originals; this is what the game loads (built by `npm run art:doodle`, `art/gallery.html` previews every asset) |
 
 Tech stack: TypeScript, Phaser 3, Vite, Vitest; Cloudflare Pages + D1; Capacitor, Tauri.
 

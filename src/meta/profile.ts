@@ -23,6 +23,8 @@ export interface Settings {
   fixedLayout: boolean;
   /** 减少动画（界面加上 html.reduce-motion，所有动画近乎瞬时） */
   reduceMotion: boolean;
+  /** 震动反馈（手机；见 src/ui/haptics.ts）。默认开，「减少动画」开启时不震 */
+  haptics: boolean;
   /** 界面主题：跟随系统 / 浅色 / 深色（见 src/ui/theme.ts） */
   theme: 'system' | 'light' | 'dark';
   /** 显示推荐迷宫：在棋盘上淡淡标出迷宫规划建议的书本墙位置（默认关） */
@@ -108,6 +110,7 @@ export function defaultSettings(): Settings {
     autoWave: null,
     fixedLayout: false,
     reduceMotion: false,
+    haptics: true,
     theme: 'system',
     mazeHint: false,
     bgPlay: false,
@@ -257,6 +260,8 @@ export function normalizeProfile(raw: unknown): Profile {
     p.settings.autoWave = typeof s.autoWave === 'boolean' ? s.autoWave : null;
     p.settings.fixedLayout = s.fixedLayout === true;
     p.settings.reduceMotion = s.reduceMotion === true;
+    // 旧存档没有这一项：按默认开
+    p.settings.haptics = s.haptics !== false;
     p.settings.mazeHint = s.mazeHint === true;
     p.settings.bgPlay = s.bgPlay === true;
     p.settings.theme = s.theme === 'light' || s.theme === 'dark' ? s.theme : 'system';

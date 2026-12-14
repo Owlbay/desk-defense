@@ -3,19 +3,18 @@
  * 规范见 src/styles/motion.css。减少动画开启时这些函数直接跳过演出。
  */
 
+import { reducedMotion } from '../motionPref';
+
 export const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 export const EASE_IN = 'cubic-bezier(0.55, 0, 1, 0.45)';
 export const EASE_SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+/** 逐帧感：关键帧之间每段 3 格（同 motion.css 的 --frames） */
+export const FRAMES = 'steps(3, jump-none)';
 export const DUR = { xs: 90, s: 160, m: 260, l: 420, xl: 700 } as const;
-
-let mq: MediaQueryList | null | undefined;
 
 /** 是否可以播放动画（设置里的"减少动画"或系统偏好开启时为 false） */
 export function motionOK(): boolean {
-  if (typeof document === 'undefined') return false;
-  if (document.documentElement.classList.contains('reduce-motion')) return false;
-  if (mq === undefined) mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-  return !mq?.matches;
+  return !reducedMotion();
 }
 
 /** 安全的 el.animate：不支持或减少动画时返回 null */
@@ -40,16 +39,16 @@ export function shake(el: Element): void {
       { transform: 'translateX(2px)' },
       { transform: 'translateX(0)' },
     ],
-    { duration: 320, easing: 'ease-out' },
+    { duration: DUR.l, easing: FRAMES },
   );
 }
 
 /** 选中 / 状态变化：轻弹一下 */
 export function pop(el: Element | null | undefined, scale = 1.06): void {
   if (!el) return;
-  anim(el, [{ transform: 'scale(0.94)' }, { transform: `scale(${scale})`, offset: 0.55 }, { transform: 'scale(1)' }], {
+  anim(el, [{ transform: 'scale(0.94)' }, { transform: `scale(${scale}) rotate(-1.5deg)`, offset: 0.55 }, { transform: 'scale(1)' }], {
     duration: DUR.m,
-    easing: EASE_OUT,
+    easing: FRAMES,
   });
 }
 

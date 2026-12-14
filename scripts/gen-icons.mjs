@@ -1,0 +1,162 @@
+// 从 public/icon.svg（大图标源文件）和 public/favicon.svg（小尺寸简化稿）导出各尺寸 PNG。
+// 用法：node scripts/gen-icons.mjs              （npm run icons）
+//       node scripts/gen-icons.mjs --preview <目录>   另外把各尺寸和一张对比图写到指定目录，供人工检查
+//       node scripts/gen-icons.mjs --native <目录>    另外导出给原生工程用的两张 1024 大图（不进 public）
+// 用 resvg 栅格化（项目已有的开发依赖），输出是确定性的。
+//
+// 产物（都在 public/，由 vite.config.ts 的 manifest 和 index.html / about.html 引用）：
+//   icon-192.png / icon-512.png   圆角纸片，四角透明（manifest 的普通图标）
+//   icon-maskable-512.png         满版方格纸，主体缩到中心 80% 的安全区内（manifest 的 maskable 图标）
+//   apple-touch-icon.png          180×180，满版、不透明（iOS 自己裁圆角，不能有透明通道）
+//   favicon-32.png                favicon.svg 的位图兜底（不认 SVG 图标的浏览器用）
+//
+// 原生工程（ios/、android/、src-tauri/）的图标不由这个脚本写入：用 --native 导出的大图按 docs/07-技术与多平台.md 的「图标」手动生成。
+// （不要把 icon.svg 直接喂给 `tauri icon`：它的 SVG 渲染器处理不好手抖滤镜，出来的图是扭曲的。）
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { crc32, deflateSync } from 'node:zlib';
+
+import { Resvg } from '@resvg/resvg-js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const pub = (name) => resolve(root, 'public', name);
+
+const icon = readFileSync(pub('icon.svg'), 'utf8');
+const favicon = readFileSync(pub('favicon.svg'), 'utf8');
+
+/** 取出源文件里 <!-- name:start --> … <!-- name:end --> 之间的内容 */
+function section(name) {
+  const m = new RegExp(`<!-- ${name}:start -->([\\s\\S]*?)<!-- ${name}:end -->`).exec(icon);
+  if (!m) throw new Error(`public/icon.svg 里找不到 ${name}:start / ${name}:end 标记`);
+  return m;
+}
+
+/** 满版图标：方格纸铺满整张画布、不画纸片边框，主体绕中心缩到 artScale */
+function fullBleed(artScale) {
+  const tile = section('tile');
+  const art = section('art');
+  const lines = [];
+  for (let v = 64; v < 512; v += 64) lines.push(`M${v} 0V512M0 ${v}H512`);
+  const paper = `<rect width="512" height="512" fill="#fdfcf7"/><path d="${lines.join('')}" fill="none" stroke="#d3dff0" stroke-width="3"/>`;
+  const k = artScale;
+  const scaled = `<g transform="translate(${256 * (1 - k)} ${256 * (1 - k)}) scale(${k})">${art[1]}</g>`;
+  return icon.replace(tile[0], paper).replace(art[0], scaled);
+}
+
+function render(svg, size) {
+  return new Resvg(svg, { fitTo: { mode: 'width', value: size }, font: { loadSystemFonts: false } }).render().asPng();
+}
+
+/** 同 render，但输出不带透明通道的 RGB PNG（iOS 的图标不能有透明通道；resvg 自己只会出 RGBA）。只用于满版图 */
+function renderOpaque(svg, size) {
+  const img = new Resvg(svg, { fitTo: { mode: 'width', value: size }, font: { loadSystemFonts: false } }).render();
+  const { width, height, pixels } = img;
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0, o = 0, i = 0; y < height; y++) {
+    raw[o++] = 0; // 每行开头的滤波类型：不滤波
+    for (let x = 0; x < width; x++, i += 4) {
+      raw[o++] = pixels[i];
+      raw[o++] = pixels[i + 1];
+      raw[o++] = pixels[i + 2];
+    }
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 2, 0, 0, 0], 8); // 8 位、RGB
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const MASKABLE_SCALE = 0.8; // maskable 的安全区是中心直径 80% 的圆
+const APPLE_SCALE = 0.9;
+
+const outputs = [
+  ['icon-192.png', render(icon, 192)],
+  ['icon-512.png', render(icon, 512)],
+  ['icon-maskable-512.png', renderOpaque(fullBleed(MASKABLE_SCALE), 512)],
+  ['apple-touch-icon.png', renderOpaque(fullBleed(APPLE_SCALE), 180)],
+  ['favicon-32.png', render(favicon, 32)],
+];
+
+for (const [name, png] of outputs) {
+  writeFileSync(pub(name), png);
+  console.log(`public/${name}  ${png.readUInt32BE(16)}×${png.readUInt32BE(20)}  ${(png.length / 1024).toFixed(1)} KB`);
+}
+
+/** 命令行里 --name 后面跟的目录（没有这个参数时返回 null） */
+function dirArg(name) {
+  const i = process.argv.indexOf(name);
+  if (i === -1) return null;
+  if (!process.argv[i + 1]) throw new Error(`${name} 后面要跟输出目录`);
+  const dir = resolve(process.cwd(), process.argv[i + 1]);
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+// ---------- 原生工程用的大图（不进 public） ----------
+const nativeDir = dirArg('--native');
+if (nativeDir) {
+  // 圆角透明版：给 `npx tauri icon` 当输入；满版不透明版：iOS 的 AppIcon 和 Android 的各密度图标
+  writeFileSync(resolve(nativeDir, 'icon-1024.png'), render(icon, 1024));
+  writeFileSync(resolve(nativeDir, 'icon-full-1024.png'), renderOpaque(fullBleed(APPLE_SCALE), 1024));
+  // Android 自适应图标的前景：只有主体、背景透明，主体缩到中心（系统会裁掉外圈约三分之一）
+  const fg = icon
+    .replace(section('tile')[0], '')
+    .replace(section('art')[0], `<g transform="translate(${256 * 0.4} ${256 * 0.4}) scale(0.6)">${section('art')[1]}</g>`);
+  writeFileSync(resolve(nativeDir, 'icon-foreground-1024.png'), render(fg, 1024));
+  console.log(
+    `原生工程用的大图写到 ${nativeDir}：icon-1024.png（圆角透明）、icon-full-1024.png（满版不透明）、icon-foreground-1024.png（只有主体）`,
+  );
+}
+
+// ---------- 预览（不进 public） ----------
+const dir = dirArg('--preview');
+if (dir) {
+  const uri = (png) => `data:image/png;base64,${png.toString('base64')}`;
+  const shots = [
+    ['icon-512', render(icon, 512), 256],
+    ['icon-192', render(icon, 192), 192],
+    ['maskable-512', render(fullBleed(MASKABLE_SCALE), 512), 256],
+    ['apple-180', render(fullBleed(APPLE_SCALE), 180), 180],
+    ['icon-48', render(icon, 48), 48],
+    ['favicon-48', render(favicon, 48), 48],
+    ['favicon-32', render(favicon, 32), 32],
+    ['favicon-16', render(favicon, 16), 16],
+  ];
+  for (const [name, png] of shots) writeFileSync(resolve(dir, `${name}.png`), png);
+
+  // 对比图：上排浅色底、下排深色底；maskable 那张叠一个安全区圆（直径 80%）和圆形裁切的样子
+  const row = (y, bg) => {
+    let x = 24;
+    const parts = [`<rect x="0" y="${y}" width="1180" height="304" fill="${bg}"/>`];
+    for (const [name, png, show] of shots) {
+      parts.push(`<image href="${uri(png)}" x="${x}" y="${y + 24}" width="${show}" height="${show}"/>`);
+      if (name === 'maskable-512') {
+        const c = show / 2;
+        parts.push(
+          `<circle cx="${x + c}" cy="${y + 24 + c}" r="${c * 0.8}" fill="none" stroke="#ff5a5f" stroke-width="2" stroke-dasharray="6 5"/>`,
+          `<circle cx="${x + c}" cy="${y + 24 + c}" r="${c}" fill="none" stroke="#4d8dff" stroke-width="2"/>`,
+        );
+      }
+      x += show + 24;
+    }
+    return parts.join('');
+  };
+  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 608" width="1180" height="608">${row(0, '#e9edf3')}${row(304, '#1d2233')}</svg>`;
+  writeFileSync(resolve(dir, 'icons-sheet.png'), render(sheet, 1180));
+  console.log(`预览写到 ${dir}（icons-sheet.png：红虚线 = maskable 安全区，蓝圈 = 圆形裁切）`);
+}

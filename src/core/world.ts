@@ -55,6 +55,7 @@ import {
   type RandomEventState,
   type RunOptions,
   type SpecLine,
+  type StatLine,
   TARGET_MODES,
   type TargetMode,
   type Tier,
@@ -357,11 +358,58 @@ export class World implements IWorld {
     });
   }
 
-  getTowerInfo(uid: number): TowerInfo | null {
+  getTowerInfo(uid: number, opts?: { next?: boolean }): TowerInfo | null {
     const t = this.state.towers.get(uid) as Tower | undefined;
     if (!t) return null;
     this.ensureStats();
-    return this.buildTowerInfo(t);
+    const next = opts?.next ? this.nextLevelStats(t) : null;
+    const info = this.buildTowerInfo(t);
+    if (next) {
+      const byLabel = new Map(next.map((s) => [s.label, s.value]));
+      for (const s of info.stats) {
+        const v = byLabel.get(s.label);
+        if (v !== undefined && v !== s.value) s.next = v;
+      }
+    }
+    return info;
+  }
+
+  /**
+   * 普通升级一级之后的面板数值（只读预览）。做法：先把所有塔的字段原样存一份，把这座塔的等级 +1、
+   * 用同一套 recomputeStats / towerStats 算一遍，再把存下的字段原样写回——对局状态逐字段不变，
+   * 不影响 stateHash 和回放。满级、Lv9（下一步是选传奇分支）时返回 null。
+   */
+  private nextLevelStats(t: Tower): StatLine[] | null {
+    if (t.id === 'wall' ? t.level >= 3 : t.level >= 9) return null;
+    const saved: [Tower, Record<string, unknown>, [string, unknown[], unknown[]][]][] = [];
+    for (const o of this.towerList) {
+      const rec = o as unknown as Record<string, unknown>;
+      const arrays: [string, unknown[], unknown[]][] = [];
+      for (const k in rec) {
+        const v = rec[k];
+        if (Array.isArray(v)) arrays.push([k, v as unknown[], (v as unknown[]).slice()]);
+      }
+      saved.push([o, { ...rec }, arrays]);
+    }
+    let stats: StatLine[];
+    try {
+      t.level++;
+      this.recomputeStats();
+      stats = this.towerStats(t);
+    } finally {
+      for (const [o, fields, arrays] of saved) {
+        const rec = o as unknown as Record<string, unknown>;
+        for (const k in rec) if (!(k in fields)) delete rec[k];
+        Object.assign(rec, fields);
+        // 就地改过内容的数组（如 comboWith）：恢复原数组对象和原内容
+        for (const [k, ref, copy] of arrays) {
+          ref.length = 0;
+          for (const v of copy) ref.push(v);
+          rec[k] = ref;
+        }
+      }
+    }
+    return stats;
   }
 
   // ───────────────────────── 主循环 ─────────────────────────
@@ -5007,20 +5055,9 @@ export class World implements IWorld {
     if (t.critChance > 0) stats.push({ label: tr('core.stat.crit'), value: `${Math.round(t.critChance * 100)}% ×${fmt(t.critMul)}` });
   }
 
-  private buildTowerInfo(t: Tower): TowerInfo {
-    const d = t.def;
-    const isWall = t.id === 'wall';
-    const maxLevel = d.maxLevel;
-    const evb = evoBranch(t.id, t.branch);
-    const tierName = isWall
-      ? [tr('data.tower.wall.tier1'), d.t2.name, d.t3.name][t.level - 1]
-      : t.level >= 10
-        ? t.stars >= 3 && evb
-          ? tr('core.info.tierMythic', { form: evb.ability.form })
-          : tr('core.info.tierLegend', { branch: t.branch === 'B' ? d.B.name : d.A.name }) +
-            (this.specPts(t) > 0 ? ` ${t.spec[0]}/${t.spec[1]}/${t.spec[2]}` : '')
-        : TIER_NAMES[t.tier - 1];
-    const stats: TowerInfo['stats'] = [];
+  /** 面板数值（按塔当前的等级和派生数值） */
+  private towerStats(t: Tower): StatLine[] {
+    const stats: StatLine[] = [];
     const A = t.level >= 10 && t.branch === 'A';
     switch (t.id) {
       case 'wall': {
@@ -5124,6 +5161,23 @@ export class World implements IWorld {
         }
       }
     }
+    return stats;
+  }
+
+  private buildTowerInfo(t: Tower): TowerInfo {
+    const d = t.def;
+    const isWall = t.id === 'wall';
+    const maxLevel = d.maxLevel;
+    const evb = evoBranch(t.id, t.branch);
+    const tierName = isWall
+      ? [tr('data.tower.wall.tier1'), d.t2.name, d.t3.name][t.level - 1]
+      : t.level >= 10
+        ? t.stars >= 3 && evb
+          ? tr('core.info.tierMythic', { form: evb.ability.form })
+          : tr('core.info.tierLegend', { branch: t.branch === 'B' ? d.B.name : d.A.name }) +
+            (this.specPts(t) > 0 ? ` ${t.spec[0]}/${t.spec[1]}/${t.spec[2]}` : '')
+        : TIER_NAMES[t.tier - 1];
+    const stats = this.towerStats(t);
     const traits: TowerInfo['traits'] = [];
     if (isWall) {
       traits.push({ name: d.t2.name, desc: d.t2.desc, unlockLevel: 2, unlocked: t.level >= 2 });

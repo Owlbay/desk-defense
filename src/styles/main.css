@@ -87,7 +87,7 @@ p {
 }
 
 kbd {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
 }
 
 .muted {
@@ -138,7 +138,7 @@ kbd {
   letter-spacing: 0.1em;
   color: var(--ink);
   background-image: linear-gradient(transparent 58%, var(--hl) 58%, var(--hl) 94%, transparent 94%);
-  animation: pulse 1.2s ease-in-out infinite;
+  animation: m-blink 1.2s steps(2, jump-none) infinite;
 }
 
 /* ───────────── 图标 ───────────── */
@@ -186,8 +186,8 @@ kbd {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform var(--dur-xs, 90ms) var(--ease-out, ease-out),
-    opacity 0.15s;
+    transform var(--dur-xs) steps(2, jump-none),
+    opacity var(--dur-s);
 }
 
 @media (hover: hover) {
@@ -423,7 +423,7 @@ kbd {
 }
 
 textarea.input.code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
   resize: none;
   word-break: break-all;
@@ -562,7 +562,7 @@ textarea.input.code {
   border: var(--line) solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
-  transition: background-color 0.15s;
+  transition: background-color var(--dur-s);
 }
 
 .switch .knob::after {
@@ -575,7 +575,7 @@ textarea.input.code {
   border-radius: 50%;
   border: var(--line) solid var(--border);
   background: var(--surface-hi);
-  transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.6, 1);
+  transition: transform var(--dur-s) var(--frames);
 }
 
 .switch input:checked + .knob {
@@ -599,10 +599,6 @@ textarea.input.code {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-}
-
-.screen-enter {
-  animation: screen-in 0.22s ease-out;
 }
 
 /* 页头：同一张方格纸盖住滚上来的内容，底下一条铅笔虚线 */
@@ -684,10 +680,6 @@ textarea.input.code {
   font-family: var(--font-hand);
   font-size: var(--fs-m);
   text-align: center;
-  animation: toast-in 0.2s cubic-bezier(0.3, 1.4, 0.6, 1);
-  transition:
-    opacity 0.35s,
-    transform 0.35s;
 }
 
 .tone-warn {
@@ -698,13 +690,7 @@ textarea.input.code {
   background-color: var(--tint-green);
 }
 
-.app-toast.out,
-.toast.out {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-/* 覆盖层 / 对话框 */
+/* 覆盖层 / 对话框：进场 / 退场统一由 .dd-pop 提供（doodle.css「弹窗进退场」，src/ui/modal.ts） */
 .overlay {
   position: absolute;
   inset: 0;
@@ -713,7 +699,6 @@ textarea.input.code {
   padding: var(--sp-4);
   background: var(--scrim);
   z-index: 50;
-  animation: fade-in 0.16s ease-out;
   overflow-y: auto;
 }
 
@@ -722,18 +707,12 @@ textarea.input.code {
   position: fixed;
 }
 
-.overlay.out {
-  opacity: 0;
-  transition: opacity 0.16s;
-}
-
 .dialog {
   width: min(100%, 440px);
   padding: var(--sp-5);
   display: grid;
   gap: var(--sp-3);
   border-radius: var(--r-l);
-  animation: pop-in 0.22s cubic-bezier(0.3, 1.4, 0.6, 1);
 }
 
 .dialog h2 {

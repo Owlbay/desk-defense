@@ -11,7 +11,7 @@ import { EventFx } from './events';
 import { FieldLayer } from './field';
 import { Fx } from './fx';
 import { BoardInput } from './input';
-import { BOARD_H, BOARD_W, CELL, DEPTH, type Quality, VIEW_H, VIEW_W } from './layout';
+import { BOARD_H, BOARD_W, boardScaleFor, CELL, DEPTH, type Quality } from './layout';
 import { CameraRig, readReducedMotion } from './motion';
 import { B, C, D, handFont, hex, onBoardTheme } from './palette';
 import { ShotLayer } from './shots';
@@ -235,7 +235,7 @@ export class Board {
     const cv = this.game.canvas;
     cv.style.width = `${this.cssW}px`;
     cv.style.height = `${this.cssH}px`;
-    this.boardScale = Math.min(this.cssW / VIEW_W, this.cssH / VIEW_H);
+    this.boardScale = boardScaleFor(this.cssW, this.cssH);
     const zoom = Math.max(0.05, this.boardScale * this.dpr);
     const cam = this.scene.cameras.main;
     cam.setSize(w, h);

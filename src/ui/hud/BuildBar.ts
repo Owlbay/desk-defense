@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { towerIcon } from '../assets';
 import { audio } from '../audio';
 import { h, img, setText, toggle } from '../dom';
+import { haptics } from '../haptics';
 import { G } from '../icons';
 import { BUILD_KEYS, type GameCtx } from './context';
 import { replay } from './motion';
@@ -64,7 +65,9 @@ export class BuildBar {
       this.ctx.toast(t('ui.build.limitReached', { name: o.name }), 'warn');
       return;
     }
-    audio.play('select');
+    // 买不起也能先选中（看射程、预排位置），但给的是「不行」的反馈：错误音 + 短震 + 提示
+    audio.play(o.affordable ? 'select' : 'error');
+    if (!o.affordable) haptics.play('error');
     this.clearNew(b);
     ui.set({ build: id, selected: null, pending: null });
     if (!o.affordable) this.ctx.toast(t('ui.build.needGold', { n: o.cost }), 'warn');

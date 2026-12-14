@@ -4,6 +4,7 @@ import { enemyIcon } from '../assets';
 import { ENEMY_META } from '../coreMeta';
 import { fmtNum, h, img, setText } from '../dom';
 import { G } from '../icons';
+import { closePop } from '../modal';
 import { anim, replay } from './motion';
 
 type RandomEv = Extract<GameEvent, { type: 'randomEvent' }>;
@@ -88,7 +89,7 @@ export class BoardOverlay {
     this.dropCard(ev.uid);
     const secs = h('span.ev-secs');
     const el = h(
-      `div.event-card.tone-${ev.tone}.ph-${ev.phase}`,
+      `div.event-card.dd-pop-solo.tone-${ev.tone}.ph-${ev.phase}`,
       { attrs: { role: 'status' } },
       h('span.ev-ico', { html: TONE_GLYPH[ev.tone] ?? G.warn }),
       h(
@@ -217,14 +218,11 @@ export class BoardOverlay {
     this.crateUid = uid;
     if (!c) {
       const old = this.crateBox.firstElementChild;
-      if (old) {
-        old.classList.add('out');
-        setTimeout(() => old.remove(), 220);
-      }
+      if (old instanceof HTMLElement) closePop(old);
       return;
     }
     const card = h(
-      'div.crate-card',
+      'div.crate-card.dd-pop-solo',
       { attrs: { role: 'dialog', 'aria-label': t('ui.board.crateLabel') } },
       h(
         'div.crate-head',
@@ -279,7 +277,7 @@ export class BoardOverlay {
         const shield = h('span.boss-shield');
         const text = h('span.boss-num');
         const el = h(
-          'div.boss-row',
+          'div.boss-row.dd-pop-solo',
           null,
           img(enemyIcon(e.id), 'ico'),
           h(
@@ -321,8 +319,7 @@ export class BoardOverlay {
     }
     for (const [uid, row] of this.bosses) {
       if (!seen.has(uid)) {
-        row.el.classList.add('out');
-        setTimeout(() => row.el.remove(), 300);
+        closePop(row.el);
         this.bosses.delete(uid);
       }
     }
@@ -339,10 +336,9 @@ export class BoardOverlay {
     if (now - last < 900) return; // 去重
     this.recent.set(text, now);
     while (this.toastBox.children.length >= 3) this.toastBox.firstElementChild?.remove();
-    const el = h(`div.toast.tone-${tone}`, null, text);
+    const el = h(`div.toast.dd-pop-solo.tone-${tone}`, null, text);
     this.toastBox.appendChild(el);
-    setTimeout(() => el.classList.add('out'), 2000);
-    setTimeout(() => el.remove(), 2400);
+    setTimeout(() => closePop(el), 2000);
   }
 
   banner(wave: number, tags: WavePreview['tags'], total: number): void {
@@ -351,7 +347,7 @@ export class BoardOverlay {
       .map((tag) => t(tag === 'boss' ? 'ui.board.tagBoss' : tag === 'air' ? 'ui.board.tagAir' : 'ui.board.tagRush'))
       .join(' · ');
     const el = h(
-      `div.banner.sweep${boss ? '.boss' : ''}`,
+      `div.banner.dd-pop-solo${boss ? '.boss' : ''}`,
       null,
       boss ? h('span.gi.banner-ico', { html: G.skull }) : null,
       h('div.banner-title', null, total > 0 ? t('ui.board.waveOf', { wave, total }) : t('ui.board.wave', { wave })),
@@ -360,20 +356,12 @@ export class BoardOverlay {
     // 横幅身后扫过整个棋盘的色带
     const streak = h(`span.banner-streak${boss ? '.boss' : ''}`, { attrs: { 'aria-hidden': 'true' } });
     this.bannerBox.replaceChildren(streak, el);
-    setTimeout(() => el.classList.add('out'), boss ? 2000 : 1300);
-    setTimeout(
-      () => {
-        el.remove();
-        streak.remove();
-      },
-      boss ? 2500 : 1800,
-    );
+    setTimeout(() => closePop(el, { then: () => streak.remove() }), boss ? 2000 : 1300);
   }
 
   bigText(title: string, sub: string, cls: string): void {
     const el = h(`div.banner.stamp.${cls}`, null, h('div.banner-title', null, title), h('div.banner-sub', null, sub));
     this.bannerBox.replaceChildren(el);
-    setTimeout(() => el.classList.add('out'), 1600);
-    setTimeout(() => el.remove(), 2100);
+    setTimeout(() => closePop(el), 1600);
   }
 }

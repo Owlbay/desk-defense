@@ -4,7 +4,7 @@
  * 规范：specs/doodle-ui/spec.md。总览页：开发服务器下打开 /docs/design/components.html。
  *
  * 一、形状 / 字号 / 间距变量（写样式时用这些，不要写死数值）
- *   字体    --font-hand（标题、按钮、数字）  --font-body（长段说明）
+ *   字体    --font-hand（标题、按钮、数字）  --font-body（长段说明）  --font-mono（代码、日志、种子）
  *   圆角    --r-s 6  --r-m 11  --r-l 16
  *   线宽    --line 2.5  --line-bold 3
  *   字号    --fs-xs 12  --fs-s 13.5  --fs-m 15  --fs-l 18  --fs-xl 22  --fs-2xl 28  --fs-3xl 40
@@ -34,7 +34,8 @@
  *   .dd-sticky           便利贴
  *   .dd-key              快捷键角标
  *   .dd-divider          铅笔虚线分隔
- *   .dd-scrim > .dd-modal 弹窗遮罩和弹窗壳；进场 / 退场动画见 motion（阶段 5）
+ *   .dd-scrim > .dd-modal 弹窗遮罩和弹窗壳
+ *   .dd-pop / .dd-pop-solo 弹窗进退场（唯一一套，见「弹窗进退场」一节和 src/ui/modal.ts）
  *   .dd-num              手写体数字（等宽数字）
  *   .dd-boil             线条跳动（只给少量元素用：选中物、悬停按钮）
  */
@@ -45,6 +46,8 @@
   --font-body:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
     'Source Han Sans SC', 'Helvetica Neue', Arial, sans-serif;
+  /* 等宽：代码、日志、JSON、种子、需要按列对齐的数字 */
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono CJK SC', monospace;
 
   --r-s: 6px;
   --r-m: 11px;
@@ -468,6 +471,65 @@
   background-size: var(--grid-size) var(--grid-size);
   color: var(--ink);
   padding: var(--sp-5);
+}
+
+/* ───────────── 弹窗进退场（全游戏只有这一套；打开 / 关闭的代码在 src/ui/modal.ts） ─────────────
+ *   .dd-pop        带遮罩的弹窗：遮罩淡入，里面的纸片从略小略歪"拍"到位（逐帧，3 格 + 3 格）
+ *   .dd-pop-solo   没有遮罩的浮层（下拉菜单、横幅、提示、便利贴、抽屉）：自己拍到位
+ *   .is-closing    退场：同一条路反着走、更快；closePop() 加上它，播完再移除 / 隐藏节点
+ *   参数（写在元素自己的规则里）：
+ *     --pop-x / --pop-y  起始位移（默认 0 / 8px；抽屉从哪边出来就往哪边偏）
+ *     --pop-r            起始角度（默认 -2.5deg）
+ *     --pop-s            起始缩放（默认 0.9）
+ *     --pop-rest         落定后的角度（默认 0deg；本身歪着贴的横幅用）
+ */
+@keyframes dd-pop-in {
+  0% {
+    opacity: 0.3;
+    transform: translate(var(--pop-x, 0), var(--pop-y, 8px)) rotate(var(--pop-r, -2.5deg)) scale(var(--pop-s, 0.9));
+  }
+
+  65% {
+    opacity: 1;
+    transform: rotate(calc(var(--pop-rest, 0deg) + 0.6deg)) scale(1.02);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotate(var(--pop-rest, 0deg));
+  }
+}
+
+@keyframes dd-pop-out {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--pop-rest, 0deg));
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--pop-x, 0), var(--pop-y, 8px)) rotate(var(--pop-r, -2.5deg)) scale(var(--pop-s, 0.9));
+  }
+}
+
+.dd-pop {
+  animation: m-fade var(--dur-s) linear backwards;
+}
+
+.dd-pop > *,
+.dd-pop-solo {
+  animation: dd-pop-in var(--dur-m) var(--frames) backwards;
+}
+
+.dd-pop.is-closing {
+  animation: m-fade-out var(--dur-s) linear forwards !important;
+  pointer-events: none;
+}
+
+.dd-pop.is-closing > *,
+.dd-pop-solo.is-closing {
+  animation: dd-pop-out var(--dur-s) var(--frames) forwards !important;
+  pointer-events: none;
 }
 
 /* ───────────── 线条跳动 ───────────── */

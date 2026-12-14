@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 生成涂鸦风的"手抖边框"贴图（九宫格 border-image 用），写到 src/styles/doodle-frames.css。
+ * 生成涂鸦风的"手抖边框"贴图（九宫格 border-image 用），写到 src/styles/doodle-frames.css；
+ * 另出一份只含介绍页用到的几张的子集 src/about/frames.css。
  *
  *   npm run frames
  *
@@ -175,3 +176,21 @@ ${block("  :root:not([data-theme='light'])", dark, '    ')}
 `;
 writeFileSync(OUT, css);
 console.log(`✔ ${OUT}（${(css.length / 1024).toFixed(1)} KB）`);
+
+// 介绍页（about.html）不加载游戏样式，只要其中几张贴图：另出一份子集，免得整份 35 KB 都带过去
+const ABOUT_OUT = resolve(root, 'src/about/frames.css');
+const ABOUT_VARS = new Set(['--dd-bi-shadow', '--dd-bi-s', '--dd-frame-shadow', '--dd-frame-s']);
+const pick = (list) => list.filter(([k]) => ABOUT_VARS.has(k));
+const aboutCss = `/*
+ * 介绍页用到的手抖边框贴图（doodle-frames.css 的子集）。由 scripts/gen-doodle-frames.mjs 生成（npm run frames），请勿手改。
+ */
+${block(':root', pick([...geo, ...vars('light')]))}
+
+${block(":root[data-theme='dark']", pick(dark))}
+
+@media (prefers-color-scheme: dark) {
+${block("  :root:not([data-theme='light'])", pick(dark), '    ')}
+}
+`;
+writeFileSync(ABOUT_OUT, aboutCss);
+console.log(`✔ ${ABOUT_OUT}（${(aboutCss.length / 1024).toFixed(1)} KB）`);

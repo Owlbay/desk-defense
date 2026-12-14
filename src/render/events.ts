@@ -220,7 +220,11 @@ export class EventFx {
             fx.ring(P(e.x), P(e.y), 10, 90, C.bad, 0.7, 5);
             fx.ring(P(e.x), P(e.y), 10, 60, C.ink, 0.5, 3, false, 0.15);
           }
-          // Boss 登场：沉重的一震 + 很小的镜头推进
+          // Boss 登场：红笔手写警示（批在 Boss 旁边，夹在棋盘范围内）+ 沉重的一震 + 很小的镜头推进
+          // （震屏和推进在减弱动效时由 CameraRig 自己跳过）
+          const wx = e ? Math.max(CELL * 2, Math.min(BOARD_W - CELL * 2, P(e.x))) : BOARD_W / 2;
+          const wy = e ? Math.max(CELL * 2.6, Math.min(BOARD_H - CELL, P(e.y) + CELL * 1.5)) : BOARD_H * 0.6;
+          fx.text(wx, wy, tr('ui.render.bossWarn'), 'alarm');
           this.shake(380, 0.14, 'thud');
           this.ctx.cam.punch(0.028, 460);
         }
@@ -279,6 +283,11 @@ export class EventFx {
       }
       case 'waveStart':
         for (const s of st.grid.spawns) fx.ring(P(s.x + 0.5), P(s.y + 0.5), 4, 30, C.bad, 0.5, 3);
+        break;
+      case 'waveEnd':
+        // 清完一波：棋盘中间盖一个绿色的「第 N 波 ✓」（画在画布里，不接收点击，1.7 秒后消失）
+        fx.text(BOARD_W / 2, BOARD_H * 0.52, tr('ui.render.waveClear', { wave: ev.wave }), 'stamp');
+        fx.sparkle(BOARD_W / 2, BOARD_H * 0.52 - 16, D.green, 6, 70);
         break;
       // ── 文档 09 ──
       case 'pickup':

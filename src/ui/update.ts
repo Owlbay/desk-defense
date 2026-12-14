@@ -28,7 +28,7 @@ import { nativeShell } from '../platform';
 import { type App, confirmDialog } from './App';
 import { audio } from './audio';
 import { h } from './dom';
-import { DUR, motionOK } from './screens/motion';
+import { closePop, openPop } from './modal';
 
 const SEEN_KEY = 'dd.seenVersion';
 const DISMISS_KEY = 'dd.updateDismissed';
@@ -122,8 +122,7 @@ export function changelogDialog(parent: HTMLElement): void {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const close = () => {
     audio.play('click');
-    overlay.classList.add('out');
-    setTimeout(() => overlay.remove(), motionOK() ? DUR.s + 40 : 0);
+    closePop(overlay);
     document.removeEventListener('keydown', onKey, true);
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   };
@@ -148,7 +147,7 @@ export function changelogDialog(parent: HTMLElement): void {
     ),
   );
   document.addEventListener('keydown', onKey, true);
-  parent.appendChild(overlay);
+  openPop(parent, overlay);
   requestAnimationFrame(() => closeBtn.focus());
 }
 
@@ -156,15 +155,14 @@ function removeCard(): void {
   if (!card) return;
   const c = card;
   card = null;
-  c.classList.add('out');
-  setTimeout(() => c.remove(), motionOK() ? 260 : 0);
+  closePop(c);
 }
 
 function showCard(el: HTMLElement): void {
   if (!appRef) return;
   card?.remove();
   card = el;
-  appRef.root.appendChild(el);
+  openPop(appRef.root, el, 'solo');
 }
 
 /** 正在对局（还没结束）时升级会丢掉本波进度：先确认 */
@@ -283,7 +281,7 @@ function busy(): boolean {
   const app = appRef;
   if (!app) return true;
   if (BUSY_ROUTES.has(app.route.name)) return true;
-  if (app.root.querySelector('.overlay:not([hidden]):not(.out)')) return true;
+  if (app.root.querySelector('.overlay:not([hidden]):not(.is-closing)')) return true;
   const a = document.activeElement;
   return a instanceof HTMLElement && !!a.closest('input, textarea, select, [contenteditable="true"]');
 }

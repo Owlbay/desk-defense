@@ -1,0 +1,11 @@
+export const ROOT: string;
+export const SOURCE_FONT: string;
+export const OUT_FONT: string;
+export const CHARSET_FILE: string;
+export const LOCALES: string[];
+export const FIXED: string;
+export function codePoints(text: string): Set<number>;
+export function fontCodePoints(buf: Buffer): Set<number>;
+export function collectChars(): { perLocale: Map<string, Set<number>>; shared: Set<number>; fixed: Set<number>; wanted: Set<number> };
+export function encodeRanges(sorted: number[]): string;
+export function decodeRanges(text: string): Set<number>;

@@ -34,7 +34,8 @@
 | `migrations/` | D1 数据库迁移（按序号递增，已上线的不要改） | |
 | `scripts/` | 平衡模拟、机器人、评测、文档 / 美术生成 | 允许 `console.log` |
 | `tests/` | 单元测试（core / agent / ui / online / i18n / guide） | |
-| `art/` | SVG 美术源文件 | 见「美术流程」 |
+| `art-src/` | SVG 美术原图 | 见「美术流程」 |
+| `art/` | 由原图生成的涂鸦画法成品，游戏读这里 | 生成文件，不要手改 |
 
 跨模块的接口只有 `src/core/types.ts`，改接口先改那里。
 
@@ -76,17 +77,34 @@
 
 ## 主题（浅色 / 深色）
 
-- 样式只用 `src/styles/tokens.css` 里的**语义变量**（`--bg`、`--surface`、`--ink`、`--border`、`--accent`、`--good` / `--bad` / `--warn` 等），不要直接写色值。
-- 亮色块（`--pencil`、`--gold-l`、`--sky` …）在两套主题里都是亮色，上面的字必须深色：选择器登记到 `tokens.css` 末尾的名单，或给元素加 `class="on-bright"`。
-- 深色主题在 `tokens.css` 里写了两遍（`[data-theme="dark"]` 与 `prefers-color-scheme` 媒体查询），改的时候两处同步。
+- 颜色只用 `src/styles/tokens.css` 里的**语义变量**（`--bg`、`--surface`、`--ink`、`--border`、`--accent`、`--good` / `--bad` / `--warn` 等），不要直接写色值。浅色是白色方格纸 + 墨线，深色是深蓝方格纸 + 粉笔线。
+- 亮色块（`--pencil`、`--gold-l`、`--sky` …）在两套主题里都是亮色，上面的字必须深色：选择器登记到 `src/styles/theme.css` 开头的「亮色块名单」，或给元素加 `class="on-bright"`。「选中」是淡蓝底，字色跟随主题，不进名单。
+- 深色主题的变量写了两遍（`[data-theme="dark"]` 与 `prefers-color-scheme` 媒体查询），`tokens.css` 和 `doodle.css` 里都是这样，改的时候两处同步。
 - 主题切换由 `src/ui/theme.ts` 负责；棋盘配色在 `src/render/palette.ts`（`setBoardTheme`）。
+
+## 样式约定
+
+界面是手绘涂鸦风，规范见 [06 美术与建模](docs/06-美术与建模.md)，文件分工和加载顺序见 [08 实现约定](docs/08-实现约定.md#样式srcstyles)。
+
+- **文件**：样式表按页面拆开，`main`（基础和通用类）→ `screens`（主菜单和各模式页）→ `game`（对局）→ `events`（事件、进化）→ `theme`（亮色块名单等），另有 `online`、`replay`、`update`、`feedback`、`guide`、`ai*`、两个 `*-motion` 和最后加载的 `responsive`。新规则写进对应页面的文件。
+- **基础件**：按钮、徽章、进度条、页签、便利贴、弹窗壳等用 `src/styles/doodle.css` 里 `dd-` 开头的类（`.dd-btn`、`.dd-badge`、`.dd-bar`、`.dd-tab`、`.dd-sticky`、`.dd-modal` …，清单见文件头注释）。同一种东西不要另写一套。组件总览页：`npm run dev` 后打开 `/docs/design/components.html`。
+- **形状、字号、间距用变量**：圆角 `--r-s / --r-m / --r-l`，线宽 `--line / --line-bold`，字号 `--fs-xs … --fs-3xl`，间距 `--sp-1 … --sp-6`。不写死数值；确实需要特殊值的保留并加一句注释说明原因。旧变量 `--radius`、`--radius-s`、`--bw`、`--font` 仍可用，新代码不要再用。
+- **选中 = 蓝，主操作 = 黄**：当前选中（`.on`、`.active`、`aria-selected` 等）用 `--c-select` / `--c-select-tint` / `--dd-frame-sel`（蓝色虚线框 + 淡蓝底）；黄色填充（`--c-primary`）只给主操作。
+- **边框**：卡片、面板、按钮、输入框用手抖墨线框（`border-image: var(--dd-frame…) var(--dd-bi…)`，三行写法见 `doodle.css` 头注释）。贴图在 `src/styles/doodle-frames.css`，由 `npm run frames` 生成，不要手改。
+- **阴影**：不写带模糊的 `box-shadow` 和 `filter: drop-shadow`；要「浮起」的感觉用带排线阴影的边框贴图。
+- **字体**：标题、按钮、标签、数字用 `var(--font-hand)`；两行以上的说明、日志、代码、输入内容和玩家输入的文字用 `var(--font-body)`。手写体只有常规字重，不要对它写 `font-weight: 700/800/900`。
+- **改了文案要重新生成字体子集**：`npm run font:subset`，把 `public/fonts/dd-hand.woff2` 和覆盖率报告一起提交。不跑的话新出现的字会回退成系统字体。
+- **动画**：时长和缓动用 `src/styles/motion.css` 的变量；循环动画只给少量元素；`prefers-reduced-motion` 和 `html.reduce-motion` 下要停。
+- 每个可点击元素保持至少 44px 的点击区域；手机宽度（375px）下不能出现横向溢出。
 
 ## 美术流程
 
-- SVG 源文件放在 `art/`（`towers/`、`enemies/`、`affixes/`、`abilities/`、`events/`），命名规范见 [06 美术与建模](docs/06-美术与建模.md)。
+- SVG 原图放在 `art-src/`（`towers/`、`enemies/`、`affixes/`、`abilities/`、`events/`），规格和命名见 [06 美术与建模](docs/06-美术与建模.md)。
+- `npm run art:doodle` 把原图批量转成涂鸦画法，输出到 `art/` 的同名路径。游戏只读 `art/`；`art/` 是生成文件，不要手改，原图和成品一起提交。
 - 运行时由 `src/render/assets.ts` 自动拆图层、生成纹理，无需额外构建。
 - 增删 SVG 后运行 `npm run gallery` 重新生成预览页 `art/gallery.html`（生成文件，不要手改）。
-- 分享图 `public/og.png` 由 `node scripts/gen-og.mjs` 从 `scripts/og/og.svg` 生成。
+- 应用图标：改 `public/icon.svg` / `public/favicon.svg` 后运行 `npm run icons` 导出各尺寸 PNG。
+- 分享图 `public/og.png` 由 `node scripts/gen-og.mjs` 生成（同时写出 `scripts/og/og.svg`）。
 - 渲染调试页：`npm run dev` 后打开 `/render-dev.html`。
 
 ## 测试、模拟与评测

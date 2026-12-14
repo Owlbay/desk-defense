@@ -1,12 +1,14 @@
-/* 书桌防线 · 主题相关的全局规则：亮色块、图标、素材、切换过渡、可收起卡片（从 main.css 拆出，必须排在 main / screens / game / events 之后） */
+/* 书桌防线 · 主题相关的全局规则：亮色块、切换过渡、可收起卡片（从 main.css 拆出，必须排在 main / screens / game / events 之后） */
 
-/* ———————————————— 主题：亮色块 / 图标 / 素材 / 切换过渡 ———————————————— */
+/* ———————————————— 主题：亮色块 / 切换过渡 ———————————————— */
 
 /*
  * 亮色块名单：这些元素的底色在两套主题里都是亮色（铅笔黄、亮金、天蓝…），
  * 所以把文字 / 图标 / 纸面 / 描边相关的变量在它们内部改回浅色主题的取值（里面嵌套的按钮、徽章也跟着用浅色那套）。
  * 「选中」现在是淡蓝底（--c-select-tint，深色主题下是压暗的蓝），字色跟随主题，所以 .btn.on / .seg.on / .tab.on 不在名单里。
  * 菜单主按钮带 .btn.primary，不用单列。
+ * 专精说明列表的等级签（.evo-traits .trait-lv）只有未点亮时是亮金底；点亮后是淡绿底（跟随主题），所以名单里带 :not(.on)。
+ * 升级按钮上的折扣小签（.btn.upgrade .disc）在 .btn.primary 里面，跟着用浅色那套，也不用单列。
  * 新增亮底元素时把选择器加进来，或直接给元素加 class="on-bright"。
  */
 :is(
@@ -15,12 +17,10 @@
   .t3 .tier-badge,
   .t4.br-A .tier-badge,
   .t5 .tier-badge,
-  .btn.upgrade .disc,
   .spec-disc,
   .banner.win,
   .go-reward,
-  .evo-traits .trait-lv,
-  .ai-model-chip.on,
+  .evo-traits .trait:not(.on) .trait-lv,
   .stat-pop
 ) {
   color-scheme: light;
@@ -42,7 +42,6 @@
   --border-soft: rgba(38, 38, 47, 0.6);
   --border-faint: rgba(38, 38, 47, 0.16);
   --icon-line: var(--ink-fixed);
-  --art-halo: none;
   --good-text: #12805a;
   --good-text-strong: #0e6b4b;
   --bad-text: #b3202c;
@@ -61,12 +60,10 @@ html:where([data-theme='dark'])
     .t3 .tier-badge,
     .t4.br-A .tier-badge,
     .t5 .tier-badge,
-    .btn.upgrade .disc,
     .spec-disc,
     .banner.win,
     .go-reward,
-    .evo-traits .trait-lv,
-    .ai-model-chip.on,
+    .evo-traits .trait:not(.on) .trait-lv,
     .stat-pop
   ) {
   color: var(--ink);
@@ -80,30 +77,14 @@ html:where([data-theme='dark'])
       .t3 .tier-badge,
       .t4.br-A .tier-badge,
       .t5 .tier-badge,
-      .btn.upgrade .disc,
       .spec-disc,
       .banner.win,
       .go-reward,
-      .evo-traits .trait-lv,
-      .ai-model-chip.on,
+      .evo-traits .trait:not(.on) .trait-lv,
       .stat-pop
     ) {
     color: var(--ink);
   }
-}
-
-/* 内联 SVG 图标：描边写死成墨色（#3B2F2A），用 CSS 改成跟随主题（CSS 规则优先于 SVG 表现属性） */
-svg[stroke='#3B2F2A' i] {
-  stroke: var(--icon-line);
-}
-
-svg[stroke='#3B2F2A' i] [fill='#3B2F2A' i] {
-  fill: var(--icon-line);
-}
-
-/* 美术素材（<img> 引用的 SVG，自带墨色描边）：深色主题下加一圈很淡的浅色勾边，轮廓才看得清 */
-img {
-  filter: var(--art-halo);
 }
 
 /* 切换主题时的 150ms 颜色过渡（由 theme.ts 临时加上 html.theme-fade；减少动画时不加） */

@@ -1,4 +1,4 @@
-import { CELL_PX, GRID_COLS, GRID_ROWS } from '../../core/types';
+import { boardRectIn } from '../../render/layout';
 import { h } from '../dom';
 import { G } from '../icons';
 import { anim, reduced } from './motion';
@@ -73,13 +73,12 @@ export class GoldFx {
     const b = this.boardHost.getBoundingClientRect();
     const t = this.target().getBoundingClientRect();
     if (b.width <= 0 || b.height <= 0 || t.width <= 0) return null;
-    const bw = GRID_COLS * CELL_PX;
-    const bh = GRID_ROWS * CELL_PX;
-    const s = Math.min(b.width / bw, b.height / bh);
+    // 画布按「棋盘 + 四周留白」缩放并居中：用渲染层的换算，不能当成棋盘铺满容器
+    const r = boardRectIn(b.width, b.height);
     this.geo = {
-      ox: b.left - host.left + (b.width - bw * s) / 2,
-      oy: b.top - host.top + (b.height - bh * s) / 2,
-      cell: CELL_PX * s,
+      ox: b.left - host.left + r.ox,
+      oy: b.top - host.top + r.oy,
+      cell: r.cell,
       tx: t.left - host.left + t.width / 2,
       ty: t.top - host.top + t.height / 2,
     };
