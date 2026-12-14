@@ -1,11 +1,10 @@
-/* 「AI 出题」（文档 10 §2.3）：下一波预告里的进攻方标记 */
+/* 「AI 出题」（文档 10 §2.3）：下一波预告里的进攻方标记（框和字体来自 .wave-tag，这里只换底色） */
 .wave-tag.ai-attack {
-  background: var(--tint-amber-2);
-  border-style: solid;
+  background-color: var(--tint-amber-2);
 }
 
+/* AI 还没出完题：空心、半透明 */
 .wave-tag.ai-attack.pending {
-  background: transparent;
-  border-style: dashed;
-  opacity: 0.8;
+  background-color: transparent;
+  opacity: 0.7;
 }

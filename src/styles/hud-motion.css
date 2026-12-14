@@ -117,14 +117,11 @@
 }
 
 /* ───────────── 1. 顶栏 ───────────── */
-.stat {
-  position: relative;
-}
 .stat::after {
   content: '';
   position: absolute;
-  inset: 1px -5px;
-  border-radius: 10px;
+  inset: 0;
+  border-radius: var(--r-s);
   opacity: 0;
   pointer-events: none;
 }
@@ -219,21 +216,18 @@
 .stat.bump > .gi {
   animation: hud-pop var(--dur-m) var(--ease-spring);
 }
-.stat.gain .stat-v {
-  animation: none;
-}
 .stat-pop {
   position: absolute;
   left: 20px;
   top: calc(100% - 9px);
   z-index: 6;
   padding: 0 6px;
-  border: 1.5px solid var(--border);
+  border: 2px solid transparent;
   border-radius: 999px;
-  background: var(--gold-l);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--gold-l);
   color: var(--ink);
-  font-size: 11px;
-  font-weight: 900;
+  font-size: var(--fs-xs);
   line-height: 15px;
   white-space: nowrap;
   opacity: 0;
@@ -308,52 +302,12 @@
 }
 
 /* ───────────── 2. 塔栏 ───────────── */
-.build-btn {
-  transition:
-    transform var(--dur-s) var(--ease-spring),
-    opacity var(--dur-m) var(--ease-out);
-}
+/* 按压 / 选中的外观在 game.css；这里只让选中格子的图标歪一下 */
 .build-btn .b-ico {
-  transition:
-    filter var(--dur-m) var(--ease-out),
-    transform var(--dur-m) var(--ease-spring);
-}
-.build-btn:active {
-  transform: translateY(2px) scale(0.95);
-  transition-duration: var(--dur-xs);
-}
-.build-btn.poor:not(.on) .b-ico,
-.build-btn.locked .b-ico {
-  filter: grayscale(0.9);
-}
-.build-btn.on {
-  transform: translateY(-2px);
-}
-.build-btn.on:active {
-  transform: translateY(0) scale(0.95);
+  transition: transform var(--dur-m) var(--ease-spring);
 }
 .build-btn.on .b-ico {
   transform: scale(1.12) rotate(-5deg);
-}
-/* 选中指示条：弹出来 */
-.b-sel {
-  position: absolute;
-  left: 28%;
-  right: 28%;
-  bottom: 1px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--inverse);
-  opacity: 0;
-  transform: scaleX(0);
-  transition:
-    transform var(--dur-m) var(--ease-spring),
-    opacity var(--dur-s) var(--ease-out);
-  pointer-events: none;
-}
-.build-btn.on .b-sel {
-  opacity: 1;
-  transform: scaleX(1);
 }
 /* 刚攒够钱 */
 .build-btn.afford .b-ico {
@@ -362,20 +316,17 @@
 .build-btn.afford .b-cost {
   animation: hud-pop var(--dur-l) var(--ease-spring);
 }
-/* 新解锁 */
+/* 新解锁：.dd-badge.red 的小签，歪着贴在右上角 */
 .b-new {
   position: absolute;
-  top: 1px;
-  right: 1px;
+  top: -5px;
+  right: -3px;
   z-index: 2;
-  padding: 0 4px;
-  border: 1.5px solid var(--border);
-  border-radius: 6px;
-  background: var(--red);
-  color: var(--on-color);
+  min-height: 14px;
+  padding: 0 var(--sp-1);
+  /* 角标只有 14px 高：9px */
   font-size: 9px;
-  font-weight: 900;
-  line-height: 13px;
+  line-height: 12px;
   letter-spacing: 0.04em;
   transform: rotate(8deg);
   animation:
@@ -405,7 +356,7 @@
 .b-shine {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   overflow: hidden;
   pointer-events: none;
 }
@@ -456,15 +407,9 @@
 .info-ico {
   position: relative;
 }
-/* 经验条：scaleX 填充 */
+/* 经验条（.dd-bar，进度是 --v）：满了呼吸，升级时扫一道光 */
 .xp {
   position: relative;
-}
-.xp-fill {
-  width: 100%;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform var(--dur-l) var(--ease-out);
 }
 .xp-bar.full .xp-fill {
   animation: hud-xp-full 1.4s ease-in-out infinite;
@@ -511,7 +456,7 @@
 .info-shimmer {
   position: absolute;
   inset: -2px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   overflow: hidden;
   pointer-events: none;
   z-index: 3;
@@ -575,12 +520,6 @@
     transform: scale(1);
   }
 }
-.btn.upgrade.poor > .gi {
-  filter: grayscale(0.8);
-}
-.btn.upgrade > .gi {
-  transition: filter var(--dur-m) var(--ease-out);
-}
 /* 传奇专精：神话能力冷却好了「叮」一下（自动释放，只是提示） */
 .spec-btn.ding {
   animation: hud-ding var(--dur-l) var(--ease-spring);
@@ -591,9 +530,9 @@
     background-color var(--dur-m) var(--ease-out);
 }
 .spec-btn:not(:disabled):active {
-  transform: translateY(2px) scale(0.97);
+  transform: translate(2px, 3px);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
 }
-/* ───────────── 4. 技能栏 ───────────── */
 /* 冷却好了：「叮」 */
 @keyframes hud-ding {
   0% {
@@ -607,89 +546,23 @@
     transform: scale(1);
   }
 }
-@keyframes hud-ding-flash {
-  0% {
-    opacity: 0.95;
-    transform: scale(0.3);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.6);
-  }
-}
-/* 瞄准中：红圈（静态）+ 轻微呼吸 */
-@keyframes hud-aim {
-  50% {
-    transform: scale(1.07);
-    filter: brightness(1.08);
-  }
-}
-/* 充能圆点 */
-.charges.dots {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px 3px;
-}
-.charges.dots i {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ink-faint);
-  transform: scale(0.75);
-}
-.charges.dots i.on {
-  background: var(--accent);
-  transform: scale(1);
-}
-.charges.dots i.gain {
-  animation: hud-dot-gain var(--dur-l) var(--ease-spring);
-}
-.charges.dots i.spend {
-  animation: hud-dot-spend var(--dur-l) var(--ease-out);
-}
-@keyframes hud-dot-gain {
-  0% {
-    transform: scale(0.3);
-  }
-  50% {
-    transform: scale(2);
-    filter: brightness(1.3);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes hud-dot-spend {
-  0% {
-    transform: scale(1.6);
-    opacity: 0.4;
-  }
-  100% {
-    transform: scale(0.75);
-    opacity: 1;
-  }
-}
 
 /* ───────────── 5. 波次面板 ───────────── */
 .start-btn {
   position: relative;
 }
-/* 待命呼吸：缩放 + 外圈光环（取代原来的 box-shadow 动画） */
+/* 待命呼吸：缩放 + 外圈一圈主操作黄的线向外扩散 */
 .start-btn.pulse:not(:disabled) {
   animation: hud-breathe 1.8s ease-in-out infinite;
 }
 .start-btn.pulse:not(:disabled)::after {
   content: '';
   position: absolute;
-  inset: -4px;
-  border: 3px solid rgba(242, 193, 78, 0.9);
-  border-radius: 15px;
+  inset: -5px;
+  border: var(--line-bold) dashed var(--c-primary);
+  border-radius: var(--r-l);
   pointer-events: none;
   animation: hud-halo 1.8s var(--ease-out) infinite;
-}
-.start-btn:active:not(:disabled) {
-  transform: translateY(2px) scale(0.97);
 }
 /* 最后 3 秒：倒计时环急促跳动 */
 .start-btn.urgent .count-ring {
@@ -783,14 +656,16 @@
   top: 50%;
   height: 58px;
   margin-top: -29px;
-  background: linear-gradient(90deg, transparent, rgb(var(--shadow-rgb) / 0.22) 20%, rgb(var(--shadow-rgb) / 0.22) 80%, transparent);
+  /* 色带 = 一条铅笔排线（平涂，不用渐变） */
+  background-image: var(--hatch);
+  opacity: 0.5;
   transform: rotate(-2deg) scaleX(0);
   transform-origin: 0 50%;
   animation: hud-streak 1.1s var(--ease-in-out) both;
   pointer-events: none;
 }
 .banner-streak.boss {
-  background: linear-gradient(90deg, transparent, rgba(230, 57, 70, 0.4) 20%, rgba(230, 57, 70, 0.4) 80%, transparent);
+  background-image: repeating-linear-gradient(-45deg, var(--red) 0 1.5px, transparent 1.5px 5.5px);
   animation-duration: 1.6s;
 }
 @keyframes hud-streak {
@@ -975,11 +850,8 @@
   animation-delay: calc(var(--i, 0) * 70ms + 140ms);
   transition: transform var(--dur-xs) var(--ease-out);
 }
-.crate-opt:active {
-  transform: translateY(2px) scale(0.96);
-}
 
-/* 增益三选一：发牌翻入 + 稀有度光效 */
+/* 增益三选一：发牌翻入（稀有度靠底色和徽章区分，不用光晕 / 扫光） */
 .perk-cards {
   perspective: 900px;
 }
@@ -1007,82 +879,6 @@
     transform: none;
   }
 }
-.perk-card:active {
-  transform: translateY(2px) scale(0.97);
-  transition-duration: var(--dur-xs);
-}
-.perk-shine {
-  position: absolute;
-  inset: 0;
-  border-radius: 13px;
-  overflow: hidden;
-  pointer-events: none;
-}
-.perk-shine::before {
-  content: '';
-  position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: 0;
-  width: 34%;
-  opacity: 0;
-  transform: translateX(-140%) skewX(-18deg);
-}
-.perk-card.r-rare .perk-shine::before {
-  opacity: 1;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    rgba(79, 163, 224, 0.35),
-    rgb(var(--hi-rgb) / calc(0.8 * var(--hi-k))),
-    rgba(79, 163, 224, 0.35),
-    transparent
-  );
-  animation: hud-shine 900ms var(--ease-in-out) calc(var(--i, 0) * 90ms + 500ms) 1 backwards;
-}
-.perk-card.r-epic .perk-shine::before {
-  opacity: 1;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    rgba(142, 92, 217, 0.4),
-    rgb(var(--hi-rgb) / calc(0.9 * var(--hi-k))),
-    rgba(245, 215, 110, 0.5),
-    transparent
-  );
-  animation: hud-shine-loop 2.6s var(--ease-in-out) calc(var(--i, 0) * 90ms + 500ms) infinite backwards;
-}
-@keyframes hud-shine-loop {
-  0% {
-    transform: translateX(-140%) skewX(-18deg);
-  }
-  45%,
-  100% {
-    transform: translateX(400%) skewX(-18deg);
-  }
-}
-/* 光晕用伪元素的 opacity 呼吸（不动 box-shadow 本身） */
-.perk-card.r-rare::after,
-.perk-card.r-epic::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: 22px;
-  pointer-events: none;
-  opacity: 0.25;
-  animation: hud-glow 1.6s ease-in-out infinite alternate;
-}
-.perk-card.r-rare::after {
-  box-shadow: 0 0 16px 2px rgba(79, 163, 224, 0.7);
-}
-.perk-card.r-epic::after {
-  box-shadow: 0 0 26px 6px rgba(142, 92, 217, 0.85);
-}
-@keyframes hud-glow {
-  to {
-    opacity: 1;
-  }
-}
 .perk-card.r-epic .perk-rarity {
   animation: hud-pop var(--dur-l) var(--ease-spring) calc(var(--i, 0) * 90ms + 420ms) backwards;
 }
@@ -1105,14 +901,6 @@
     transform: translateX(calc((var(--i, 0) * 2 - 1) * 48px)) rotate(calc((var(--i, 0) * 2 - 1) * 8deg)) scale(0.85);
   }
 }
-.branch-card:active {
-  transform: translateY(2px) scale(0.97);
-}
-@media (hover: hover) {
-  .branch-card:hover {
-    transform: translateY(-4px);
-  }
-}
 .branch-ico {
   animation: hud-float 2.4s ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * -1.2s);
@@ -1126,7 +914,7 @@
   animation: hud-pop-in var(--dur-m) var(--ease-spring) calc(var(--i, 0) * 90ms + 300ms) backwards;
 }
 
-/* 暂停菜单：对话框缩放弹入（入场时自带一小段模糊→清晰） */
+/* 暂停菜单：对话框缩放弹入 */
 .pause-dialog {
   animation: hud-pause-in var(--dur-m) var(--ease-spring);
 }
@@ -1134,7 +922,6 @@
   from {
     opacity: 0;
     transform: scale(0.86) translateY(10px);
-    filter: blur(5px);
   }
 }
 .pause-main > * {
@@ -1162,13 +949,6 @@
 .pause-settings,
 .pause-history {
   animation: hud-rise var(--dur-m) var(--ease-out);
-}
-/* 背景模糊只给桌面端：手机上对着棋盘画布做 backdrop-filter 太贵 */
-@media (hover: hover) and (min-width: 760px) {
-  .pause-overlay {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-  }
 }
 .is-paused .pause-btn .gi {
   animation: hud-breathe 1.2s ease-in-out infinite;
@@ -1252,7 +1032,7 @@
   animation: hud-rise var(--dur-m) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 90ms + 800ms);
 }
-.mvp-bar span {
+.mvp-bar > i {
   transform-origin: 0 50%;
   animation: hud-grow var(--dur-xl) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 90ms + 950ms);
@@ -1305,8 +1085,8 @@
   content: '';
   position: absolute;
   inset: -3px;
-  border: 3px solid var(--red);
-  border-radius: 18px;
+  border: var(--line-bold) dashed var(--red);
+  border-radius: var(--r-l);
   animation: hud-ring 1.3s var(--ease-out) infinite;
 }
 @keyframes hud-ring {

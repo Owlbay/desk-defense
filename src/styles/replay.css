@@ -1,6 +1,11 @@
 /*
- * 观看回放（src/ui/replay/viewer.ts）：舞台里是只读的对局界面（.game.is-spectate），底部是进度条。
- * 颜色只用 tokens.css 的语义变量；动画只用 transform / opacity。
+ * 观看回放（src/ui/replay/viewer.ts）：舞台里是只读的对局界面（.game.is-spectate），底部是控制条。
+ * 颜色只用 tokens.css / doodle.css 的变量。
+ *
+ *   - 播放 / 上一波 / 下一波 / 倍速 / 退出 = .dd-btn.sm（小号按钮），这里只补尺寸。
+ *   - 进度条长得和 .dd-bar 一样（小号手抖框 + 蓝色斜纹）。没直接用 .dd-bar 是因为它 overflow: hidden，
+ *     而波次刻度要伸出轨道外；填充用 clip-path 按 --v（0–1）裁剪：每帧都在变，只触发重绘、不触发布局，斜纹也不会被拉伸。
+ *   - 跳转进度（.replay-seeking）里的小进度条就是 .dd-bar。
  */
 
 .replay-view {
@@ -26,8 +31,9 @@
   grid-template-columns: auto auto auto minmax(0, 1fr);
   grid-template-areas: 'play info steps track';
   align-items: center;
-  gap: 4px 10px;
+  gap: var(--sp-1) var(--sp-3); /* 按钮带排线阴影（外伸 6px），横向间距不小于 12px */
   min-width: 0;
+  padding: 0 var(--sp-2) var(--sp-2) 0; /* 右、下给最后一个按钮的阴影留位置 */
 }
 
 .replay-timeline[hidden] {
@@ -42,24 +48,25 @@
 .rt-info {
   grid-area: info;
   display: grid;
+  font-family: var(--font-hand);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .rt-time {
-  font-weight: 700;
+  font-size: var(--fs-l);
 }
 
 .rt-wave {
-  font-size: 0.85em;
+  font-size: var(--fs-s);
   color: var(--ink-muted);
 }
 
 .rt-steps {
   grid-area: steps;
   display: flex;
-  gap: 4px;
+  gap: var(--sp-3);
 }
 
 .rt-step {
@@ -79,42 +86,46 @@
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
-  border-radius: var(--radius);
+  border-radius: var(--r-s);
 }
 
 .rt-track:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px dashed var(--focus);
   outline-offset: 2px;
 }
 
+/* 轨道：和 .dd-bar 同样的框和高度 */
 .rt-rail {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  height: 8px;
-  margin-top: -4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--border-soft);
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
 }
 
 .rt-scan,
 .rt-fill {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  transform-origin: left center;
-  transform: scaleX(0);
+  border-radius: 3px;
+  clip-path: inset(0 calc(100% - var(--v, 0) * 100%) 0 0);
 }
 
-/* 已扫描出波次刻度的部分（加载中时可见） */
+/* 已扫描出波次刻度的部分（加载中时可见）：铅笔排线 */
 .rt-scan {
-  background: var(--border-faint);
+  background-image: var(--hatch);
+  opacity: 0.45;
 }
 
+/* 已播放：蓝色 + 白色斜纹（同 .dd-bar > i） */
 .rt-fill {
-  background: var(--accent);
+  background-color: var(--c-select);
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.5) 0 3px, transparent 3px 6px);
 }
 
 .rt-marks {
@@ -123,38 +134,37 @@
   pointer-events: none;
 }
 
+/* 波次刻度：铅笔短竖线，伸出轨道上下各 4px */
 .rt-mark {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: -6px;
+  bottom: -6px;
   width: 2px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--ink-muted);
-  opacity: 0.5;
+  background-color: var(--pencil-line);
 }
 
+/* Boss 波：红笔粗线 */
 .rt-mark.boss {
-  top: -7px;
-  bottom: -7px;
+  top: -9px;
+  bottom: -9px;
   width: 4px;
   margin-left: -2px;
   border-radius: 2px;
-  background: var(--bad);
-  opacity: 1;
+  background-color: var(--c-bad);
 }
 
 .rt-thumb {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 3px solid var(--accent);
-  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.3);
+  background-color: var(--surface);
+  border: var(--line-bold) solid var(--border);
   pointer-events: none;
   transition: transform var(--dur-s, 140ms) var(--ease-out, ease-out);
 }
@@ -162,6 +172,7 @@
 .rt-track.dragging .rt-thumb,
 .rt-track:hover .rt-thumb {
   transform: scale(1.2);
+  background-color: var(--c-select-tint);
 }
 
 .rt-tip {
@@ -169,11 +180,12 @@
   bottom: calc(100% + 2px);
   left: 0;
   transform: translateX(-50%);
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--inverse);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-s);
+  background-color: var(--inverse);
   color: var(--on-inverse);
-  font-size: 12px;
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
@@ -188,37 +200,27 @@
   z-index: 4;
   transform: translateX(-50%);
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
   min-width: 160px;
-  padding: 6px 12px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 13px;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  background-color: var(--surface);
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
   text-align: center;
   pointer-events: none;
 }
 
-.rs-bar {
-  position: relative;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.rs-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--accent);
-  transform-origin: left center;
-  transform: scaleX(0);
+/* 跳转很快，不要 .dd-bar 默认的宽度过渡（会一直追不上） */
+.rs-bar > i {
+  transition: none;
 }
 
 .replay-end-actions {
-  gap: 8px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -237,7 +239,7 @@
 }
 
 .perk-dialog.has-pick .perk-card.picked {
-  outline: 3px solid var(--accent);
+  outline: 3px dashed var(--c-select);
   outline-offset: 3px;
 }
 

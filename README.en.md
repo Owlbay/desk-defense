@@ -156,6 +156,7 @@ Pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) (Chine
 - **Free, no login**: no paid content, no ads, no affiliate links, no chat groups.
 - **Privacy**: progress stays on your device. Uploaded scores carry only a nickname and a hashed device ID. AI scores show only the model name and reasoning level, never which provider or relay you used.
 - **License**: [MIT](LICENSE).
+- **Font**: the handwriting typeface in the interface is a subset of [Xiaolai SC](https://github.com/lxgw/kose-font) (© LXGW, derived from SetoFont by Nozomi Seto). It is under the [SIL Open Font License 1.1](public/fonts/OFL.txt), not MIT.
 
 ## Community and links
 

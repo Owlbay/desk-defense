@@ -75,7 +75,7 @@ export function mountGuide(app: App, host: HTMLElement, initial: string | undefi
     h('span.gi', { html: G.close, attrs: { 'aria-hidden': 'true' } }),
   );
   const searchBox = h('div.guide-search', { attrs: { role: 'search' } }, input, clearBtn);
-  const tabBar = h('div.guide-tabs', { attrs: { role: 'tablist' } });
+  const tabBar = h('div.dd-tabs.guide-tabs', { attrs: { role: 'tablist' } });
   const status = h('p.guide-status', { attrs: { role: 'status', 'aria-live': 'polite' } });
   const content = h('div.guide-content', { attrs: { id: 'guide-panel', role: 'tabpanel', tabindex: '-1' } });
   const scroller = h('div.guide-scroll', null, status, content);
@@ -116,7 +116,7 @@ export function mountGuide(app: App, host: HTMLElement, initial: string | undefi
       const on = id === cur.tab;
       tabBar.appendChild(
         h(
-          `button.guide-tab-btn${on ? '.on' : ''}`,
+          `button.dd-tab.guide-tab-btn${on ? '.on' : ''}`,
           {
             attrs: {
               type: 'button',

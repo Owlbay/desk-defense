@@ -7,6 +7,14 @@ import { G } from '../icons';
 import type { GameCtx } from './context';
 import { reduced, replay, Roll } from './motion';
 
+/** 数值面板宽度固定：位数多了（金币上千、「12/30」）就标出来，样式里缩小字号，数字不顶出面板 */
+function fitLen(box: HTMLElement, len: number): void {
+  const v = len >= 7 ? '7' : len >= 5 ? String(len) : '';
+  if ((box.dataset.len ?? '') === v) return;
+  if (v) box.dataset.len = v;
+  else delete box.dataset.len;
+}
+
 export class TopBar {
   readonly el: HTMLElement;
   private lives: HTMLElement;
@@ -22,7 +30,7 @@ export class TopBar {
   private popUntil = 0;
   private last = { lives: -1, gold: -1, wave: -1, total: -1, score: -1 };
   readonly pauseBtn: HTMLButtonElement;
-  private statBoxes: { box: HTMLElement; key: string }[] = [];
+  private statBoxes: { box: HTMLElement; label: HTMLElement; key: string }[] = [];
   private diffChip: HTMLElement;
 
   constructor(
@@ -31,8 +39,10 @@ export class TopBar {
   ) {
     const stat = (glyph: string, cls: string, label: string) => {
       const v = h('b.stat-v');
-      const box = h(`div.stat.${cls}`, null, h('span.gi', { html: glyph }), v);
-      this.statBoxes.push({ box, key: label });
+      // 小面板：上面一行小标签（紧凑布局里隐藏），下面图标 + 手写体数字
+      const k = h('span.stat-k', { attrs: { 'aria-hidden': 'true' } });
+      const box = h(`div.stat.${cls}`, null, k, h('span.gi', { html: glyph }), v);
+      this.statBoxes.push({ box, label: k, key: label });
       return { box, v };
     };
     const l = stat(G.heart, 'lives', 'ui.topbar.lives');
@@ -65,7 +75,8 @@ export class TopBar {
 
   /** 按当前语言刷新标签文字（切换语言时调用） */
   relabel(): void {
-    for (const { box, key } of this.statBoxes) {
+    for (const { box, label, key } of this.statBoxes) {
+      label.textContent = t(key);
       box.title = t(key);
       box.setAttribute('aria-label', t(key));
     }
@@ -79,7 +90,7 @@ export class TopBar {
 
   /** 金币飞入动画的落点（金币图标） */
   get goldIcon(): HTMLElement {
-    return this.goldBox.firstElementChild as HTMLElement;
+    return this.goldBox.querySelector<HTMLElement>('.gi') ?? this.goldBox;
   }
 
   /** 一笔金币到账：图标弹一下 + 「+N」上浮（连续到账合并成一个数） */
@@ -101,12 +112,14 @@ export class TopBar {
       else if (L.lives >= 0) replay(this.livesBox, 'up', 520);
       L.lives = st.lives;
       setText(this.lives, st.lives);
+      fitLen(this.livesBox, String(st.lives).length);
       this.livesBox.classList.toggle('low', st.lives <= Math.max(3, st.maxLives * 0.25));
     }
     const gold = Math.floor(st.gold);
     if (gold !== L.gold) {
       if (L.gold >= 0) replay(this.goldBox, gold > L.gold ? 'up' : 'down', 520);
       this.goldRoll.set(gold, now, L.gold < 0);
+      fitLen(this.goldBox, fmtNum(gold).length);
       L.gold = gold;
     }
     this.goldRoll.step(now);
@@ -114,7 +127,9 @@ export class TopBar {
       if (L.wave >= 0 && st.wave > L.wave) replay(this.waveBox, 'flip', 560);
       L.wave = st.wave;
       L.total = st.totalWaves;
-      setText(this.wave, st.totalWaves > 0 ? `${st.wave}/${st.totalWaves}` : String(st.wave));
+      const waveText = st.totalWaves > 0 ? `${st.wave}/${st.totalWaves}` : String(st.wave);
+      setText(this.wave, waveText);
+      fitLen(this.waveBox, waveText.length);
     }
     const sc = Math.round(st.score);
     if (sc !== L.score) {

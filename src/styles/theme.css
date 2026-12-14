@@ -1,0 +1,200 @@
+/* 书桌防线 · 主题相关的全局规则：亮色块、图标、素材、切换过渡、可收起卡片（从 main.css 拆出，必须排在 main / screens / game / events 之后） */
+
+/* ———————————————— 主题：亮色块 / 图标 / 素材 / 切换过渡 ———————————————— */
+
+/*
+ * 亮色块名单：这些元素的底色在两套主题里都是亮色（铅笔黄、亮金、天蓝…），
+ * 所以把文字 / 图标 / 纸面 / 描边相关的变量在它们内部改回浅色主题的取值（里面嵌套的按钮、徽章也跟着用浅色那套）。
+ * 「选中」现在是淡蓝底（--c-select-tint，深色主题下是压暗的蓝），字色跟随主题，所以 .btn.on / .seg.on / .tab.on 不在名单里。
+ * 菜单主按钮带 .btn.primary，不用单列。
+ * 新增亮底元素时把选择器加进来，或直接给元素加 class="on-bright"。
+ */
+:is(
+  .on-bright,
+  .btn.primary,
+  .t3 .tier-badge,
+  .t4.br-A .tier-badge,
+  .t5 .tier-badge,
+  .btn.upgrade .disc,
+  .spec-disc,
+  .banner.win,
+  .go-reward,
+  .evo-traits .trait-lv,
+  .ai-model-chip.on,
+  .stat-pop
+) {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-2: #f4f1e6;
+  --surface-hi: #ffffff;
+  --surface-rgb: 255 255 255;
+  --border: var(--ink-fixed);
+  --shadow-color: var(--ink-fixed);
+  --shadow-rgb: 38 38 47;
+  --inverse: var(--ink-fixed);
+  --on-inverse: #fdfcf7;
+  --hi-rgb: 255 255 255;
+  --hi-k: 1;
+  --ink: var(--ink-fixed);
+  --ink-rgb: 38 38 47;
+  --ink-muted: rgba(38, 38, 47, 0.72);
+  --ink-faint: rgba(38, 38, 47, 0.16);
+  --border-soft: rgba(38, 38, 47, 0.6);
+  --border-faint: rgba(38, 38, 47, 0.16);
+  --icon-line: var(--ink-fixed);
+  --art-halo: none;
+  --good-text: #12805a;
+  --good-text-strong: #0e6b4b;
+  --bad-text: #b3202c;
+  --bad-text-strong: #b3202c;
+  --warn-text: #7a3e00;
+  --info-text: #2456c4;
+  --purple-text: #6a48c9;
+  --gold-text: #6e5510;
+}
+
+/* 深色主题下，亮色块里没有自己写 color 的元素要改用深色字（特异性压到最低，只盖过 button{color:inherit}） */
+html:where([data-theme='dark'])
+  :where(
+    .on-bright,
+    .btn.primary,
+    .t3 .tier-badge,
+    .t4.br-A .tier-badge,
+    .t5 .tier-badge,
+    .btn.upgrade .disc,
+    .spec-disc,
+    .banner.win,
+    .go-reward,
+    .evo-traits .trait-lv,
+    .ai-model-chip.on,
+    .stat-pop
+  ) {
+  color: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme='light']))
+    :where(
+      .on-bright,
+      .btn.primary,
+      .t3 .tier-badge,
+      .t4.br-A .tier-badge,
+      .t5 .tier-badge,
+      .btn.upgrade .disc,
+      .spec-disc,
+      .banner.win,
+      .go-reward,
+      .evo-traits .trait-lv,
+      .ai-model-chip.on,
+      .stat-pop
+    ) {
+    color: var(--ink);
+  }
+}
+
+/* 内联 SVG 图标：描边写死成墨色（#3B2F2A），用 CSS 改成跟随主题（CSS 规则优先于 SVG 表现属性） */
+svg[stroke='#3B2F2A' i] {
+  stroke: var(--icon-line);
+}
+
+svg[stroke='#3B2F2A' i] [fill='#3B2F2A' i] {
+  fill: var(--icon-line);
+}
+
+/* 美术素材（<img> 引用的 SVG，自带墨色描边）：深色主题下加一圈很淡的浅色勾边，轮廓才看得清 */
+img {
+  filter: var(--art-halo);
+}
+
+/* 切换主题时的 150ms 颜色过渡（由 theme.ts 临时加上 html.theme-fade；减少动画时不加） */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    fill 150ms ease,
+    stroke 150ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-fade,
+  html.theme-fade *,
+  html.theme-fade *::before,
+  html.theme-fade *::after {
+    transition: none !important;
+  }
+}
+
+html.reduce-motion.theme-fade,
+html.reduce-motion.theme-fade *,
+html.reduce-motion.theme-fade *::before,
+html.reduce-motion.theme-fade *::after {
+  transition: none !important;
+}
+
+/* ───────────── 可收起的卡片（src/ui/collapse.ts） ───────────── */
+.foldable > h3 {
+  margin: 0;
+}
+
+.fold-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  margin: -4px 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold-label {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fold-chev {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0.7;
+  transition: transform var(--dur-s, 160ms) var(--ease-out, ease-out);
+}
+
+.foldable.folded .fold-chev {
+  transform: rotate(180deg);
+}
+
+.fold-toggle:focus-visible {
+  outline: 3px dashed var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-s);
+}
+
+.fold-body {
+  display: grid;
+  gap: inherit;
+}
+
+.fold-body[hidden] {
+  display: none;
+}
+
+.fold-sum {
+  margin-top: -6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

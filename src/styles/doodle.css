@@ -1,0 +1,505 @@
+/*
+ * 书桌防线 · 涂鸦风基础件
+ *
+ * 规范：specs/doodle-ui/spec.md。总览页：开发服务器下打开 /docs/design/components.html。
+ *
+ * 一、形状 / 字号 / 间距变量（写样式时用这些，不要写死数值）
+ *   字体    --font-hand（标题、按钮、数字）  --font-body（长段说明）
+ *   圆角    --r-s 6  --r-m 11  --r-l 16
+ *   线宽    --line 2.5  --line-bold 3
+ *   字号    --fs-xs 12  --fs-s 13.5  --fs-m 15  --fs-l 18  --fs-xl 22  --fs-2xl 28  --fs-3xl 40
+ *   间距    --sp-1 4  --sp-2 8  --sp-3 12  --sp-4 16  --sp-5 24  --sp-6 32
+ *   语义色  --c-primary（主操作，黄） --c-select（选中，蓝） --c-good --c-bad --c-level（等级 / 星）
+ *
+ * 二、手抖边框（贴图见 doodle-frames.css，由 npm run frames 生成）
+ *   给任意元素加手抖墨线框，三行：
+ *       border: var(--line-bold) solid transparent;
+ *       border-radius: var(--r-m);
+ *       border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);     ← 带排线阴影
+ *       border-image: var(--dd-frame) var(--dd-bi);                    ← 不带阴影
+ *   小号（标签、格子、输入框）把 frame / bi 换成 --dd-frame-s… / --dd-bi-s…，圆角用 --r-s。
+ *   状态框：--dd-frame-sel（蓝虚线 = 选中） --dd-frame-good（绿虚线） --dd-frame-bad（红虚线），都不带阴影。
+ *   底色照常写 background-color；圆角会裁住底色。阴影画在盒子右下方外侧 6px，父容器别用 overflow:hidden 把它裁掉。
+ *   不要再写带模糊的 box-shadow / drop-shadow。
+ *
+ * 三、基础件（类名）
+ *   .dd-paper            方格纸底
+ *   .dd-box              面板 / 卡片。修饰：.flat 无阴影  .s 小号  .tint-yellow|red|blue|green|purple 淡色底
+ *   .dd-btn              按钮。修饰：.primary 主操作（黄）  .danger  .ghost 无框  .sm 小号  .lg 大号  .on 选中（蓝）  [disabled]
+ *   .dd-badge            徽章。修饰：.yellow .red .blue .green .purple .ink
+ *   .dd-bar > i          进度条，i 的 width 或 --v（0–1）表示进度。修饰：.red .green .yellow
+ *   .dd-tabs > .dd-tab   页签，当前页加 .on
+ *   .dd-title            面板标题（荧光笔划线）
+ *   .dd-hl               行内荧光笔划线
+ *   .dd-sticky           便利贴
+ *   .dd-key              快捷键角标
+ *   .dd-divider          铅笔虚线分隔
+ *   .dd-scrim > .dd-modal 弹窗遮罩和弹窗壳；进场 / 退场动画见 motion（阶段 5）
+ *   .dd-num              手写体数字（等宽数字）
+ *   .dd-boil             线条跳动（只给少量元素用：选中物、悬停按钮）
+ */
+@import './doodle-frames.css';
+
+:root {
+  --font-hand: 'DD Hand', 'Hannotate SC', 'HanziPen SC', 'Yuanti SC', var(--font-body);
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
+    'Source Han Sans SC', 'Helvetica Neue', Arial, sans-serif;
+
+  --r-s: 6px;
+  --r-m: 11px;
+  --r-l: 16px;
+  --line: 2.5px;
+  --line-bold: 3px;
+
+  --fs-xs: 12px;
+  --fs-s: 13.5px;
+  --fs-m: 15px;
+  --fs-l: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: 40px;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* 语义色 */
+  --c-primary: var(--pencil);
+  --c-primary-hi: var(--pencil-hi);
+  --c-select: var(--blue);
+  --c-select-tint: var(--tint-blue);
+  --c-good: var(--good);
+  --c-bad: var(--bad);
+  --c-level: var(--orange);
+
+  /* 方格纸 */
+  --grid-size: 16px;
+  --grid-line: #d3dff0;
+  --grid-strong: #b4c8e2;
+  --pencil-line: #8e9bb3;
+  --margin-line: #ff8c96;
+  --desk-1: #c59a69;
+  --desk-2: #a97c4f;
+  --hl: rgb(255 201 51 / 0.78);
+  --hatch: repeating-linear-gradient(-45deg, rgb(var(--ink-rgb) / 0.6) 0 1.5px, transparent 1.5px 5.5px);
+  --sticky: #fff3a6;
+}
+
+:root[data-theme='dark'] {
+  --grid-line: #2b3350;
+  --grid-strong: #3a4568;
+  --pencil-line: #7f8cab;
+  --margin-line: #b85a66;
+  --desk-1: #141826;
+  --desk-2: #0f1119;
+  --hl: rgb(255 201 51 / 0.34);
+  --hatch: repeating-linear-gradient(-45deg, rgb(var(--ink-rgb) / 0.4) 0 1.5px, transparent 1.5px 5.5px);
+  --sticky: #5a5120;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --grid-line: #2b3350;
+    --grid-strong: #3a4568;
+    --pencil-line: #7f8cab;
+    --margin-line: #b85a66;
+    --desk-1: #141826;
+    --desk-2: #0f1119;
+    --hl: rgb(255 201 51 / 0.34);
+    --hatch: repeating-linear-gradient(-45deg, rgb(var(--ink-rgb) / 0.4) 0 1.5px, transparent 1.5px 5.5px);
+    --sticky: #5a5120;
+  }
+}
+
+/* ───────────── 方格纸 ───────────── */
+.dd-paper {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+
+/* ───────────── 面板 ───────────── */
+.dd-box {
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.dd-box.flat {
+  border-image: var(--dd-frame) var(--dd-bi);
+}
+
+.dd-box.s {
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.dd-box.s.flat {
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+}
+
+.dd-box.on,
+.dd-box.s.on {
+  background-color: var(--c-select-tint);
+}
+
+.tint-yellow {
+  background-color: var(--tint-yellow);
+}
+
+.tint-red {
+  background-color: var(--tint-red);
+}
+
+.tint-blue {
+  background-color: var(--tint-blue);
+}
+
+.tint-green {
+  background-color: var(--tint-green);
+}
+
+.tint-purple {
+  background-color: var(--tint-purple);
+}
+
+/* ───────────── 按钮 ───────────── */
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--sp-4);
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
+  line-height: 1.15;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-xs, 90ms) var(--ease-out, ease-out);
+}
+
+@media (hover: hover) {
+  .dd-btn:hover:not(:disabled, .is-disabled) {
+    transform: translate(-1px, -2px) rotate(-0.5deg);
+  }
+}
+
+.dd-btn:active:not(:disabled, .is-disabled) {
+  transform: translate(3px, 4px);
+  border-image: var(--dd-frame) var(--dd-bi);
+}
+
+.dd-btn:focus-visible {
+  outline: 3px dashed var(--focus);
+  outline-offset: 4px;
+}
+
+.dd-btn.primary {
+  background-color: var(--c-primary);
+  color: var(--ink-fixed);
+}
+
+.dd-btn.danger {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+.dd-btn.on {
+  background-color: var(--c-select-tint);
+  border-image: var(--dd-frame-sel) var(--dd-bi);
+}
+
+.dd-btn.ghost {
+  border-image: none;
+  background-color: transparent;
+}
+
+.dd-btn.sm {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  font-size: var(--fs-m);
+}
+
+.dd-btn.sm:active:not(:disabled, .is-disabled) {
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+}
+
+.dd-btn.sm.on {
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+}
+
+.dd-btn.lg {
+  min-height: 58px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-2xl);
+  letter-spacing: 0.08em;
+}
+
+.dd-btn:disabled,
+.dd-btn.is-disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* ───────────── 徽章 ───────────── */
+.dd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* 徽章用胶囊圆角：小号贴图四角半径 6，高度 20 时正好接近半圆 */
+.dd-badge.yellow {
+  background-color: var(--c-primary);
+  color: var(--ink-fixed);
+}
+
+.dd-badge.red {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+.dd-badge.blue {
+  background-color: var(--tint-blue);
+  color: var(--info-text);
+}
+
+.dd-badge.green {
+  background-color: var(--tint-green);
+  color: var(--good-text-strong);
+}
+
+.dd-badge.purple {
+  background-color: var(--tint-purple);
+  color: var(--purple-text);
+}
+
+.dd-badge.ink {
+  background-color: var(--inverse);
+  color: var(--on-inverse);
+}
+
+/* ───────────── 进度条 ───────────── */
+.dd-bar {
+  display: block;
+  height: 12px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  overflow: hidden;
+}
+
+.dd-bar > i {
+  display: block;
+  height: 100%;
+  width: calc(var(--v, 0) * 100%);
+  border-radius: 3px;
+  background-color: var(--c-select);
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.5) 0 3px, transparent 3px 6px);
+  transition: width var(--dur-m, 260ms) var(--ease-out, ease-out);
+}
+
+.dd-bar.red > i {
+  background-color: var(--c-bad);
+}
+
+.dd-bar.green > i {
+  background-color: var(--c-good);
+}
+
+.dd-bar.yellow > i {
+  background-color: var(--c-primary);
+}
+
+/* ───────────── 页签 ───────────── */
+.dd-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.dd-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 2.5px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  cursor: pointer;
+}
+
+.dd-tab.on {
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  background-color: var(--c-select-tint);
+  color: var(--ink);
+}
+
+/* ───────────── 标题 / 荧光笔 ───────────── */
+.dd-title {
+  margin: 0 0 var(--sp-2);
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.dd-title > span:first-child,
+.dd-hl {
+  background-image: linear-gradient(transparent 58%, var(--hl) 58%, var(--hl) 94%, transparent 94%);
+  padding: 0 4px;
+  margin: 0 -4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.dd-num {
+  font-family: var(--font-hand);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── 便利贴 ───────────── */
+.dd-sticky {
+  position: relative;
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  background-color: var(--sticky);
+  color: var(--ink);
+  transform: rotate(-1.5deg);
+  box-shadow:
+    2px 3px 0 rgb(var(--shadow-rgb) / 0.16),
+    5px 7px 0 rgb(var(--shadow-rgb) / 0.08);
+}
+
+.dd-sticky::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 76px;
+  height: 20px;
+  margin-left: -38px;
+  transform: rotate(3deg);
+  background: repeating-linear-gradient(90deg, rgb(77 141 255 / 0.55) 0 8px, rgb(77 141 255 / 0.35) 8px 16px);
+}
+
+/* ───────────── 小件 ───────────── */
+.dd-key {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.dd-divider {
+  height: 0;
+  border: 0;
+  border-top: 2px dashed var(--pencil-line);
+  opacity: 0.7;
+  margin: var(--sp-3) 0;
+}
+
+.dd-hatch {
+  background-image: var(--hatch);
+}
+
+/* ───────────── 弹窗壳 ───────────── */
+.dd-scrim {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  background-color: var(--scrim);
+  z-index: 100;
+}
+
+.dd-modal {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-l);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+  color: var(--ink);
+  padding: var(--sp-5);
+}
+
+/* ───────────── 线条跳动 ───────────── */
+@keyframes dd-boil {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  33% {
+    transform: translate(0.6px, -0.5px) rotate(0.35deg);
+  }
+
+  66% {
+    transform: translate(-0.5px, 0.6px) rotate(-0.3deg);
+  }
+}
+
+.dd-boil {
+  animation: dd-boil 0.42s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-boil {
+    animation: none;
+  }
+
+  .dd-btn {
+    transition: none;
+  }
+}
+
+html.reduce-motion .dd-boil {
+  animation: none;
+}

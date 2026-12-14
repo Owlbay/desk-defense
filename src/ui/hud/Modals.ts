@@ -59,7 +59,7 @@ export class PerkModal {
     this.titleEl = h('h2.perk-title');
     this.noteEl = h('p.muted.center');
     this.dialog = h(
-      'div.perk-dialog',
+      'div.dialog.card.dd-modal.perk-dialog',
       { attrs: { role: 'dialog', 'aria-modal': 'true' } },
       this.titleEl,
       this.noteEl,
@@ -124,8 +124,7 @@ export class PerkModal {
         h(
           `button.perk-card.r-${c.rarity}`,
           { style: `--i:${i}`, data: { id: c.id }, onclick: () => this.choose(c) },
-          h('span.perk-shine', { attrs: { 'aria-hidden': 'true' } }),
-          h('span.perk-rarity', null, RARITY_NAME[c.rarity]),
+          h('span.perk-rarity.dd-badge', null, RARITY_NAME[c.rarity]),
           h('h3', null, c.name),
           h('p', null, c.desc),
           c.needsTower ? h('span.perk-note', null, h('span.gi', { html: G.target }), t('ui.modal.needsTower')) : null,
@@ -176,7 +175,7 @@ export function branchModal(ctx: GameCtx, uid: number, onClose: (done: boolean) 
           if (r.ok) close(true);
         },
       },
-      h('span.branch-tag', null, t('ui.modal.legendBranch', { b })),
+      h('span.branch-tag.dd-badge.ink', null, t('ui.modal.legendBranch', { b })),
       img(towerIcon(info.id, 4, b), 'ico branch-ico'),
       h('h3', null, br.name),
       h('p', null, br.desc),
@@ -185,7 +184,7 @@ export function branchModal(ctx: GameCtx, uid: number, onClose: (done: boolean) 
   const el = overlay(
     'branch-overlay',
     h(
-      'div.dialog.card.branch-dialog',
+      'div.dialog.card.dd-modal.branch-dialog',
       { attrs: { role: 'dialog', 'aria-modal': 'true' } },
       h('h2', null, t('ui.modal.branchTitle', { name: info.name })),
       h(
@@ -354,7 +353,7 @@ function pauseDialog(ctx: GameCtx, hd: PauseHandlers, view: PauseView): HTMLElem
           return h(
             `li.tone-${m.tone}`,
             { title: m.desc },
-            h('span.ev-wave', null, t('ui.modal.waveN', { n: e.wave })),
+            h('span.ev-wave.dd-badge', null, t('ui.modal.waveN', { n: e.wave })),
             h('span.gi', { html: TONE_GLYPH[m.tone] }),
             h('b', null, e.name || m.name),
             h('small.muted', null, m.desc),
@@ -373,7 +372,14 @@ function pauseDialog(ctx: GameCtx, hd: PauseHandlers, view: PauseView): HTMLElem
   main.hidden = view !== 'main';
   settingsBox.hidden = view !== 'settings';
   historyBox.hidden = view !== 'history';
-  return h('div.dialog.card.pause-dialog', { attrs: { role: 'dialog', 'aria-modal': 'true' } }, main, confirmBox, settingsBox, historyBox);
+  return h(
+    'div.dialog.card.dd-modal.pause-dialog',
+    { attrs: { role: 'dialog', 'aria-modal': 'true' } },
+    main,
+    confirmBox,
+    settingsBox,
+    historyBox,
+  );
 }
 
 // ───────────── 结算 ─────────────
@@ -459,7 +465,7 @@ export function gameOverView(ctx: GameCtx, d: GameOverData, hd: GameOverHandlers
                   TOWER_META[tw.id]?.name ?? tw.id,
                   h('small.muted', null, ` Lv${tw.level}${tw.stars ? ` ${'★'.repeat(tw.stars)}` : ''}`),
                 ),
-                h('div.mvp-bar', null, h('span', { style: `width:${((tw.damage / top) * 100).toFixed(1)}%` })),
+                h('div.mvp-bar.dd-bar', null, h('i', { style: `width:${((tw.damage / top) * 100).toFixed(1)}%` })),
               ),
               h('div.mvp-num', null, fmtNum(tw.damage), h('small.muted', null, t('ui.modal.goKills', { n: fmtNum(tw.kills) }))),
             ),
@@ -473,7 +479,7 @@ export function gameOverView(ctx: GameCtx, d: GameOverData, hd: GameOverHandlers
   return overlay(
     `gameover-overlay.${d.won ? 'won' : 'lost'}`,
     h(
-      'div.dialog.card.gameover',
+      'div.dialog.card.dd-modal.gameover',
       { attrs: { role: 'dialog', 'aria-modal': 'true' } },
       h(
         'div.go-head',
@@ -527,7 +533,10 @@ function assistLine(ctx: GameCtx): HTMLElement | null {
 // ───────────── 读取存档 ─────────────
 
 export function loadingOverlay(text: string): { el: HTMLElement; set(p: number): void } {
-  const fill = h('span.load-fill');
-  const el = overlay('loading-overlay', h('div.dialog.card.loading', null, h('p', null, text), h('div.load-bar', null, fill)));
+  const fill = h('i.load-fill');
+  const el = overlay(
+    'loading-overlay',
+    h('div.dialog.card.dd-modal.loading', null, h('p', null, text), h('div.load-bar.dd-bar.yellow', null, fill)),
+  );
   return { el, set: (p) => (fill.style.width = `${(p * 100).toFixed(1)}%`) };
 }

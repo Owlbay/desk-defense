@@ -21,123 +21,123 @@
   color-scheme: light;
 
   /* —— 背景 —— */
-  --bg: #e8d5b5;
-  --bg-2: #d4bc94;
-  --bg-3: #c9ad80;
-  --surface: #fbf8f1;
-  --surface-2: #f4eddf;
+  --bg: #fdfcf7;
+  --bg-2: #f4f1e6;
+  --bg-3: #e6e1d0;
+  --surface: #ffffff;
+  --surface-2: #f4f1e6;
   --surface-hi: #ffffff;
-  --bg-rgb: 232 213 181;
-  --surface-rgb: 251 248 241;
-  --grain-rgb: 201 173 128;
+  --bg-rgb: 253 252 247;
+  --surface-rgb: 255 255 255;
+  --grain-rgb: 180 200 226;
   /* 高光：白色 × 系数（深色下压低，避免刺眼） */
   --hi-rgb: 255 255 255;
   --hi-k: 1;
 
   /* —— 文字 —— */
-  --ink: #3b2f2a;
-  --ink-rgb: 59 47 42;
-  --ink-muted: rgba(59, 47, 42, 0.62);
-  --ink-faint: rgba(59, 47, 42, 0.18);
-  --inverse: #3b2f2a;
-  --on-inverse: #fbf8f1;
+  --ink: #26262f;
+  --ink-rgb: 38 38 47;
+  --ink-muted: rgba(38, 38, 47, 0.66);
+  --ink-faint: rgba(38, 38, 47, 0.16);
+  --inverse: #26262f;
+  --on-inverse: #fdfcf7;
   /* 彩色底（红 / 青 / 紫…）上的字、半透明遮罩上的字：两套主题都是浅色 */
   --on-color: #ffffff;
-  --on-scrim: #fbf8f1;
+  --on-scrim: #fdfcf7;
   /* 浅色字外面那圈描边 / 投影：两套主题都是深色 */
-  --outline-ink: #3b2f2a;
+  --outline-ink: #26262f;
   /* 不随主题变的墨色（亮色块里用） */
-  --ink-fixed: #3b2f2a;
+  --ink-fixed: #26262f;
 
   /* —— 描边与投影 —— */
-  --border: #3b2f2a;
-  --border-soft: rgba(59, 47, 42, 0.62);
-  --border-faint: rgba(59, 47, 42, 0.18);
-  --shadow-color: #3b2f2a;
-  --shadow-rgb: 59 47 42;
+  --border: #26262f;
+  --border-soft: rgba(38, 38, 47, 0.6);
+  --border-faint: rgba(38, 38, 47, 0.16);
+  --shadow-color: #26262f;
+  --shadow-rgb: 38 38 47;
   --shadow: 0 3px 0 var(--shadow-color);
   --shadow-soft: 0 6px 18px rgb(var(--shadow-rgb) / 0.18);
-  --scrim: rgba(40, 30, 26, 0.62);
+  --scrim: rgba(38, 38, 47, 0.55);
   /* 内联 SVG 图标的描边色 */
-  --icon-line: #3b2f2a;
+  --icon-line: #26262f;
   /* 美术素材（<img> SVG，深色描边）在深色底上的浅色勾边 */
   --art-halo: none;
 
   /* —— 强调色 —— */
-  --accent: #2a9d8f;
+  --accent: #2f6fe0;
   --accent-ink: #ffffff;
-  --good: #2a9d8f;
-  --bad: #e63946;
-  --warn: #f29e4c;
-  --red: #e63946;
-  --red-l: #ff6b6b;
-  --focus: #4fa3e0;
+  --good: #23b07a;
+  --bad: #ff5a5f;
+  --warn: #ff9838;
+  --red: #ff5a5f;
+  --red-l: #ff8a8e;
+  --focus: #4d8dff;
   /* 当作文字颜色用的强调色（保证在卡片底上读得清） */
-  --good-text: #2a9d8f;
-  --good-text-strong: #17786c;
-  --bad-text: #e63946;
+  --good-text: #12805a;
+  --good-text-strong: #0e6b4b;
+  --bad-text: #d12f3a;
   --bad-text-strong: #b3202c;
   --warn-text: #9a4b00;
-  --info-text: #2e4a7d;
-  --purple-text: #6c5b7b;
-  --gold-text: #9c7a1c;
+  --info-text: #2456c4;
+  --purple-text: #6a48c9;
+  --gold-text: #8a6a00;
 
   /* —— 亮色块（上面永远是深色字） —— */
-  --pencil: #f2c14e;
-  --pencil-hi: #f6cd6a;
-  --gold: #d4a82c;
-  --gold-l: #f5d76e;
+  --pencil: #ffc933;
+  --pencil-hi: #ffd75e;
+  --gold: #e6ac00;
+  --gold-l: #ffdf70;
   --gold-d: #9c7a1c;
-  --orange: #f29e4c;
-  --pink: #f28aa0;
-  --sky: #9bd1e5;
-  --cyan: #4fd1c5;
+  --orange: #ff9838;
+  --pink: #ff8fb0;
+  --sky: #9cc9ff;
+  --cyan: #5fe0d0;
 
   /* —— 其它固定色 —— */
-  --book: #b23a48;
-  --blue: #4fa3e0;
-  --navy: #2e4a7d;
-  --purple: #6c5b7b;
-  --epic: #8e5cd9;
-  --magenta: #d53f8c;
-  --neutral: #b8aea0;
-  --legend-obst: #c9ad80;
+  --book: #e0525e;
+  --blue: #4d8dff;
+  --navy: #2c3e8f;
+  --purple: #7a52e0;
+  --epic: #9b6bff;
+  --magenta: #e0489a;
+  --neutral: #b9c0cf;
+  --legend-obst: #c8cedb;
 
   /* —— 淡色底 —— */
-  --tint-yellow: #fff3cf;
-  --tint-yellow-2: #ffe08a;
+  --tint-yellow: #fff3c4;
+  --tint-yellow-2: #ffe58a;
   --tint-cream: #fffaf0;
-  --tint-amber: #ffe2a6;
-  --tint-amber-2: #ffc58a;
-  --tint-peach: #ffe0cc;
-  --tint-red: #fde3e5;
-  --tint-red-2: #f9c3c6;
-  --tint-green: #dcf3ea;
-  --tint-green-2: #c2f2ec;
-  --tint-blue: #dcebf7;
-  --tint-blue-2: #c9e8f3;
-  --tint-pink: #f7c6df;
-  --tint-purple: #f5edff;
-  --tint-silver: #ececec;
+  --tint-amber: #ffe6ad;
+  --tint-amber-2: #ffcf8f;
+  --tint-peach: #ffe3d1;
+  --tint-red: #ffe1e2;
+  --tint-red-2: #ffc4c7;
+  --tint-green: #d8f5e8;
+  --tint-green-2: #bdf0db;
+  --tint-blue: #dbe8ff;
+  --tint-blue-2: #c3d8ff;
+  --tint-pink: #ffd9ea;
+  --tint-purple: #e9defd;
+  --tint-silver: #eceef3;
   --tint-bronze: #f3dcc6;
-  --tint-grey: #d9cfc6;
-  --tint-tan: #e9c99a;
-  --tint-tan-2: #f1e2c4;
+  --tint-grey: #dfe3ea;
+  --tint-tan: #f1e2c4;
+  --tint-tan-2: #f6ecd6;
 
   /* —— 稀有度 / 形态 —— */
-  --rarity-common: #a0aec0;
-  --rarity-rare: #4fa3e0;
-  --rarity-epic: #8e5cd9;
-  --tier-2: #2a9d8f;
-  --tier-3: #d4a82c;
-  --branch-a: #4fd1c5;
-  --branch-b: #d53f8c;
-  --branch-a-line: #1d7e75;
-  --branch-b-line: #a12a66;
+  --rarity-common: #a9b6cc;
+  --rarity-rare: #4d8dff;
+  --rarity-epic: #9b6bff;
+  --tier-2: #35c98a;
+  --tier-3: #e6ac00;
+  --branch-a: #2fc7b8;
+  --branch-b: #e0489a;
+  --branch-a-line: #148a7e;
+  --branch-b-line: #a82a6c;
 
   /* —— 代码 / 日志块（两套主题都是深底浅字） —— */
-  --code-bg: #2b2522;
-  --code-ink: #f4ecdd;
+  --code-bg: #26262f;
+  --code-ink: #eef1f8;
 
   /* —— 深渊 —— */
   --abyss-bg: #1c1424;
@@ -147,8 +147,8 @@
   --abyss-text: #eadcff;
 
   /* —— 标题字（纸色字 + 墨色描边） —— */
-  --logo-fill: #fbf8f1;
-  --logo-stroke: #3b2f2a;
+  --logo-fill: #ffffff;
+  --logo-stroke: #26262f;
 
   /* —— 旧名别名 —— */
   --desk: var(--bg);
@@ -165,81 +165,81 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #2a211c;
-  --bg-2: #3a2e26;
-  --bg-3: #4a3b30;
-  --surface: #3a322d;
-  --surface-2: #312925;
-  --surface-hi: #4a403a;
-  --bg-rgb: 42 33 28;
-  --surface-rgb: 58 50 45;
-  --grain-rgb: 0 0 0;
-  --hi-rgb: 255 236 205;
-  --hi-k: 0.22;
+  --bg: #1d2233;
+  --bg-2: #161a28;
+  --bg-3: #10131e;
+  --surface: #262c42;
+  --surface-2: #1a1f30;
+  --surface-hi: #323a55;
+  --bg-rgb: 29 34 51;
+  --surface-rgb: 38 44 66;
+  --grain-rgb: 58 69 104;
+  --hi-rgb: 220 230 255;
+  --hi-k: 0.18;
 
-  --ink: #f3e9d7;
-  --ink-rgb: 243 233 215;
-  --ink-muted: rgba(243, 233, 215, 0.7);
-  --ink-faint: rgba(243, 233, 215, 0.16);
-  --inverse: #f3e9d7;
-  --on-inverse: #2a211c;
-  --outline-ink: #1a1310;
+  --ink: #eef1f8;
+  --ink-rgb: 238 241 248;
+  --ink-muted: rgba(238, 241, 248, 0.72);
+  --ink-faint: rgba(238, 241, 248, 0.16);
+  --inverse: #eef1f8;
+  --on-inverse: #1d2233;
+  --outline-ink: #0b0d15;
 
-  --border: #9d8b77;
-  --border-soft: rgba(243, 233, 215, 0.45);
-  --border-faint: rgba(243, 233, 215, 0.16);
-  --shadow-color: #120d0a;
+  --border: #cfd6ea;
+  --border-soft: rgba(238, 241, 248, 0.5);
+  --border-faint: rgba(238, 241, 248, 0.16);
+  --shadow-color: #0b0d15;
   --shadow-rgb: 0 0 0;
   --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.4);
-  --scrim: rgba(10, 7, 5, 0.72);
-  --icon-line: #f3e9d7;
-  --art-halo: drop-shadow(0 0 0.6px rgba(255, 240, 214, 0.85)) drop-shadow(0 0 2px rgba(255, 240, 214, 0.28));
+  --scrim: rgba(8, 10, 18, 0.74);
+  --icon-line: #eef1f8;
+  --art-halo: drop-shadow(0 0 0.6px rgba(238, 241, 248, 0.9)) drop-shadow(0 0 2px rgba(238, 241, 248, 0.3));
 
-  --accent: #1f8275;
-  --good: #1f8275;
-  --bad: #d93744;
-  --red: #d93744;
-  --focus: #6cb6ea;
-  --good-text: #62d6c6;
-  --good-text-strong: #7fe0d2;
-  --bad-text: #ff979c;
+  --accent: #3f7df0;
+  --good: #23b07a;
+  --bad: #ff5a5f;
+  --red: #ff5a5f;
+  --focus: #7aaaff;
+  --good-text: #5fe0ae;
+  --good-text-strong: #7df0c2;
+  --bad-text: #ff9498;
   --bad-text-strong: #ffabb0;
   --warn-text: #ffb866;
-  --info-text: #a9c4f5;
-  --purple-text: #cdb9e2;
-  --gold-text: #ecc95c;
+  --info-text: #a9c4ff;
+  --purple-text: #c9b6ff;
+  --gold-text: #ffd75e;
 
-  --pencil: #e6b545;
-  --pencil-hi: #efc25a;
-  --gold-l: #ecce62;
-  --sky: #8cc3d9;
-  --neutral: #7d7166;
+  --pencil: #ffc933;
+  --pencil-hi: #ffd75e;
+  --gold-l: #ffdf70;
+  --sky: #9cc9ff;
+  --neutral: #6f7a96;
 
-  --tint-yellow: #4b3e1d;
-  --tint-yellow-2: #5a481a;
-  --tint-cream: #40372a;
-  --tint-amber: #54401c;
-  --tint-amber-2: #5f3d1c;
-  --tint-peach: #55372a;
-  --tint-red: #4f2c2e;
-  --tint-red-2: #6a3237;
-  --tint-green: #25433c;
-  --tint-green-2: #284c43;
-  --tint-blue: #283e50;
-  --tint-blue-2: #2c4c63;
-  --tint-pink: #55304a;
-  --tint-purple: #3d3058;
-  --tint-silver: #46433f;
+  --tint-yellow: #4a4020;
+  --tint-yellow-2: #5c4e1c;
+  --tint-cream: #33374a;
+  --tint-amber: #544220;
+  --tint-amber-2: #5f3f1f;
+  --tint-peach: #55382e;
+  --tint-red: #4d2a30;
+  --tint-red-2: #66313a;
+  --tint-green: #1f4539;
+  --tint-green-2: #235043;
+  --tint-blue: #27365c;
+  --tint-blue-2: #2c4170;
+  --tint-pink: #54304a;
+  --tint-purple: #3a2f5c;
+  --tint-silver: #3a3f52;
   --tint-bronze: #4d3a2b;
-  --tint-grey: #45403b;
-  --tint-tan: #5a4630;
-  --tint-tan-2: #4a3d2e;
+  --tint-grey: #343a4e;
+  --tint-tan: #4f4434;
+  --tint-tan-2: #433c32;
 
-  --branch-a-line: #4fd1c5;
-  --branch-b-line: #e86bab;
+  --branch-a-line: #4fe0d2;
+  --branch-b-line: #f06bb4;
 
-  --code-bg: #1a1411;
-  --code-ink: #f1e6d3;
+  --code-bg: #10131e;
+  --code-ink: #eef1f8;
 
   --abyss-bg: #130d1a;
   --abyss-card: #241a30;
@@ -247,89 +247,89 @@
   --abyss-line: #a97be0;
   --abyss-text: #eadcff;
 
-  --logo-fill: #f3e9d7;
-  --logo-stroke: #120d0a;
+  --logo-fill: #eef1f8;
+  --logo-stroke: #0b0d15;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
 
-    --bg: #2a211c;
-    --bg-2: #3a2e26;
-    --bg-3: #4a3b30;
-    --surface: #3a322d;
-    --surface-2: #312925;
-    --surface-hi: #4a403a;
-    --bg-rgb: 42 33 28;
-    --surface-rgb: 58 50 45;
-    --grain-rgb: 0 0 0;
-    --hi-rgb: 255 236 205;
-    --hi-k: 0.22;
+    --bg: #1d2233;
+    --bg-2: #161a28;
+    --bg-3: #10131e;
+    --surface: #262c42;
+    --surface-2: #1a1f30;
+    --surface-hi: #323a55;
+    --bg-rgb: 29 34 51;
+    --surface-rgb: 38 44 66;
+    --grain-rgb: 58 69 104;
+    --hi-rgb: 220 230 255;
+    --hi-k: 0.18;
 
-    --ink: #f3e9d7;
-    --ink-rgb: 243 233 215;
-    --ink-muted: rgba(243, 233, 215, 0.7);
-    --ink-faint: rgba(243, 233, 215, 0.16);
-    --inverse: #f3e9d7;
-    --on-inverse: #2a211c;
-    --outline-ink: #1a1310;
+    --ink: #eef1f8;
+    --ink-rgb: 238 241 248;
+    --ink-muted: rgba(238, 241, 248, 0.72);
+    --ink-faint: rgba(238, 241, 248, 0.16);
+    --inverse: #eef1f8;
+    --on-inverse: #1d2233;
+    --outline-ink: #0b0d15;
 
-    --border: #9d8b77;
-    --border-soft: rgba(243, 233, 215, 0.45);
-    --border-faint: rgba(243, 233, 215, 0.16);
-    --shadow-color: #120d0a;
+    --border: #cfd6ea;
+    --border-soft: rgba(238, 241, 248, 0.5);
+    --border-faint: rgba(238, 241, 248, 0.16);
+    --shadow-color: #0b0d15;
     --shadow-rgb: 0 0 0;
     --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.4);
-    --scrim: rgba(10, 7, 5, 0.72);
-    --icon-line: #f3e9d7;
-    --art-halo: drop-shadow(0 0 0.6px rgba(255, 240, 214, 0.85)) drop-shadow(0 0 2px rgba(255, 240, 214, 0.28));
+    --scrim: rgba(8, 10, 18, 0.74);
+    --icon-line: #eef1f8;
+    --art-halo: drop-shadow(0 0 0.6px rgba(238, 241, 248, 0.9)) drop-shadow(0 0 2px rgba(238, 241, 248, 0.3));
 
-    --accent: #1f8275;
-    --good: #1f8275;
-    --bad: #d93744;
-    --red: #d93744;
-    --focus: #6cb6ea;
-    --good-text: #62d6c6;
-    --good-text-strong: #7fe0d2;
-    --bad-text: #ff979c;
+    --accent: #3f7df0;
+    --good: #23b07a;
+    --bad: #ff5a5f;
+    --red: #ff5a5f;
+    --focus: #7aaaff;
+    --good-text: #5fe0ae;
+    --good-text-strong: #7df0c2;
+    --bad-text: #ff9498;
     --bad-text-strong: #ffabb0;
     --warn-text: #ffb866;
-    --info-text: #a9c4f5;
-    --purple-text: #cdb9e2;
-    --gold-text: #ecc95c;
+    --info-text: #a9c4ff;
+    --purple-text: #c9b6ff;
+    --gold-text: #ffd75e;
 
-    --pencil: #e6b545;
-    --pencil-hi: #efc25a;
-    --gold-l: #ecce62;
-    --sky: #8cc3d9;
-    --neutral: #7d7166;
+    --pencil: #ffc933;
+    --pencil-hi: #ffd75e;
+    --gold-l: #ffdf70;
+    --sky: #9cc9ff;
+    --neutral: #6f7a96;
 
-    --tint-yellow: #4b3e1d;
-    --tint-yellow-2: #5a481a;
-    --tint-cream: #40372a;
-    --tint-amber: #54401c;
-    --tint-amber-2: #5f3d1c;
-    --tint-peach: #55372a;
-    --tint-red: #4f2c2e;
-    --tint-red-2: #6a3237;
-    --tint-green: #25433c;
-    --tint-green-2: #284c43;
-    --tint-blue: #283e50;
-    --tint-blue-2: #2c4c63;
-    --tint-pink: #55304a;
-    --tint-purple: #3d3058;
-    --tint-silver: #46433f;
+    --tint-yellow: #4a4020;
+    --tint-yellow-2: #5c4e1c;
+    --tint-cream: #33374a;
+    --tint-amber: #544220;
+    --tint-amber-2: #5f3f1f;
+    --tint-peach: #55382e;
+    --tint-red: #4d2a30;
+    --tint-red-2: #66313a;
+    --tint-green: #1f4539;
+    --tint-green-2: #235043;
+    --tint-blue: #27365c;
+    --tint-blue-2: #2c4170;
+    --tint-pink: #54304a;
+    --tint-purple: #3a2f5c;
+    --tint-silver: #3a3f52;
     --tint-bronze: #4d3a2b;
-    --tint-grey: #45403b;
-    --tint-tan: #5a4630;
-    --tint-tan-2: #4a3d2e;
+    --tint-grey: #343a4e;
+    --tint-tan: #4f4434;
+    --tint-tan-2: #433c32;
 
-    --branch-a-line: #4fd1c5;
-    --branch-b-line: #e86bab;
+    --branch-a-line: #4fe0d2;
+    --branch-b-line: #f06bb4;
 
-    --code-bg: #1a1411;
-    --code-ink: #f1e6d3;
+    --code-bg: #10131e;
+    --code-ink: #eef1f8;
 
     --abyss-bg: #130d1a;
     --abyss-card: #241a30;
@@ -337,7 +337,7 @@
     --abyss-line: #a97be0;
     --abyss-text: #eadcff;
 
-    --logo-fill: #f3e9d7;
-    --logo-stroke: #120d0a;
+    --logo-fill: #eef1f8;
+    --logo-stroke: #0b0d15;
   }
 }

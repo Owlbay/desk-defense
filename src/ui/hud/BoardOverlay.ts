@@ -183,7 +183,7 @@ export class BoardOverlay {
       if (!chip) {
         const secs = h('b');
         const el = h(
-          `div.event-chip.tone-${e.tone}`,
+          `div.event-chip.dd-badge.tone-${e.tone}`,
           { title: t('ui.board.nameDesc', { name: e.name, desc: e.desc }) },
           h('span.gi', { html: TONE_GLYPH[e.tone] ?? G.warn }),
           h('span.chip-name', null, e.name),
@@ -286,7 +286,7 @@ export class BoardOverlay {
             'div.boss-main',
             null,
             h('div.boss-name', null, ENEMY_META[e.id]?.name ?? e.id, text),
-            h('div.boss-bar', null, ghost, hp, shield),
+            h('div.boss-bar.dd-bar', null, ghost, hp, shield),
           ),
         );
         this.bossBox.appendChild(el);

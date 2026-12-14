@@ -264,7 +264,7 @@ export class Tutorial {
     let place: HTMLButtonElement | undefined;
     let actions: HTMLElement = ok;
     if (maze) {
-      route = h('div.coach-route', { attrs: { 'aria-live': 'polite' } });
+      route = h('div.coach-route.dd-badge', { attrs: { 'aria-live': 'polite' } });
       place = h<HTMLButtonElement>(
         'button.btn.small.primary.coach-place',
         {

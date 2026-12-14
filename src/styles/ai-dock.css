@@ -1,8 +1,9 @@
 /*
- * AI 侧栏（src/ui/ai/dock.ts）：AI 状态 / 思路与请求 / 操作解读 + 「给 AI 下指令」的唯一容器。
+ * AI 侧栏（src/ui/ai/dock.ts）：AI 状态 / 思路与请求 / 操作解读 + 「给 AI 下指令」的唯一容器。涂鸦风（specs/doodle-ui/spec.md）。
  *   column：宿主 [data-dock='column'] 右侧一栏，宽 --dock-w，对局容器让出 --dock-occupy（收成细边时 40px）；
  *   sheet：底部抽屉，左右对齐棋盘（--dk-x / --dk-w），底边贴棋盘底（--dk-bottom），高度按档位（peek 自适应 / --dk-half / --dk-full）。
  * 颜色全部用 tokens.css 的语义变量（浅色 / 深色自动跟随）。动画只用 transform / opacity。
+ * 状态点、拖动条、细边、未读数、批注条、聚焦框的声明在 ai.css 的「AI 共用件」里；页签是 .dd-tab，未读数是 .dd-badge.red。
  */
 
 /* ───────────── 宿主让位 ───────────── */
@@ -32,8 +33,9 @@
   min-width: 0;
   min-height: 0;
   color: var(--ink);
-  background: var(--surface);
-  font-size: 13px;
+  background-color: var(--surface);
+  font-family: var(--font-body);
+  font-size: var(--fs-s);
   line-height: 1.5;
 }
 
@@ -41,26 +43,31 @@
   display: none;
 }
 
+/* 一栏：贴着屏幕右边，只在左边画一道手抖墨线 */
 .ai-dock[data-mode='column'] {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   width: var(--dock-occupy, 420px);
-  border-left: var(--bw) solid var(--border);
-  box-shadow: -4px 0 14px rgb(var(--shadow-rgb) / 0.1);
+  border: 0 solid transparent;
+  border-left-width: var(--line-bold);
+  border-image: var(--dd-frame) var(--ai-bi-left);
 }
 
+/* 回放里是一张浮着的卡片：四边手抖框 */
 .replay-view > .ai-dock[data-mode='column'] {
   top: calc(8px + var(--sat, 0px));
   bottom: calc(8px + var(--sab, 0px));
   right: calc(12px + var(--sar, 0px));
   width: calc(var(--dock-occupy, 420px) - 8px);
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
+  border-width: var(--line-bold);
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame) var(--dd-bi);
   overflow: hidden;
 }
 
+/* 抽屉：从底边升起来，上 / 左 / 右三边手抖框 */
 .ai-dock[data-mode='sheet'] {
   position: fixed;
   left: var(--dk-x, 0px);
@@ -69,10 +76,11 @@
   max-height: calc(100dvh - var(--dk-bottom, 0px));
   z-index: 45;
   flex-direction: column;
-  border: var(--bw) solid var(--border);
+  overflow: hidden;
+  border: var(--line-bold) solid transparent;
   border-bottom-width: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-  box-shadow: 0 -6px 18px rgb(var(--shadow-rgb) / 0.22);
+  border-radius: var(--r-m) var(--r-m) 0 0;
+  border-image: var(--dd-frame) var(--ai-bi-sheet);
   animation: dock-up var(--dur-m, 260ms) var(--ease-out, ease-out) both;
 }
 
@@ -118,75 +126,10 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   min-height: 0;
 }
 
-/* ───────────── 拖宽 / 细边 ───────────── */
-.dock-resizer,
-.dock-rail {
-  display: none;
-}
-
-.ai-dock[data-mode='column'] .dock-resizer {
-  display: block;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -6px;
-  width: 12px;
-  z-index: 2;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.ai-dock[data-mode='column'] .dock-resizer::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 4px;
-  width: 4px;
-  height: 44px;
-  margin-top: -22px;
-  border-radius: 2px;
-  background: var(--ink-faint);
-  transition: background-color var(--dur-s, 160ms) var(--ease-out, ease-out);
-}
-
-.ai-dock .dock-resizer:hover::after,
-.ai-dock .dock-resizer:focus-visible::after,
-.ai-dock.resizing .dock-resizer::after {
-  background: var(--blue);
-}
-
-.ai-dock.resizing {
-  user-select: none;
-}
-
+/* 收成细边（拖动条 / 细边本身的样子见 ai.css） */
 .ai-dock[data-mode='column'][data-open='0'] .dock-inner,
 .ai-dock[data-mode='column'][data-open='0'] .dock-resizer {
   display: none;
-}
-
-.ai-dock[data-mode='column'][data-open='0'] .dock-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 0;
-  border: 0;
-  background: var(--surface-2);
-  color: inherit;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.dock-rail-text {
-  writing-mode: vertical-rl;
-  letter-spacing: 2px;
-}
-
-.dock-rail:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
 }
 
 /* ───────────── 头部：把手 + 页签 ───────────── */
@@ -194,8 +137,8 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   flex: none;
   display: grid;
   gap: 2px;
-  padding: 6px 8px 0;
-  border-bottom: 1.5px solid var(--border-faint);
+  padding: 6px var(--sp-2) 0;
+  border-bottom: 2px dashed var(--pencil-line);
 }
 
 .dock-head-row {
@@ -206,11 +149,11 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 }
 
 .dock-sub {
-  padding: 0 4px 4px 18px;
+  padding: 0 var(--sp-1) var(--sp-1) 18px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .ai-dock[data-mode='sheet'] .dock-sub {
@@ -240,52 +183,21 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--ink-faint);
+  background-color: var(--pencil-line);
 }
 
-.dock-grab:focus-visible {
-  outline: 2px solid var(--focus);
-  border-radius: 6px;
+.dock-head .dock-dot {
+  margin-left: var(--sp-1);
 }
 
-.dock-dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  margin-left: 4px;
-  border: 1.5px solid var(--border);
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.ai-dock[data-status='thinking'] .dock-dot,
-.ai-dock[data-status='loading'] .dock-dot {
-  background: var(--blue);
-}
-
-.ai-dock[data-status='acting'] .dock-dot {
-  background: var(--gold-l);
-}
-
-.ai-dock[data-status='paused'] .dock-dot,
-.ai-dock[data-status='stopped'] .dock-dot,
-.ai-dock[data-status='over'] .dock-dot {
-  background: var(--neutral);
-}
-
-.ai-dock[data-status='fallback'] .dock-dot {
-  background: var(--orange);
-}
-
-.ai-dock[data-status='error'] .dock-dot {
-  background: var(--red);
-}
-
+/* 页签条：页签本体是 .dd-tab（小号手抖框，当前页 = 蓝虚线框 + 淡蓝底） */
 .dock-tabs {
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  gap: 2px;
+  gap: var(--sp-1);
+  /* 留出手抖框外扩的 2px，不被横向滚动裁掉 */
+  padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -296,21 +208,13 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 
 .dock-tab {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   flex: none;
+  gap: var(--sp-1);
   min-height: 40px;
-  padding: 0 10px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
+  /* 左右只留 6px：英文三个页签（AI status / Reasoning / Operations）要在 420px 的侧栏里排得下 */
+  padding: 0 6px;
+  font-size: var(--fs-s);
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .dock-tab .gi {
@@ -318,44 +222,22 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   height: 16px;
 }
 
-.dock-tab.on {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
-}
-
-.dock-tab:hover {
-  color: var(--ink);
-}
-
-.dock-tab:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-  border-radius: 6px;
-}
-
-.dock-badge {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--red);
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.dock-badge[hidden] {
-  display: none;
+@media (hover: hover) {
+  .dock-tab:hover {
+    color: var(--ink);
+  }
 }
 
 .dock-head-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: none;
+  /* 给按钮的排线阴影留位置 */
+  padding-right: var(--sp-1);
 }
 
+/* 头部按钮高 36px（原有尺寸，没有再缩小） */
 .dock-head-actions .btn {
   min-width: 36px;
   min-height: 36px;
@@ -392,7 +274,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 .dock-pane[data-pane='status'] {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 12px;
+  padding: 10px var(--sp-3);
 }
 
 /* peek：只露页签条 + 指令输入 */
@@ -402,8 +284,8 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 
 .dock-foot {
   flex: none;
-  border-top: 1.5px solid var(--border-faint);
-  background: var(--surface-2);
+  border-top: 2px dashed var(--pencil-line);
+  background-color: var(--surface-2);
 }
 
 .dock-foot:empty {
@@ -414,43 +296,11 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   padding-bottom: var(--sab, 0px);
 }
 
-/* 状态页里的旧面板：去掉浮动面板的外框 */
-.ai-dock .ai-panel {
-  max-height: none;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  animation: none;
-}
-
-.ai-dock .ai-suggest {
-  width: auto;
-}
-
-/* ───────────── 棋盘上的徽标 ───────────── */
-.ai-chip-badge {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--red);
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
-}
-
-.ai-chip-badge[hidden] {
-  display: none;
-}
-
 /* ───────────── 给 AI 下指令 ───────────── */
 .ai-composer {
   display: grid;
   gap: 6px;
-  padding: 8px 10px;
+  padding: var(--sp-2) 10px;
 }
 
 .ai-composer.disabled {
@@ -460,7 +310,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 .ic-row {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .ic-input {
@@ -468,10 +318,9 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   min-width: 0;
   min-height: 40px;
   max-height: 96px;
-  padding: 8px 10px;
+  padding: var(--sp-2) 10px;
   resize: none;
-  font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-m);
   line-height: 1.4;
 }
 
@@ -484,52 +333,46 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 .ic-quick {
   display: flex;
   gap: 6px;
+  /* 留出手抖框外扩的 2px */
+  padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 1px;
 }
 
 .ic-quick::-webkit-scrollbar {
   display: none;
 }
 
+/* 快捷短语：元素是 .dd-tab；32px（原有尺寸，没有再缩小） */
 .ic-chip {
   flex: none;
   min-height: 32px;
-  padding: 2px 10px;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: var(--fs-s);
   white-space: nowrap;
-  cursor: pointer;
 }
 
-.ic-chip:hover {
-  background: var(--tint-blue);
+@media (hover: hover) {
+  .ic-chip:hover {
+    background-color: var(--tint-blue);
+  }
 }
 
-.ic-chip:focus-visible,
-.ic-pin-x:focus-visible,
-.ic-item-x:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
+/* 「长期方针」模式下的短语：改成铅笔虚线圈，和一次性指令区分 */
 .ai-composer[data-kind='standing'] .ic-chip {
-  border-style: dashed;
+  border: 2px dashed var(--pencil-line);
+  border-image: none;
 }
 
 .ic-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: var(--sp-1) 10px;
 }
 
+/* 一次 / 长期：两个很矮的分段按钮上下叠放，放不下手抖贴图，用 2px 实线（选中仍是蓝底） */
 .ic-kind {
   display: grid;
   grid-template-rows: 1fr 1fr;
@@ -539,14 +382,19 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 
 .ic-kind .seg {
   min-height: 19px;
-  padding: 0 8px;
-  font-size: 11px;
-  border-width: 1.5px;
+  padding: 0 var(--sp-2);
+  border: 2px solid var(--border);
+  border-image: none;
+  font-size: var(--fs-xs);
+}
+
+.ic-kind .seg.on {
+  border-color: var(--c-select);
 }
 
 .ic-hint,
 .ic-count {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .ic-hint {
@@ -556,7 +404,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 .ic-standing {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .ic-standing[hidden],
@@ -564,17 +412,11 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   display: none;
 }
 
+/* 长期方针的小标签：元素是 .dd-badge.blue，里面带一个移除按钮 */
 .ic-pin {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   max-width: 100%;
-  padding: 1px 2px 1px 8px;
-  border: 1.5px solid var(--accent);
-  border-radius: 999px;
-  background: var(--tint-blue);
-  font-size: 12px;
-  font-weight: 700;
+  gap: var(--sp-1);
+  padding: 1px 2px 1px var(--sp-2);
 }
 
 .ic-pin .gi {
@@ -627,16 +469,15 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   list-style: none;
 }
 
+/* 最近的指令：批注条。等待 = 蓝，已处理 = 绿，没办成 = 橙 */
 .ic-item {
+  --bar-bg: var(--surface);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 6px;
-  padding: 4px 8px;
-  border-left: 3px solid var(--blue);
-  border-radius: 6px;
-  background: var(--surface);
-  font-size: 12px;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
 }
 
 .ic-item-text {
@@ -657,7 +498,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 }
 
 .ic-item.s-done {
-  border-left-color: var(--good-text);
+  --bar: var(--c-good);
 }
 
 .ic-item.s-done .ic-item-ack {
@@ -665,7 +506,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 }
 
 .ic-item.bad {
-  border-left-color: var(--orange);
+  --bar: var(--c-level);
 }
 
 .ic-item.bad .ic-item-ack {
@@ -680,24 +521,17 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   display: none;
 }
 
-/* 决策流里的玩家指令 */
+/* 决策流里的玩家指令（批注条，蓝） */
 .ai-feed-instr {
   display: grid;
   gap: 2px;
   margin: 0;
-  padding: 4px 6px;
-  border-left: 3px solid var(--accent);
-  border-radius: 4px;
-  background: var(--tint-blue);
+  padding: var(--sp-1) 6px;
   list-style: none;
   overflow-wrap: anywhere;
 }
 
 /* ───────────── 抽屉（手机）：紧凑 ───────────── */
-.ai-dock[data-mode='sheet'] {
-  overflow: hidden;
-}
-
 .ai-dock[data-mode='sheet'] .dock-head {
   padding-top: 2px;
 }
@@ -709,7 +543,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 
 .ai-dock[data-mode='sheet'] .dock-tab {
   min-height: 38px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
 }
 
 @media (max-width: 520px) {
@@ -719,8 +553,8 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 }
 
 .ai-dock[data-mode='sheet'] .ai-composer {
-  gap: 4px;
-  padding: 6px 8px;
+  gap: var(--sp-1);
+  padding: 6px var(--sp-2);
 }
 
 .ai-dock[data-mode='sheet'] .ic-meta {
@@ -749,6 +583,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   max-width: 70%;
 }
 
+/* 16px：手机上输入框小于 16px 时聚焦会被系统放大页面 */
 .ai-dock[data-mode='sheet'] .ic-input {
   font-size: 16px;
 }
@@ -779,24 +614,23 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 }
 
 .ai-dock[data-mode='sheet'][data-compact='1'] .dock-head-row {
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .ai-dock[data-mode='sheet'][data-compact='1'] .dock-tabs {
-  gap: 0;
+  gap: var(--sp-1);
 }
 
 .ai-dock[data-mode='sheet'][data-compact='1'] .dock-tab .gi {
   display: none;
 }
 
-/* 页签平分剩余宽度，放不下时省略号（矮横屏抽屉只有棋盘那么宽） */
+/* 页签平分剩余宽度，放不下时省略号（矮横屏抽屉只有棋盘那么宽）；32px 是原有尺寸 */
 .ai-dock[data-mode='sheet'][data-compact='1'] .dock-tab {
   flex: 0 1 auto;
   min-width: 0;
   min-height: 32px;
   padding: 0 6px;
-  font-size: 13px;
 }
 
 .ai-dock[data-mode='sheet'][data-compact='1'] .dock-tab-text {
@@ -818,7 +652,7 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
 }
 
 .ai-dock[data-mode='sheet'][data-compact='1'] .ai-composer {
-  padding: 4px 8px 6px;
+  padding: var(--sp-1) var(--sp-2) 6px;
 }
 
 /* 快捷短语 / 长期方针：输入框没聚焦时收起（40% / 70% 档都省出两行给内容）；聚焦时展开 */
@@ -872,27 +706,47 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   display: grid;
   gap: 6px;
 }
+
 .ai-doctrine-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
+
+/* 可点的徽章（点开换策略）：28px 是原有尺寸，上下各补 8px 的可点范围 */
 .ai-doctrine-tag {
+  position: relative;
   cursor: pointer;
   min-height: 28px;
 }
+
+.ai-doctrine-tag::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
 .ai-doctrine-suggest:empty {
   display: none;
 }
+
 .ai-doctrine-menu {
   display: grid;
   gap: 6px;
 }
+
+.ai-doctrine-menu > b {
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  font-weight: 400;
+}
+
 .ai-doctrine-log {
   margin: 0;
   padding-left: 1.2em;
 }
+
 .ic-doctrine {
   display: flex;
   flex-wrap: wrap;
@@ -913,16 +767,13 @@ html.reduce-motion .ai-dock[data-mode='sheet'] {
   display: none;
 }
 
-/* peek 浮在信息面板的位置（--dk-peek-top），四边圆角 */
+/* peek 浮在信息面板的位置（--dk-peek-top），四边都有手抖框 */
 .ai-dock[data-mode='sheet'][data-place='side'][data-snap='peek'] {
   top: var(--dk-peek-top, auto);
   bottom: auto;
-  border-bottom-width: var(--bw);
-  border-radius: var(--radius);
-}
-
-.ai-dock[data-mode='sheet'][data-place='side']:not([data-snap='full']) {
-  box-shadow: 0 -4px 12px rgb(var(--shadow-rgb) / 0.18);
+  border-bottom-width: var(--line-bold);
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame) var(--dd-bi);
 }
 
 /* ───────────── 对局弹窗（暂停 / 选增益 / 结算）打开时：整个对局层盖到抽屉上面 ─────────────

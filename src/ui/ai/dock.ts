@@ -98,11 +98,11 @@ export function mountDock(o: DockOptions): DockHandle {
   const tabTexts = new Map<DockTab, HTMLElement>();
   const tablist = h('div.dock-tabs', { attrs: { role: 'tablist' } });
   for (const tb of st.tabs) {
-    const badge = h('span.dock-badge');
+    const badge = h('span.dd-badge.red.dock-badge');
     badge.hidden = true;
     const text = h('span.dock-tab-text');
     const b = h<HTMLButtonElement>(
-      'button.dock-tab',
+      'button.dd-tab.dock-tab',
       {
         attrs: { type: 'button', role: 'tab', id: `${uid}-tab-${tb}`, 'aria-controls': `${uid}-pane-${tb === 'ops' ? 'trace' : tb}` },
         data: { tab: tb },
@@ -145,7 +145,7 @@ export function mountDock(o: DockOptions): DockHandle {
   const footer = h('div.dock-foot');
 
   const resizer = h('div.dock-resizer', { attrs: { role: 'separator', 'aria-orientation': 'vertical', tabindex: 0 } });
-  const railBadge = h('span.dock-badge');
+  const railBadge = h('span.dd-badge.red.dock-badge');
   railBadge.hidden = true;
   const railText = h('span.dock-rail-text');
   const rail = h<HTMLButtonElement>(

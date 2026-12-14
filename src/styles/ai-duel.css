@@ -1,20 +1,14 @@
-/* 「AI 对战」（文档 10 §2.3）：进攻方 / 防守方两行状态、决策流里的攻 / 守标签、设置页的进攻方模型卡片 */
+/*
+ * 「AI 对战」（文档 10 §2.3）：进攻方 / 防守方两行状态、决策流里的攻 / 守标签、设置页的进攻方模型卡片。
+ * 攻 / 守徽章的配色（红 / 蓝）和决策流的批注条声明在 ai.css 的「AI 共用件」里。
+ */
 .badge.ai-side {
   flex: none;
-  font-weight: 700;
-}
-
-.badge.ai-side.attack {
-  background: var(--tint-red);
-}
-
-.badge.ai-side.defend {
-  background: var(--tint-blue);
 }
 
 .ai-duel-status {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
   margin: 0;
 }
 
@@ -24,7 +18,7 @@
   gap: 6px;
   margin: 0;
   min-width: 0;
-  font-size: 0.92em;
+  font-size: var(--fs-s);
   line-height: 1.4;
 }
 
@@ -42,14 +36,20 @@
   font-weight: 600;
 }
 
+/* 决策流：进攻方 = 红色批注条，防守方 = 蓝色批注条（底色保持决策流自己的） */
 .ai-feed-item.side-attack {
-  border-left: 3px solid var(--tint-red-2);
-  padding-left: 6px;
+  --bar: var(--c-bad);
+  --bar-bg: var(--surface-2);
 }
 
 .ai-feed-item.side-defend {
-  border-left: 3px solid var(--tint-blue-2);
-  padding-left: 6px;
+  --bar: var(--c-select);
+  --bar-bg: var(--surface-2);
+}
+
+.ai-feed-item.by-bot.side-attack,
+.ai-feed-item.by-bot.side-defend {
+  --bar-bg: var(--tint-amber);
 }
 
 .ai-card > h3 .badge.ai-side {
@@ -59,17 +59,20 @@
 /* AI 对战结算：双方各一行（模型 · 档位 / 决策 / token / 费用 / 错误） */
 .ai-duel-sides {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .ai-duel-side {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--sp-1) var(--sp-2);
   min-width: 0;
 }
 
+/* 模型名是标识符：等宽 */
 .ai-duel-model {
   overflow-wrap: anywhere;
+  font-family: var(--ai-mono);
+  font-size: var(--fs-s);
 }

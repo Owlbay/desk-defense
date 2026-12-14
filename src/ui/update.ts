@@ -233,7 +233,7 @@ function updateCard(r: RemoteVersion | null, deferred: boolean): HTMLElement {
     t('ui.update.now'),
   );
   return h(
-    'aside.update-card.card',
+    'aside.update-card.dd-sticky',
     { attrs: { role: 'status', 'aria-live': 'polite' } },
     h(
       'div.update-head',
@@ -298,7 +298,7 @@ function stopPending(): void {
 function autoCard(r: RemoteVersion | null): HTMLElement {
   const v = fmtVersion(r?.version ?? '');
   return h(
-    'aside.update-card.card',
+    'aside.update-card.dd-sticky',
     { attrs: { role: 'status', 'aria-live': 'polite' } },
     h('div.update-head', null, h('b', null, r ? t('ui.update.auto', { v }) : t('ui.update.availableGeneric'))),
   );
@@ -392,7 +392,7 @@ function showWhatsNew(): void {
   if (!entries.length) return;
   showCard(
     h(
-      'aside.update-card.whats-new.card',
+      'aside.update-card.whats-new.dd-sticky',
       { attrs: { role: 'status', 'aria-live': 'polite' } },
       h('div.update-head', null, h('b', null, t('ui.update.updated', { v: fmtVersion(APP_VERSION) }))),
       foldNotes(entries),

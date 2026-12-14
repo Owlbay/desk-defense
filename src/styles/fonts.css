@@ -1,0 +1,17 @@
+/*
+ * 界面手写体 'DD Hand'：标题、按钮、数字用（doodle.css 的 --font-hand 引用它）。这里只声明字体，不给任何元素设 font-family。
+ *
+ * 字体是小赖字体 Xiaolai SC 的子集（SIL OFL 1.1，授权全文见 public/fonts/OFL.txt），一个文件覆盖简体、繁体、英文、日文。
+ * 只含游戏文案用到的字；文案改了要跑 npm run font:subset 重新生成，覆盖率见 specs/doodle-ui/reports/font/coverage.md。
+ * 子集里没有的字（比如玩家输入的昵称）由浏览器逐字回退到 font-family 里排在后面的字体。
+ *
+ * 路径写成站点根下的 /fonts/…：文件在 public/ 里，Vite 按 base: './' 把它改写成相对于打包后 CSS 的路径，
+ * 所以开发、构建、部署到子路径、Capacitor / Tauri 的本地文件协议下都能找到。
+ */
+@font-face {
+  font-family: 'DD Hand';
+  src: url('/fonts/dd-hand.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

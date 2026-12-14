@@ -95,7 +95,7 @@ export function openLocalReplay(
       present();
       // 顶栏的开关：打开 / 聚焦侧栏
       const toggle = h<HTMLButtonElement>(
-        'button.btn.small.tr-toggle',
+        'button.dd-btn.sm.tr-toggle',
         { attrs: { type: 'button', 'aria-controls': dk.el.id }, onclick: () => (audio.play('click'), dk.focus()) },
         h('span.tr-live', { attrs: { 'aria-hidden': 'true' } }),
         h('span', null, t('agent.trace.toggle')),

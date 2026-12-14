@@ -1,10 +1,44 @@
-/* ───────────── 全服排行榜 / 每日挑战 / 回放（docs/12） ───────────── */
+/*
+ * 全服排行榜 / 每日挑战 / 成绩上传 / 昵称 / 回放外壳（docs/12）。涂鸦风：规范见 specs/doodle-ui/spec.md。
+ *
+ *   - 榜单 = 笔记本上的一行行记录：行间铅笔虚线，前三名淡色底，「我」那一行蓝色虚线框（选中 = 蓝）。
+ *   - 小块（倒计时、我的最佳、上传区、历史记录）= 小号手抖框；浮起的才带排线阴影。
+ *   - 徽标尺寸只在「榜单里的小徽标」一处定义；难度 / 攻守标记用 .dd-badge（doodle.css），这里只补颜色。
+ *   - 数字、昵称、标签用手写体（常规字重）；说明文字用正文字体。
+ */
+
+/* 小号手抖框（无阴影） */
+.daily-best > div,
+.online-submit,
+.lb-my-best,
+.lb-hist-row,
+.replay-stage {
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+}
+
+/* 手写体数字 / 名字 */
+.online-nick,
+.online-state,
+.olb-row,
+.olb-gap,
+.daily-count b,
+.daily-best b,
+.online-submit .os-line,
+.lb-my-best,
+.lb-hist-main b,
+.lb-hist-score,
+.replay-title b {
+  font-family: var(--font-hand);
+  font-weight: 400;
+}
 
 /* 顶部分页：无尽 / 每日 / 战役 */
 .lb-mode-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .lb-mode-tabs .seg {
@@ -14,9 +48,8 @@
 .online-nick {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   max-width: 100%;
-  font-weight: 700;
 }
 
 .online-nick .nick-name {
@@ -31,30 +64,38 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .online-state {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 24px 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-5) var(--sp-2);
   text-align: center;
-  font-weight: 800;
+  font-size: var(--fs-l);
 }
 
 .online-state small {
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-size: var(--fs-s);
 }
 
+/* 出错 / 未开启：红笔批注 */
+.online-state.error > p {
+  color: var(--bad-text);
+}
+
+/* 加载中：铅笔画的虚线圈，一格一格地转（逐帧感） */
 .online-state.loading::before {
   content: '';
-  width: 22px;
-  height: 22px;
-  border: 3px solid var(--border-faint);
+  width: 24px;
+  height: 24px;
+  border: var(--line) dashed var(--pencil-line);
   border-top-color: var(--border);
+  border-right-color: var(--border);
   border-radius: 50%;
-  animation: online-spin 0.8s linear infinite;
+  animation: online-spin 0.9s steps(8) infinite;
 }
 
 @keyframes online-spin {
@@ -66,18 +107,20 @@
 /* 全服榜表格 */
 .olb-table {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
+/* 一行记录：四边留出透明边（「我」那行换成蓝色虚线框时不跳动），底边是铅笔虚线 */
 .olb-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 128px 84px 44px;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-height: 44px;
-  padding: 0 10px;
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  padding: 0 var(--sp-2);
+  border: 2px solid transparent;
+  border-bottom: 2px dashed var(--pencil-line);
+  font-size: var(--fs-m);
   font-variant-numeric: tabular-nums;
   animation: olb-in var(--dur-m, 260ms) var(--ease-out, ease-out) both;
   animation-delay: calc(var(--i, 0) * var(--stagger, 40ms));
@@ -92,15 +135,14 @@
 
 .olb-row.olb-head {
   min-height: 28px;
-  background: none;
-  font-size: 12px;
-  font-weight: 800;
+  border-bottom: var(--line) solid var(--border);
+  font-size: var(--fs-xs);
   color: var(--ink-muted);
   animation: none;
 }
 
 .olb-row .rank {
-  font-weight: 900;
+  font-size: var(--fs-l);
   text-align: center;
 }
 
@@ -108,9 +150,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: 2px var(--sp-2);
   min-width: 0;
-  font-weight: 700;
 }
 
 /* 昵称完整显示：放不下时徽标换到下一行，昵称本身太长再折行（优先在连字符后断，不截断） */
@@ -122,15 +163,15 @@
 /* 提交时间：昵称下面单独一行小字 */
 .olb-row .lb-when {
   flex-basis: 100%;
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-size: 11px; /* 比 --fs-xs 再小一号：昵称下面的时间戳，要和徽标区分主次 */
   line-height: 1.2;
   color: var(--ink-muted);
   white-space: nowrap;
 }
 
 .olb-row .score {
-  font-weight: 900;
+  font-size: var(--fs-l);
   text-align: right;
 }
 
@@ -138,62 +179,75 @@
   text-align: right;
 }
 
+/* 前三名：淡色底（金 / 银 / 铜），不是「选中」 */
+.olb-row.top1,
+.olb-row.top2,
+.olb-row.top3 {
+  border-radius: var(--r-s);
+}
+
 .olb-row.top1 {
-  background: var(--tint-yellow);
+  background-color: var(--tint-yellow);
 }
 
 .olb-row.top2 {
-  background: var(--tint-silver);
+  background-color: var(--tint-silver);
 }
 
 .olb-row.top3 {
-  background: var(--tint-bronze);
+  background-color: var(--tint-bronze);
 }
 
+/* 我的那一行：蓝色虚线框 + 淡蓝底 */
 .olb-row.me {
-  outline: var(--bw) solid var(--border);
-  outline-offset: -2px;
-  background: var(--tint-green);
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  background-color: var(--c-select-tint);
 }
 
 .olb-gap {
   text-align: center;
   color: var(--ink-muted);
-  font-weight: 900;
   letter-spacing: 4px;
   line-height: 1;
 }
 
-.badge.pending {
-  background: var(--surface);
-  border-style: dashed;
-  color: var(--ink-muted);
-  font-size: 11px;
-  padding: 1px 6px;
+/* 榜单里的小徽标：尺寸只在这里定义一次，下面各种只写颜色 */
+.badge.pending,
+.badge.rejected,
+.badge.me-tag,
+.badge.lb-ai-badge,
+.badge.lb-unranked,
+.badge.nick-default {
   flex: none;
+  padding: 1px var(--sp-2);
+  font-size: 11px; /* 比 --fs-xs 小一号：挤在昵称后面，不能抢昵称 */
+}
+
+.badge.pending,
+.badge.lb-unranked,
+.badge.nick-default {
+  background-color: var(--surface);
+  color: var(--ink-muted);
 }
 
 .badge.rejected {
-  background: var(--tint-red-2);
-  font-size: 11px;
-  padding: 1px 6px;
-  flex: none;
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
 }
 
 .badge.me-tag {
-  background: var(--accent);
-  color: var(--on-color);
-  font-size: 11px;
-  padding: 1px 6px;
-  flex: none;
+  background-color: var(--c-select-tint);
+  color: var(--info-text);
 }
 
+.badge.lb-ai-badge {
+  background-color: var(--tint-amber);
+}
+
+/* 看回放：外观来自 .dd-btn.sm，这里只把图标按钮收成方形 */
 .olb-replay {
-  min-height: 36px;
-  min-width: 36px;
   padding: 0;
-  border-radius: 10px;
-  box-shadow: 0 2px 0 var(--shadow-color);
 }
 
 .olb-replay .gi {
@@ -203,66 +257,64 @@
 
 .olb-total {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 /* 每日挑战 */
 .daily-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: var(--sp-3);
   align-items: center;
 }
 
 .daily-hero h2 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 900;
+  font-size: var(--fs-xl);
 }
 
 .daily-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
+/* 倒计时：浮起的小卡片（小号手抖框 + 排线阴影） */
 .daily-count {
   display: grid;
   justify-items: center;
-  padding: 8px 12px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius-s);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  min-width: 7.5em; /* 手写体数字不完全等宽，给个底宽，倒计时跳动时盒子不抖 */
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  background-color: var(--surface);
 }
 
 .daily-count b {
-  font-size: 20px;
+  font-size: var(--fs-xl);
   font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .daily-count small {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .daily-best {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .daily-best > div {
   display: grid;
   gap: 2px;
-  padding: 8px 10px;
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  padding: var(--sp-2) var(--sp-3);
+  background-color: var(--surface-2);
 }
 
 .daily-best b {
-  font-size: 18px;
-  font-weight: 900;
+  font-size: var(--fs-l);
   font-variant-numeric: tabular-nums;
 }
 
@@ -270,18 +322,16 @@
   margin: 0;
   padding-left: 1.2em;
   display: grid;
-  gap: 4px;
-  font-size: 13px;
+  gap: var(--sp-1);
+  font-size: var(--fs-s);
 }
 
 /* 结算面板里的上传区 */
 .online-submit {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: var(--bw) dashed var(--border-soft);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background-color: var(--surface-2);
   animation: olb-in var(--dur-m, 260ms) var(--ease-out, ease-out) both;
 }
 
@@ -290,14 +340,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-weight: 700;
+  gap: var(--sp-2);
+  font-size: var(--fs-m);
 }
 
 .online-submit .os-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .online-submit .os-status.good {
@@ -311,18 +361,33 @@
 .online-submit .os-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-3); /* 按钮带排线阴影（外伸 6px），间距不小于 12px */
 }
 
-/* 昵称对话框 */
-.nick-dialog .form-msg.bad {
-  color: var(--bad-text);
+/* 对话框里的输入框（昵称、反馈）：小号手抖框，输入内容用正文字体；聚焦时换成蓝色虚线框。
+   通用 .input 的样子由 main.css 定，这里保证这两个对话框的聚焦态是蓝色虚线框 */
+.nick-dialog .input,
+.feedback-dialog .input {
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  font-family: var(--font-body);
+  font-size: 16px; /* 不用 --fs-*：iOS 上小于 16px 的输入框聚焦时会放大页面 */
+  outline: none;
+  box-shadow: none;
+}
+
+.nick-dialog .input:focus,
+.feedback-dialog .input:focus {
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  background-color: var(--c-select-tint);
 }
 
 .nick-dialog .nick-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--sp-3);
 }
 
 /* 回放 */
@@ -332,9 +397,10 @@
   z-index: 80;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  background: var(--bg);
-  padding: calc(8px + var(--sat, 0px)) calc(12px + var(--sar, 0px)) calc(8px + var(--sab, 0px)) calc(12px + var(--sal, 0px));
-  gap: 8px;
+  /* 底色 = 方格纸，由元素上的 .dd-paper 提供 */
+  padding: calc(var(--sp-2) + var(--sat, 0px)) calc(var(--sp-3) + var(--sar, 0px)) calc(var(--sp-2) + var(--sab, 0px))
+    calc(var(--sp-3) + var(--sal, 0px));
+  gap: var(--sp-2);
   animation: fade-in var(--dur-m, 260ms) var(--ease-out, ease-out);
 }
 
@@ -342,7 +408,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-3);
 }
 
 .replay-title {
@@ -352,6 +418,7 @@
 }
 
 .replay-title b {
+  font-size: var(--fs-l);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -363,10 +430,11 @@
 
 .replay-speed {
   display: flex;
-  gap: 4px;
+  gap: var(--sp-2);
 }
 
-.replay-speed .seg {
+/* 倍速：小号按钮（.dd-btn.sm），当前倍速 = .on（蓝） */
+.replay-speed .dd-btn {
   min-height: 40px;
   min-width: 48px;
 }
@@ -374,10 +442,8 @@
 .replay-stage {
   position: relative;
   min-height: 0;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
   overflow: hidden;
-  background: var(--surface-2);
+  background-color: var(--surface-2);
 }
 
 .replay-board {
@@ -399,13 +465,13 @@
   z-index: 3;
   display: grid;
   place-items: center;
-  background: rgb(var(--shadow-rgb) / 0.35);
+  background-color: var(--scrim);
 }
 
 .replay-end .card {
-  padding: 16px 20px;
+  padding: var(--sp-4) var(--sp-5);
   display: grid;
-  gap: 10px;
+  gap: var(--sp-3);
   justify-items: center;
   text-align: center;
 }
@@ -413,9 +479,14 @@
 @media (max-width: 560px) {
   .olb-row {
     grid-template-columns: 28px minmax(0, 1fr) 76px 64px 38px;
-    gap: 6px;
-    padding: 4px 6px;
-    font-size: 14px;
+    gap: var(--sp-2);
+    padding: var(--sp-1);
+    font-size: var(--fs-s);
+  }
+
+  /* 六七位数的得分在 64px 的列里放不下大号字 */
+  .olb-row .score {
+    font-size: var(--fs-m);
   }
 
   .olb-row .detail {
@@ -454,7 +525,7 @@
     justify-self: start;
   }
 
-  .replay-speed .seg {
+  .replay-speed .dd-btn {
     min-width: 42px;
   }
 }
@@ -465,38 +536,37 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--sp-2);
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-s);
   white-space: nowrap;
 }
 
-.olb-row.olb-head .detail {
-  font-size: 12px;
+.olb-row.olb-head .detail,
+.olb-row.olb-head .score {
+  font-size: var(--fs-xs);
 }
 
+/* 难度标记：外观来自 .dd-badge；改成块级才能在窄列里省略号截断 */
 .lb-diff {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border-faint);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 18px;
+  display: block;
+  min-height: 0;
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .lb-diff.d-hard {
-  background: var(--tint-amber);
+  background-color: var(--tint-amber);
 }
 
 .lb-diff.d-nightmare {
-  background: var(--tint-red);
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
 }
 
 .lb-diff.d-abyss {
-  background: var(--tint-purple);
+  background-color: var(--tint-purple);
   color: var(--purple-text);
 }
 
@@ -511,6 +581,7 @@
   height: 14px;
 }
 
+/* 没拿到的星：淡掉 + 去色（grayscale 不是投影滤镜，保留） */
 .lb-star {
   display: inline-block;
   opacity: 0.25;
@@ -536,42 +607,22 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 4px;
+  gap: 0 var(--sp-1);
   max-width: 100%;
-  padding: 1px 6px;
-  border-radius: 8px;
-  font-size: 11px;
-  background: var(--tint-amber);
+  border-radius: var(--r-s); /* 会折成两行，不能用胶囊圆角 */
   white-space: nowrap;
-  flex: none;
 }
 
 .lb-ai-model {
   min-width: 0;
-  font-weight: 600;
   opacity: 0.8;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.badge.lb-unranked {
-  padding: 1px 6px;
-  font-size: 11px;
-  background: var(--surface);
-  border-style: dashed;
-  color: var(--ink-muted);
-}
-
-.badge.nick-default {
-  padding: 0 6px;
-  font-size: 11px;
-  background: var(--surface);
-  color: var(--ink-muted);
-}
-
 .lb-board {
   display: grid;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .lb-sub {
@@ -579,7 +630,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .lb-sub-seg {
@@ -605,7 +656,7 @@
   white-space: normal;
   text-align: center;
   overflow-wrap: anywhere;
-  padding-block: 4px;
+  padding-block: var(--sp-1);
 }
 
 .lb-note {
@@ -617,19 +668,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
-  padding: 8px 12px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius-s);
-  background: var(--tint-green);
-  font-weight: 800;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background-color: var(--tint-green);
+  font-size: var(--fs-l);
   font-variant-numeric: tabular-nums;
 }
 
 .lb-my-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .lb-my-label .gi {
@@ -640,34 +689,33 @@
 .lb-my-value {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .lb-settings {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .lb-switches {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .lb-hist {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-2);
 }
 
 .lb-hist-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 84px;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--sp-1) var(--sp-2);
   min-height: 44px;
-  padding: 4px 10px;
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  padding: var(--sp-1) var(--sp-2);
+  background-color: var(--surface-2);
 }
 
 .lb-hist-main {
@@ -685,11 +733,11 @@
 .lb-hist-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .lb-hist-score {
-  font-weight: 900;
+  font-size: var(--fs-l);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -698,17 +746,19 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
+/* 上传区里的说明是正文 */
 .online-submit p {
   margin: 0;
+  font-family: var(--font-body);
 }
 
 /* AI 对战榜（src/ui/online/duels.ts）：每行昵称下面是「攻 模型 · 档位 / 守 模型 · 档位」 */
 .olb-row.lb-duel-row {
   min-height: 56px;
-  padding-block: 6px;
+  padding-block: var(--sp-1);
 }
 
 .olb-row .name.lb-duel-name {
@@ -720,7 +770,7 @@
 .lb-duel-nick {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   min-width: 0;
   max-width: 100%;
 }
@@ -735,30 +785,19 @@
 .lb-duel-vs-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--sp-1);
   min-width: 0;
   max-width: 100%;
 }
 
+/* 攻 / 守标记：外观和颜色来自 .dd-badge.red / .blue，这里只管被挤窄时模型名省略 */
 .lb-duel-side {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
   max-width: 100%;
-  padding: 0 6px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.6;
 }
 
-.lb-duel-side.attack {
-  background: var(--tint-red);
-}
-
-.lb-duel-side.defend {
-  background: var(--tint-blue);
+.lb-duel-side > b {
+  font-weight: 400;
 }
 
 .lb-duel-side > span {
@@ -780,12 +819,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .lb-hist-more {
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
 }
 
 /* AI 对战详情（我的记录） */
@@ -798,12 +837,17 @@
 .lb-duel-dialog h3,
 .lb-duel-dialog h4 {
   margin: 0;
-  font-size: 15px;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: var(--fs-l);
 }
 
+/* 攻守双方之间：铅笔虚线 */
 .lb-duel-detail-side {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 2px dashed var(--pencil-line);
 }
 
 .lb-duel-detail-side .go-stats {
@@ -816,7 +860,8 @@
   padding-left: 1.4em;
   display: grid;
   gap: 2px;
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: var(--fs-s);
   overflow-wrap: anywhere;
 }
 

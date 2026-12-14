@@ -14,3 +14,6 @@ android/build/
 android/app/build/
 src-tauri/target/
 src-tauri/gen/
+
+# 改版过程中的验证截图（体积大，不入库；报告正文在 specs/doodle-ui/reports/*.md）
+specs/doodle-ui/reports/*/

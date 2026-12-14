@@ -1,4 +1,4 @@
-/* 游戏内反馈：对话框（src/ui/feedback.ts）、设置页底部 / 主菜单底部的入口 */
+/* 游戏内反馈：对话框（src/ui/feedback.ts）、设置页底部 / 主菜单底部的入口。涂鸦风：输入框小号手抖框、聚焦蓝色虚线框 */
 
 .feedback-dialog {
   width: min(100%, 520px);
@@ -6,7 +6,7 @@
   max-height: min(90dvh, 760px);
   overflow-y: auto;
   display: grid;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .feedback-dialog h2,
@@ -18,10 +18,11 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .feedback-count {
+  font-family: var(--font-hand);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -37,6 +38,7 @@
   line-height: 1.5;
 }
 
+/* 输入框的框和聚焦态：和昵称对话框共用一条规则，见 online.css「对话框里的输入框」 */
 .feedback-dialog .input {
   width: 100%;
   box-sizing: border-box;
@@ -47,7 +49,8 @@
 }
 
 .feedback-attached {
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -56,13 +59,15 @@
   display: none;
 }
 
+/* 提交失败后的备用办法：红色虚线框（警告） */
 .feedback-status {
   display: grid;
-  gap: 6px;
-  padding: 10px;
-  border: var(--bw) dashed var(--border-soft);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-bad) var(--dd-bi-s);
+  background-color: var(--surface-2);
 }
 
 .feedback-status .form-msg {
@@ -76,7 +81,8 @@
 }
 
 .feedback-url {
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: var(--fs-s);
   overflow-wrap: anywhere;
   -webkit-user-select: text;
   user-select: text;
@@ -87,7 +93,8 @@
 }
 
 .feedback-thanks {
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
   color: var(--good-text-strong);
 }
 
@@ -96,8 +103,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
 }
 
 .settings-links .version-btn {
@@ -111,8 +118,8 @@
 
 /* 主菜单底部：跟在「进度保存在本机」后面的一个小文字按钮 */
 .menu-feedback {
-  margin-left: 8px;
-  padding: 4px 6px;
+  margin-left: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   min-height: 32px;
   border: 0;
   background: none;
@@ -129,7 +136,7 @@
 
 @media (max-width: 420px) {
   .feedback-dialog {
-    gap: 10px;
-    padding: 14px;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
   }
 }

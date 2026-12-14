@@ -72,7 +72,8 @@ export function whenEl(ms: number): HTMLElement | null {
   return h('time.lb-when', { attrs: { datetime: new Date(ms).toISOString() } }, text);
 }
 
-const diffTag = (r: LeaderRow): HTMLElement => h(`span.lb-diff.d-${r.difficulty}`, null, diffLabel(r.difficulty, r.abyssLevel ?? 1));
+const diffTag = (r: LeaderRow): HTMLElement =>
+  h(`span.dd-badge.lb-diff.d-${r.difficulty}`, null, diffLabel(r.difficulty, r.abyssLevel ?? 1));
 
 function detailEl(r: LeaderRow, kind: 'endless' | 'daily' | 'campaign'): HTMLElement {
   if (kind === 'campaign') return h('span.detail', null, starsEl(r), diffTag(r));
@@ -107,7 +108,7 @@ function rowEl(app: App, r: LeaderRow, i: number, me: boolean, kind: 'endless' |
     detailEl(r, kind),
     h('span.score', null, fmtNumber(Math.round(r.score))),
     h(
-      'button.btn.olb-replay',
+      'button.dd-btn.sm.olb-replay',
       {
         attrs: { type: 'button', 'aria-label': t('ui.online.watchReplayOf', { name: r.nickname }) },
         title: t('ui.online.watchReplay'),

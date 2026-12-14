@@ -424,7 +424,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
   const toggleText = h('span');
   L(() => setText(toggleText, t('agent.trace.toggle')));
   const toggle = h<HTMLButtonElement>(
-    'button.tr-toggle',
+    'button.dd-btn.sm.tr-toggle',
     { attrs: { type: 'button', 'aria-pressed': 'false' } },
     h('span.tr-live', { attrs: { 'aria-hidden': 'true' } }),
     toggleText,
@@ -1097,7 +1097,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
     return h(
       'div.tr-instr',
       null,
-      h('span.tr-tag.tr-instr-tag', null, t('agent.dock.instrTag')),
+      h('span.dd-badge.tr-tag.tr-instr-tag', null, t('agent.dock.instrTag')),
       h(
         'ul.tr-instr-list',
         null,
@@ -1264,7 +1264,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
           .join(' · ');
         fill(
           el,
-          h('div.tr-req-line', null, h('span.tr-tag', null, t('agent.trace.request', { n: r.n })), h('span.muted', null, meta)),
+          h('div.tr-req-line', null, h('span.dd-badge.tr-tag', null, t('agent.trace.request', { n: r.n })), h('span.muted', null, meta)),
           r.thinkingNote ? h('p.tr-effect', null, r.thinkingNote) : null,
           r.params
             ? h(
@@ -1299,7 +1299,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
         if (!body) {
           fill(
             el,
-            h('span.tr-tag', null, s.kind === 'thinking' ? t('agent.trace.thinkingTag') : t('agent.trace.replyTag')),
+            h('span.dd-badge.tr-tag', null, s.kind === 'thinking' ? t('agent.trace.thinkingTag') : t('agent.trace.replyTag')),
             (body = h('div.tr-txt')),
           );
         }
@@ -1353,7 +1353,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
           h(
             'div.tr-req-line',
             null,
-            h('span.tr-tag', null, t('agent.trace.response', { n: r.n })),
+            h('span.dd-badge.tr-tag', null, t('agent.trace.response', { n: r.n })),
             h(
               'span.muted',
               null,

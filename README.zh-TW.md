@@ -156,6 +156,7 @@ npm run dev
 - **免費，不需要登入**：沒有付費內容、沒有廣告、沒有推廣連結，也沒有任何群組。
 - **隱私**：進度只存在本機。上傳成績時只帶暱稱和雜湊過的裝置識別碼；AI 成績只顯示模型名稱和思考檔位，不顯示你用的是哪家服務或中轉。
 - **授權**：[MIT](LICENSE)。
+- **字型**：介面手寫體是 [小賴字體 Xiaolai SC](https://github.com/lxgw/kose-font) 的子集（© LXGW，基於 Nozomi Seto 的瀨戶字體），依 [SIL Open Font License 1.1](public/fonts/OFL.txt) 授權，不適用 MIT。
 
 ## 社群與友情連結
 

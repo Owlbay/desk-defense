@@ -26,7 +26,7 @@ export { duelSideText, duelVsText } from './model-tag';
 
 const sideTag = (side: 'attack' | 'defend', text: string, botHeavy?: boolean): HTMLElement =>
   h(
-    `span.lb-duel-side.${side}`,
+    `span.dd-badge.${side === 'attack' ? 'red' : 'blue'}.lb-duel-side.${side}`,
     { title: botHeavy ? t('ui.lb.botHeavyTip', { limit: Math.round(AI_BOT_SHARE_FLAG * 100) }) : undefined },
     h('b', null, t(`agent.duel.side.${side}`)),
     h('span', null, text),
@@ -68,12 +68,12 @@ function duelRowEl(app: App, r: DuelRow, i: number, me: boolean): HTMLElement {
     h(
       'span.detail.lb-duel-detail',
       null,
-      h(`span.lb-diff.d-${r.difficulty}`, null, diffLabel(r.difficulty, r.abyssLevel ?? 1)),
+      h(`span.dd-badge.lb-diff.d-${r.difficulty}`, null, diffLabel(r.difficulty, r.abyssLevel ?? 1)),
       h('span.lb-wave', null, resultText(r)),
     ),
     h('span.score', null, fmtNumber(Math.round(r.score))),
     h(
-      'button.btn.olb-replay',
+      'button.dd-btn.sm.olb-replay',
       {
         attrs: { type: 'button', 'aria-label': t('ui.online.watchReplayOf', { name: r.nickname }) },
         title: t('ui.online.watchReplay'),

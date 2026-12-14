@@ -1,0 +1,826 @@
+/* 书桌防线 · 动态战场事件与传奇进化相关界面（从 main.css 拆出，加载顺序：main → screens → game → events → theme） */
+
+/* ═════════════════════ 文档 09 动态战场 / 文档 11 传奇进化 ═════════════════════ */
+
+.seg-grid.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.field-label {
+  display: grid;
+  gap: 1px;
+  margin: 4px 0 6px;
+}
+
+.field-label small {
+  font-size: var(--fs-xs);
+}
+
+.run-options {
+  display: grid;
+  gap: 4px;
+}
+
+/* —— 布局缩略图 —— */
+.layout-picker {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.layout-side {
+  flex: 1 1 140px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.layout-thumb {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.layout-thumb.empty {
+  width: 120px;
+  height: 140px;
+  place-items: center;
+  border: 2px dashed var(--pencil-line);
+  border-radius: var(--r-s);
+  text-align: center;
+  padding: var(--sp-2);
+}
+
+.layout-svg {
+  width: 120px;
+  aspect-ratio: 12 / 14;
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  overflow: hidden;
+  background-color: var(--surface-2);
+  animation: pop-in 0.25s ease;
+}
+
+.layout-svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.layout-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  justify-content: center;
+  max-width: 160px;
+  /* 图例挤在 160px 宽的缩略图下面：10px */
+  font-size: 10px;
+  font-family: var(--font-hand);
+  color: var(--ink-muted);
+}
+
+.layout-legend .lg {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  vertical-align: -1px;
+}
+
+.lg.spawn {
+  background: var(--red);
+}
+
+.lg.exit {
+  background: var(--navy);
+}
+
+.lg.obst {
+  background: var(--legend-obst);
+}
+
+/* —— 自定义：出怪方式 / 事件开关 —— */
+.spawn-modes {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 8px;
+}
+
+.event-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 6px;
+}
+
+.event-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: var(--sp-1) var(--sp-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface-2);
+  font-size: var(--fs-s);
+  color: var(--ink-muted);
+  text-align: left;
+  text-decoration: line-through;
+}
+
+.event-toggle .gi {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  opacity: 0.45;
+}
+
+.event-toggle .ev-check {
+  margin-left: auto;
+  width: 14px;
+  height: 14px;
+}
+
+.event-toggle.on {
+  background-color: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.event-toggle.on .gi {
+  opacity: 1;
+}
+
+.event-toggle.on.tone-bad {
+  background-color: var(--tint-red);
+}
+
+.event-toggle.on.tone-good {
+  background-color: var(--tint-green);
+}
+
+.event-toggle.on.tone-neutral {
+  background-color: var(--tint-blue);
+}
+
+/* —— 排行榜 —— */
+.lb-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+@media (max-width: 520px) {
+  .lb-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wave-mode {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px dashed var(--pencil-line);
+  font-family: var(--font-hand);
+  /* 排行榜波数旁的小标记：10px */
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.wave-mode.auto {
+  background-color: var(--tint-amber);
+  color: var(--ink);
+}
+
+/* —— 开波按钮：倒计时 —— */
+.start-btn {
+  position: relative;
+}
+
+/* 倒计时环：一圈墨线，里面的扇形随时间缩小（环很小，贴不了手抖框，用实线） */
+.count-ring {
+  --p: 1;
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: conic-gradient(var(--inverse) calc(var(--p) * 360deg), transparent 0);
+}
+
+.count-ring::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background-color: var(--btn-bg, var(--surface));
+}
+
+/* 最后 3 秒：环换成红笔 */
+.start-btn.urgent .count-ring {
+  background: conic-gradient(var(--red) calc(var(--p) * 360deg), transparent 0);
+}
+
+.start-btn.blink {
+  animation: count-blink 0.5s ease;
+}
+
+.start-btn.blocked:disabled {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+  filter: none;
+  opacity: 1;
+}
+
+/* 下一波是 Boss：按钮换成红虚线框 */
+.start-btn.boss-next {
+  border-image: var(--dd-frame-bad) var(--dd-bi);
+}
+
+.boss-hint {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background-color: var(--red);
+  display: grid;
+  place-items: center;
+}
+
+.boss-hint .gi {
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes count-blink {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* —— 即将发生（事件时间轴）：一排 .dd-badge —— */
+.upcoming {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.game[data-layout='portrait'] .upcoming {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.up-title {
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.up-event {
+  flex: none;
+  padding-left: var(--sp-1);
+}
+
+.up-event .gi {
+  width: 14px;
+  height: 14px;
+}
+
+.up-event.tone-bad,
+.event-chip.tone-bad {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+.up-event.tone-good,
+.event-chip.tone-good {
+  background-color: var(--tint-green);
+  color: var(--good-text-strong);
+}
+
+.up-event.tone-neutral,
+.event-chip.tone-neutral {
+  background-color: var(--tint-blue);
+  color: var(--info-text);
+}
+
+.up-secs,
+.event-chip b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— 棋盘叠加：事件横幅 / 状态栏 / 补给箱 —— */
+.overlay-top {
+  position: absolute;
+  top: var(--sp-2);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 440px);
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.overlay-top .boss-bars {
+  position: static;
+  transform: none;
+  width: 100%;
+}
+
+.event-banners {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* 事件提示：一张淡色底的纸条（坏事红、好事绿、中性蓝） */
+.event-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px var(--sp-3) var(--sp-2) var(--sp-2);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+  transform-origin: top left;
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+
+.event-card.collapse {
+  opacity: 0;
+  transform: translate(-30%, -40%) scale(0.35);
+}
+
+.event-card.tone-bad {
+  background-color: var(--tint-red);
+}
+
+.event-card.tone-good {
+  background-color: var(--tint-green);
+}
+
+.event-card.tone-neutral {
+  background-color: var(--tint-blue);
+}
+
+.ev-ico {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: var(--sp-1);
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+}
+
+.ev-ico svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ev-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.ev-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-hand);
+}
+
+.ev-name b {
+  font-size: var(--fs-m);
+  font-weight: 400;
+}
+
+/* 坏事的名字用红笔 */
+.event-card.tone-bad .ev-name b {
+  color: var(--bad-text-strong);
+}
+
+.ev-phase {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.ev-desc {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+.ev-secs {
+  flex: none;
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-secs:empty {
+  display: none;
+}
+
+.event-chips {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: end;
+}
+
+/* 进行中的事件：.dd-badge */
+.event-chip {
+  padding-left: var(--sp-1);
+}
+
+.event-chip .gi {
+  width: 16px;
+  height: 16px;
+}
+
+.game[data-layout='portrait'] .event-chip .chip-name {
+  display: none;
+}
+
+.crate-host {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  display: flex;
+  justify-content: center;
+}
+
+/* 补给箱三选一：小号弹窗壳（方格纸底），三个选项是淡黄色的小卡片 */
+.crate-card {
+  pointer-events: auto;
+  width: min(94%, 400px);
+  display: grid;
+  gap: var(--sp-2);
+  padding: 10px 10px var(--sp-2);
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+  color: var(--ink);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.crate-card.out {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.crate-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-hand);
+}
+
+.crate-head b {
+  font-weight: 400;
+}
+
+.crate-head .gi {
+  width: 24px;
+  height: 24px;
+}
+
+.crate-opts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  /* 右、下给排线阴影留位置 */
+  padding: 0 var(--sp-1) var(--sp-1) 0;
+}
+
+.crate-opt {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px;
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  background-color: var(--tint-yellow);
+  color: var(--ink);
+  text-align: left;
+}
+
+.crate-opt:active {
+  transform: translate(2px, 3px);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+}
+
+.crate-opt b {
+  font-size: var(--fs-s);
+  font-weight: 400;
+}
+
+.crate-opt small {
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+
+/* —— 信息面板：传奇专精（三条线一排；神话能力自动释放，只显示冷却） —— */
+.spec-box {
+  min-width: 0;
+  /* 右、下给排线阴影留位置 */
+  padding: 0 var(--sp-1) var(--sp-1) 0;
+}
+
+/* 「传奇专精 · 已点 n/9」：占升级按钮的位置，一张铅笔虚线圈出来的淡黄小签 */
+.spec-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+  border: 2px dashed var(--pencil-line);
+  border-radius: var(--r-m);
+  background-color: var(--tint-yellow);
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+
+.spec-head b {
+  font-size: var(--fs-m);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spec-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-width: 0;
+}
+
+.spec-pts {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spec-disc {
+  display: none;
+  padding: 0 6px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--gold-l);
+  /* 折扣小签挤在 48px 高的标题块里：10px */
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.spec-disc.show {
+  display: inline-block;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+/* 专精按钮：小号手抖框的格子；点过的（.on）淡黄底，神话能力淡粉底 */
+.spec-btn {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--sp-1) 6px 6px;
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+}
+
+.spec-btn.on {
+  background-color: var(--tint-yellow);
+}
+
+.spec-btn.k-ability.on {
+  background-color: var(--tint-pink);
+}
+
+.spec-btn:disabled {
+  cursor: default;
+}
+
+.spec-btn.poor {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.spec-btn.maxed {
+  background-color: var(--surface-2);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+}
+
+.spec-name {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.15;
+}
+
+.spec-name-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spec-btn .spec-auto {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-s);
+  background-color: var(--inverse);
+  color: var(--on-inverse);
+  /* 「自动」小标挤在 12px 的名字旁边：9px */
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.spec-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.spec-pips {
+  flex: none;
+  gap: 2px;
+}
+
+.spec-pips .pip {
+  width: 7px;
+  height: 7px;
+}
+
+.k-ability .spec-pips .pip {
+  border-color: var(--magenta);
+}
+
+.k-ability .spec-pips .pip.on {
+  background: var(--magenta);
+}
+
+.spec-price {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* 价格和圆点同一行，按钮只有三分之一宽：10px */
+  font-size: 10px;
+  color: var(--gold-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.spec-btn.poor .spec-price {
+  color: var(--bad-text);
+}
+
+.spec-btn.maxed .spec-price {
+  color: var(--good-text);
+}
+
+/* 神话能力冷却：按钮底边一条细进度条（满 = 就绪，会自动释放） */
+.spec-cd {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: var(--border-faint);
+}
+
+.spec-cd-fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--magenta);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.spec-cd.ready .spec-cd-fill {
+  background-color: var(--good);
+}
+
+.spec-list .spec-auto {
+  margin-left: var(--sp-1);
+}
+
+.evo-traits .trait-lv {
+  background-color: var(--gold-l);
+}
+
+/* —— 暂停菜单：事件记录 —— */
+.pause-history {
+  display: grid;
+  gap: 10px;
+}
+
+.event-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.event-log li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 6px var(--sp-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+}
+
+.event-log li b {
+  font-family: var(--font-hand);
+  font-weight: 400;
+}
+
+.event-log li .gi {
+  width: 18px;
+  height: 18px;
+}
+
+.event-log li small {
+  grid-column: 1 / -1;
+  font-size: var(--fs-xs);
+}
+
+.event-log li.tone-bad {
+  background-color: var(--tint-red);
+}
+
+.event-log li.tone-good {
+  background-color: var(--tint-green);
+}
+
+.ev-wave {
+  white-space: nowrap;
+}

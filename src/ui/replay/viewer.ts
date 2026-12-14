@@ -94,21 +94,21 @@ export function openReplayView(
   const stage = h('div.replay-stage');
   const speedBox = h('div.replay-speed', { attrs: { role: 'group', 'aria-label': L.speed } });
   const exitLabel = h('span', null, L.exit);
-  const exitBtn = h('button.btn.small', { attrs: { type: 'button' } }, h('span.gi', { html: G.close }), exitLabel);
+  const exitBtn = h('button.dd-btn.sm', { attrs: { type: 'button' } }, h('span.gi', { html: G.close }), exitLabel);
 
   // ── 进度条 ──
   const playBtn = h<HTMLButtonElement>(
-    'button.btn.small.rt-play',
+    'button.dd-btn.sm.rt-play',
     { attrs: { type: 'button', 'aria-label': t('ui.replay.pause') } },
     h('span.gi', { html: G.pause }),
   );
   const prevBtn = h<HTMLButtonElement>(
-    'button.btn.small.rt-step.rt-prev',
+    'button.dd-btn.sm.rt-step.rt-prev',
     { attrs: { type: 'button', 'aria-label': t('ui.replay.prevWave'), title: t('ui.replay.prevWave') } },
     h('span.gi', { html: G.back }),
   );
   const nextBtn = h<HTMLButtonElement>(
-    'button.btn.small.rt-step.rt-next',
+    'button.dd-btn.sm.rt-step.rt-next',
     { attrs: { type: 'button', 'aria-label': t('ui.replay.nextWave'), title: t('ui.replay.nextWave') } },
     h('span.gi', { html: G.back }),
   );
@@ -148,7 +148,7 @@ export function openReplayView(
   timeline.hidden = true;
 
   const root = h(
-    `div.replay-view${o.className ? `.${o.className}` : ''}`,
+    `div.dd-paper.replay-view${o.className ? `.${o.className}` : ''}`,
     { attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': L.dialog } },
     h('div.replay-bar', null, h('div.replay-title', null, titleEl, sub), speedBox, exitBtn),
     stage,
@@ -469,7 +469,7 @@ class Player {
     speedBox.replaceChildren(
       ...this.speeds.map((v) =>
         h(
-          `button.seg${this.speed === v ? '.on' : ''}`,
+          `button.dd-btn.sm${this.speed === v ? '.on' : ''}`,
           {
             attrs: { type: 'button', 'aria-pressed': this.speed === v ? 'true' : 'false' },
             onclick: () => {
@@ -609,8 +609,8 @@ class Player {
   private showSeeking(p: number): void {
     if (!this.seekInd) {
       const text = h('span');
-      const bar = h('span.rs-fill');
-      const el = h('div.replay-seeking', { attrs: { role: 'status' } }, text, h('span.rs-bar', null, bar));
+      const bar = h('i');
+      const el = h('div.replay-seeking', { attrs: { role: 'status' } }, text, h('span.dd-bar.rs-bar', null, bar));
       el.hidden = true;
       this.seekInd = { el, text, bar };
       this.els.stage.appendChild(el);
@@ -620,7 +620,7 @@ class Player {
       }, 150);
     }
     setText(this.seekInd.text, t('ui.replay.seeking', { pct: Math.round(p * 100) }));
-    this.seekInd.bar.style.transform = `scaleX(${p.toFixed(3)})`;
+    this.seekInd.bar.style.setProperty('--v', p.toFixed(3));
   }
 
   private hideSeeking(): void {
@@ -829,7 +829,7 @@ class Player {
     if (showTick !== this.shown.tick) {
       this.shown.tick = showTick;
       const p = this.pct(showTick);
-      els.fill.style.transform = `scaleX(${(p / 100).toFixed(4)})`;
+      els.fill.style.setProperty('--v', (p / 100).toFixed(4));
       els.thumb.style.left = `${p}%`;
       setText(els.timeText, t('ui.replay.time', { cur: fmtClock(showTick * DT), total: fmtClock(this.end * DT) }));
       els.track.setAttribute('aria-valuenow', String(showTick));
@@ -840,7 +840,7 @@ class Player {
       this.shown.wave = wave;
       setText(els.waveText, wave > 0 ? t('ui.replay.wave', { n: wave }) : t('ui.replay.beforeWave'));
     }
-    els.scanFill.style.transform = `scaleX(${(this.pct(this.scanTick) / 100).toFixed(4)})`;
+    els.scanFill.style.setProperty('--v', (this.pct(this.scanTick) / 100).toFixed(4));
     const prev = waveSeekTarget(this.marks, this.baseTick, -1);
     const next = waveSeekTarget(this.marks, this.baseTick, 1);
     els.prevBtn.disabled = prev === null;

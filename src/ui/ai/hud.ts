@@ -130,7 +130,7 @@ export function mountAiHud(ctx: AiAttachCtx, launch: AiLaunch): AiHudHandle {
   const chipText = h('span.ai-chip-text');
   const chipUsage = h('span.ai-chip-usage');
   const chip = h<HTMLButtonElement>(
-    'button.ai-chip',
+    'button.dd-btn.sm.ai-chip',
     { attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'ai-panel' } },
     dot,
     chipText,
@@ -220,7 +220,7 @@ export function mountAiHud(ctx: AiAttachCtx, launch: AiLaunch): AiHudHandle {
   // 思路与请求（文档 10 §12.1）：同一个缓冲区贯穿整局（换成内置策略重启控制器也不断档）
   const trace = new AgentTrace();
   const offOpsTrace = trace.subscribe((e) => opsRec.onTrace(e));
-  const chipBadge = h('span.ai-chip-badge');
+  const chipBadge = h('span.dd-badge.red.ai-chip-badge');
   chipBadge.hidden = true;
   chip.appendChild(chipBadge);
   const chipRow = h('div.ai-chip-row', null, chip);

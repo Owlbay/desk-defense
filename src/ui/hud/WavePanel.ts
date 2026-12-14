@@ -54,7 +54,7 @@ export class WavePanel {
 
   constructor(private ctx: GameCtx) {
     this.preview = h('div.preview-list');
-    this.previewTitle = h('span.preview-title');
+    this.previewTitle = h('span.preview-title.dd-hl');
     this.routeLong = h('span.rc-long');
     this.routeShort = h('span.rc-short', { attrs: { 'aria-hidden': 'true' } });
     this.routeChip = h('span.route-chip', null, h('span.gi', { html: G.swirl }), this.routeLong, this.routeShort);
@@ -221,7 +221,10 @@ export class WavePanel {
     setText(this.startLabel, label);
     setText(this.startSub, sub);
     this.startBtn.disabled = disabled;
-    toggle(this.startBtn, 'early', !disabled && (st.phase === 'wave' || counting));
+    const early = !disabled && (st.phase === 'wave' || counting);
+    toggle(this.startBtn, 'early', early);
+    // 黄色只给「开始」这个主操作；提前开波是绿色淡底
+    toggle(this.startBtn, 'primary', !early);
     toggle(this.startBtn, 'pulse', st.phase === 'build' && !counting);
     toggle(this.startBtn, 'counting', counting);
     toggle(this.startBtn, 'urgent', counting && remain <= 3.05);
@@ -262,7 +265,7 @@ export class WavePanel {
       if (!row) {
         const secs = h('b.up-secs');
         const el = h(
-          `span.up-event.tone-${e.tone}`,
+          `span.up-event.dd-badge.tone-${e.tone}`,
           { title: e.desc },
           h('span.gi', { html: TONE_GLYPH[e.tone] ?? G.warn }),
           h('span.up-name', null, e.name),
@@ -301,7 +304,7 @@ export class WavePanel {
       const p = { cost: nw.override.cost, budget: nw.override.budget };
       items.push(
         h(
-          'span.wave-tag.ai-attack',
+          'span.wave-tag.dd-badge.ai-attack',
           { title: t('agent.attack.waveTip', p), attrs: { 'aria-label': t('agent.attack.waveTip', p) } },
           h('span.gi', { html: G.sword }),
           t('agent.attack.waveTag', p),
@@ -310,14 +313,15 @@ export class WavePanel {
     } else if (this.attackMode() && st.phase === 'build') {
       items.push(
         h(
-          'span.wave-tag.ai-attack.pending',
+          'span.wave-tag.dd-badge.ai-attack.pending',
           { title: t('agent.attack.pendingTip') },
           h('span.gi', { html: G.sword }),
           t('agent.attack.pending'),
         ),
       );
     }
-    for (const tag of nw.tags) items.push(h(`span.wave-tag.${tag}`, null, h('span.gi', { html: TAG[tag].glyph }), t(TAG[tag].key)));
+    for (const tag of nw.tags)
+      items.push(h(`span.wave-tag.dd-badge.${tag}`, null, h('span.gi', { html: TAG[tag].glyph }), t(TAG[tag].key)));
     // 只显示「敌人图标 × 数量」：同一种敌人跨入口合并成一张卡片，从哪个入口来、精英和词缀放进悬停提示
     const merged = new Map<string, { g: WavePreviewGroup; from: string[] }>();
     for (const g of nw.groups) {

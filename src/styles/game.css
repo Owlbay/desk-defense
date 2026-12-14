@@ -1,0 +1,2018 @@
+/* 书桌防线 · 对局界面（从 main.css 拆出，加载顺序：main → screens → game → events → theme）
+ *
+ * 涂鸦风约定（规范见 specs/doodle-ui/spec.md，基础件见 doodle.css）：
+ *   - 面板 / 格子 / 按钮的边框一律是手抖墨线框；通用的 .btn / .card / .badge / .tag / .pip / .toast / .dialog 在 main.css，
+ *     .dd-btn / .dd-badge / .dd-bar / .dd-key / .dd-hl / .dd-sticky / .dd-modal 在 doodle.css，这里只写对局专属的布局和颜色。
+ *   - 黄色填充 = 主操作（开始、升级）；蓝色虚线框 + 淡蓝底 = 当前选中（塔栏选中格、目标模式、倍速、暂停中）。
+ *   - 手写体只有常规字重：数字 / 标签用字号和颜色强调，不加粗。
+ */
+
+/* ═════════════════════════════ 对局 ═════════════════════════════ */
+.game-screen {
+  overflow: hidden;
+}
+
+.game {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+}
+
+.g-board {
+  grid-area: board;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.g-board.shake {
+  animation: shake 0.3s ease;
+}
+
+.board-host {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.board-host canvas {
+  display: block;
+  touch-action: none;
+}
+
+.board-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.g-modals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.g-modals > * {
+  pointer-events: auto;
+}
+
+.g-top {
+  grid-area: top;
+}
+
+.g-build {
+  grid-area: build;
+}
+
+.g-info {
+  grid-area: info;
+}
+
+.g-wave {
+  grid-area: wave;
+}
+
+/* 塔栏标题只在常规横屏的面板里显示 */
+.build-head {
+  display: none;
+}
+
+/* —— 竖屏：顶栏 / 棋盘 / 信息 / 塔栏 / 波次，各区之间用铅笔虚线分隔，底色就是方格纸 —— */
+.game[data-layout='portrait'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'top' 'board' 'info' 'build' 'wave';
+}
+
+.game[data-layout='portrait'] .side {
+  display: contents;
+}
+
+.game[data-layout='portrait'] .g-top {
+  padding: 6px 10px;
+  border-bottom: 2px dashed var(--pencil-line);
+}
+
+.game[data-layout='portrait'] .g-info {
+  height: clamp(104px, 17vh, 168px);
+  border-top: 2px dashed var(--pencil-line);
+  overflow-y: auto;
+  padding: var(--sp-2) 10px;
+}
+
+.game[data-layout='portrait'] .build-list {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* 上下留出快捷键角标和排线阴影的位置，不被滚动容器裁掉 */
+  padding: 6px 12px var(--sp-2) 10px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.game[data-layout='portrait'] .build-list::-webkit-scrollbar {
+  display: none;
+}
+
+.game[data-layout='portrait'] .build-btn {
+  flex: none;
+  width: 64px;
+  min-height: 70px;
+  scroll-snap-align: start;
+}
+
+.game[data-layout='portrait'] .g-wave {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 12px 10px 10px;
+}
+
+.game[data-layout='portrait'] .preview {
+  flex: 1;
+  min-width: 0;
+}
+
+.game[data-layout='portrait'] .wave-actions {
+  flex: none;
+}
+
+.game[data-layout='portrait'] .start-btn {
+  min-width: 112px;
+}
+
+/* —— 横屏：棋盘 | 侧栏。侧栏底色是方格纸，各块面板浮在纸上 —— */
+.game[data-layout='landscape'] {
+  grid-template-columns: minmax(0, 1fr) clamp(264px, 31vw, 380px);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'board side';
+}
+
+.game[data-layout='landscape'] .side {
+  grid-area: side;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px var(--sp-3) var(--sp-3);
+  border-left: 2px dashed var(--pencil-line);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  /* 操作栏很窄（AI 侧栏打开 / 小窗口）时按侧栏宽度调整，见下面的容器查询 */
+  container: side / inline-size;
+}
+
+.game[data-layout='landscape'] .side > * {
+  flex: none;
+}
+
+.game[data-layout='landscape'] .build-list {
+  display: grid;
+  /* 每格不小于 44px：264px 的窄侧栏 4 列，常见宽度 6 列（12 座塔正好两行） */
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.game[data-layout='landscape'] .g-top {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
+
+/* 数字永远不被挤压重叠：放不下时右边的徽标 / 按钮换到第二行 */
+.game[data-layout='landscape'] .g-top .stats {
+  flex: 1 0 auto;
+  min-width: max-content;
+}
+
+@container side (max-width: 330px) {
+  .stat {
+    font-size: var(--fs-m);
+  }
+  .stat .gi {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.game[data-layout='landscape'] .g-wave {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* 网格子项默认 min-width:auto，内容一宽就把整列撑出面板；压回 0，由里面自己换行 */
+.game[data-layout='landscape'] .g-wave > *,
+.game[data-layout='landscape'] .g-wave .preview {
+  min-width: 0;
+}
+
+.game[data-layout='landscape'] .wave-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+/* —— 常规横屏（非紧凑）：照 docs/design/doodle-v2.jpg 右侧——数值小面板、塔栏面板、信息面板、波次面板 —— */
+.game[data-layout='landscape']:not([data-compact]) .g-top {
+  align-items: center;
+  gap: 6px var(--sp-2);
+}
+
+/* 三个数值面板占第一行；得分、难度、AI、暂停排第二行（.stats 本身不占盒子，::before 是强制换行） */
+.game[data-layout='landscape']:not([data-compact]) .g-top .stats {
+  display: contents;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .g-top::before {
+  content: '';
+  order: 1;
+  flex: 0 0 100%;
+  height: 0;
+  margin-top: -6px;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .g-top > :not(.stats) {
+  order: 2;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat:not(.score) {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: 'k k' 'i v';
+  justify-content: center;
+  align-items: center;
+  gap: 0 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px var(--sp-2) var(--sp-1);
+  /* 右、下多留 4px 给排线阴影 */
+  margin: 0 var(--sp-1) var(--sp-1) 0;
+  border-width: var(--line);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  font-size: var(--fs-xl);
+}
+
+/* 位数多（TopBar 写的 data-len）：缩小字号，数字不顶出面板 */
+.game[data-layout='landscape']:not([data-compact]) .stat[data-len='5'] {
+  font-size: var(--fs-l);
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat[data-len='6'],
+.game[data-layout='landscape']:not([data-compact]) .stat[data-len='7'] {
+  font-size: var(--fs-m);
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat[data-len] .gi {
+  width: 18px;
+  height: 18px;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat:not(.score) .stat-k {
+  display: block;
+  grid-area: k;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat:not(.score) .gi {
+  grid-area: i;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat:not(.score) .stat-v {
+  grid-area: v;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .stat.score {
+  order: 2;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .g-build,
+.game[data-layout='landscape']:not([data-compact]) .g-wave,
+.game[data-layout='landscape']:not([data-compact]) .side > .g-info:not([data-kind^='hint']) {
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.game[data-layout='landscape']:not([data-compact]) .g-wave {
+  padding: var(--sp-2) 10px 10px;
+  /* 没选中塔时信息面板收起，波次面板仍钉在侧栏底部 */
+  margin-top: auto;
+}
+
+.game[data-layout='landscape']:not([data-compact]) .build-head {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--fs-m);
+}
+
+.game[data-layout='landscape']:not([data-compact]) .side > .g-info {
+  overflow-y: auto;
+  padding: 10px;
+}
+
+/* 没选中塔：不画空面板，只放一张小抄（便利贴），按内容定高 */
+.game[data-layout='landscape']:not([data-compact]) .side > .g-info[data-kind^='hint'] {
+  padding: 10px 6px 6px;
+  overflow: visible;
+}
+
+/* ───────────── 顶栏 ───────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.stats {
+  display: flex;
+  gap: var(--sp-1) 6px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* 数值：淡色底小面板 + 手绘图标 + 手写体数字（紧凑布局里是一颗小胶囊，常规横屏放大成带标签的面板） */
+.stat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.stat.lives {
+  background-color: var(--tint-red);
+}
+
+.stat.gold {
+  background-color: var(--tint-yellow);
+}
+
+.stat.wave {
+  background-color: var(--tint-green);
+}
+
+/* 得分是次要信息：不要面板，只是纸上的一行字 */
+.stat.score {
+  padding: 0 2px;
+  border-image: none;
+  background-color: transparent;
+  color: inherit;
+  font-size: var(--fs-m);
+}
+
+.stat .gi {
+  width: 22px;
+  height: 22px;
+}
+
+.stat-k {
+  display: none;
+  color: var(--ink-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stat-v {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* 生命告急：红笔 */
+.stat.lives.low .stat-v {
+  color: var(--bad-text);
+}
+
+.diff-chip {
+  padding: 0 var(--sp-2);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.game[data-difficulty='abyss'] .diff-chip {
+  background-color: var(--tint-purple);
+  color: var(--purple-text);
+}
+
+@media (max-width: 380px) {
+  .game[data-layout='portrait'] .diff-chip {
+    display: none;
+  }
+  .stat {
+    padding: 0 6px;
+    font-size: var(--fs-m);
+  }
+  .stat .gi {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* 暂停中 = 一种「当前状态」，用选中蓝 */
+.is-paused .pause-btn {
+  background-color: var(--c-select-tint);
+  border-image: var(--dd-frame-sel) var(--dd-bi);
+}
+
+/* ───────────── 塔栏：小号手抖框的格子，图标 / 名字 / 价格竖排，左上角快捷键角标 ───────────── */
+.build-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  min-height: 64px;
+  padding: 6px 2px var(--sp-1);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  transition:
+    transform var(--dur-xs, 90ms) var(--ease-out, ease-out),
+    opacity 0.15s;
+}
+
+.build-btn:active {
+  transform: translate(2px, 3px);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+}
+
+.build-btn .b-ico {
+  flex: none;
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.build-btn .b-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.15;
+}
+
+.build-btn .b-name {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 英文塔名在侧栏的小格子里放不下（Calculator / Fountain Pen），与其截成 "Calc…" 不如只留图标和价格；
+   名字在选中后的说明里、以及按钮的无障碍名称里都有 */
+.game[data-layout='landscape']:not([data-compact]) .build-btn .b-name:lang(en) {
+  /* 只是看不见，读屏仍能读到 */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.build-btn .b-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.build-btn .b-cost .gi {
+  width: 13px;
+  height: 13px;
+}
+
+.build-btn .b-lock {
+  display: none;
+  position: absolute;
+  right: var(--sp-1);
+  top: var(--sp-1);
+  width: 16px;
+  height: 16px;
+}
+
+/* 当前选中的格子：蓝虚线框 + 淡蓝底（不是黄色） */
+.build-btn.on {
+  background-color: var(--c-select-tint);
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  z-index: 1;
+}
+
+/* 买不起 / 到上限：整格变灰；价格用红笔 */
+.build-btn.poor:not(.on),
+.build-btn.limit:not(.on) {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.build-btn.poor .b-cost {
+  color: var(--bad-text);
+}
+
+.build-btn.locked {
+  filter: grayscale(1);
+  opacity: 0.45;
+  background-color: var(--surface-2);
+}
+
+.build-btn.locked .b-lock {
+  display: block;
+}
+
+/* 「只打空中」角标（苍蝇拍）：.dd-badge.blue，骑在格子上边 */
+.build-btn .b-air {
+  position: absolute;
+  right: 50%;
+  top: -7px;
+  z-index: 1;
+  transform: translateX(50%);
+  min-height: 14px;
+  padding: 0 var(--sp-1) 0 2px;
+  /* 角标只有 14px 高，放不下 12px 的字：这里用 9px */
+  font-size: 9px;
+  line-height: 12px;
+  pointer-events: none;
+}
+
+.build-btn .b-air .gi {
+  width: 10px;
+  height: 10px;
+}
+
+.build-btn.locked .b-air {
+  display: none;
+}
+
+/* 快捷键角标：.dd-key 的圆圈，压在格子左上角 */
+.build-btn > .key-hint {
+  position: absolute;
+  top: -6px;
+  left: -5px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+  /* 17px 的圆圈里放一个字符：11px 才不顶到边 */
+  font-size: 11px;
+}
+
+@media (hover: none) {
+  .key-hint {
+    display: none;
+  }
+}
+
+/* ───────────── 信息面板 ───────────── */
+.info-body {
+  height: 100%;
+}
+
+.info-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 100%;
+  min-height: 44px;
+  font-size: var(--fs-s);
+  justify-content: center;
+  text-align: center;
+  padding: 0 var(--sp-2);
+}
+
+.info-hint .gi {
+  width: 24px;
+  height: 24px;
+}
+
+/* 没选中塔时的小抄（.dd-sticky）：一句提示 + 按键表 */
+.info-tips {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-4) var(--sp-3) 10px;
+}
+
+.info-tips .dd-title {
+  margin: 0;
+  font-size: var(--fs-m);
+}
+
+.info-tips-lead {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.tips-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px var(--sp-2);
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+}
+
+.tips-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 多字符按键（Space / Esc / 1–0）：圆圈拉成胶囊 */
+.tip-key {
+  flex: none;
+  width: auto;
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+}
+
+.build-info,
+.tower-info {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.info-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.info-ico {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface-2);
+  padding: 2px;
+}
+
+/* 形态越高，图标底色越亮（平涂，不用渐变和发光） */
+.tower-info.t2 .info-ico {
+  background-color: var(--tint-green);
+}
+
+.tower-info.t3 .info-ico {
+  background-color: var(--tint-yellow);
+}
+
+.tower-info.t4.br-A .info-ico,
+.tower-info.t5.br-A .info-ico {
+  background-color: var(--tint-blue);
+}
+
+.tower-info.t4.br-B .info-ico,
+.tower-info.t5.br-B .info-ico {
+  background-color: var(--tint-pink);
+}
+
+.info-title {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.info-title h3,
+.build-info h3 {
+  font-size: var(--fs-l);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* 形态徽章：.dd-badge + 颜色 */
+.t2 .tier-badge {
+  background-color: var(--tint-green);
+  color: var(--good-text-strong);
+}
+
+.t3 .tier-badge,
+.t5 .tier-badge {
+  background-color: var(--gold-l);
+}
+
+.t4.br-A .tier-badge {
+  background-color: var(--cyan);
+}
+
+.t4.br-B .tier-badge {
+  background-color: var(--magenta);
+  color: var(--on-color);
+}
+
+.lv-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lv {
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+  color: var(--c-level);
+}
+
+.level-pips .pip {
+  width: 8px;
+  height: 8px;
+}
+
+/* 经验条：.dd-bar（蓝色排线填充），进度由 InfoPanel 写进 --v */
+.xp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xp-bar {
+  position: relative;
+  flex: 1;
+  height: 10px;
+}
+
+/* Lv10 之后的经验 = 专精折扣：换成等级橙 */
+.xp-bar.evo > .xp-fill {
+  background-color: var(--c-level);
+}
+
+.xp-text {
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 取消选中：不带框的小叉 */
+.close-info {
+  align-self: flex-start;
+  border-image: none;
+  background-color: transparent;
+}
+
+.close-info .gi {
+  width: 16px;
+  height: 16px;
+}
+
+/* 关键数值（常显）+「再放一个」 */
+.quick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px var(--sp-2);
+  min-width: 0;
+}
+
+.stat-sum {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-3);
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+}
+
+.stat-sum .st {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  white-space: nowrap;
+}
+
+.stat-sum .st-k {
+  color: var(--ink-muted);
+}
+
+.stat-sum b {
+  font-weight: 400;
+  font-size: var(--fs-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-again {
+  flex: none;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  /* 右、下给排线阴影留位置 */
+  margin: 0 var(--sp-1) var(--sp-1) 0;
+}
+
+.quick-again .gi {
+  width: 14px;
+  height: 14px;
+}
+
+.quick-again > kbd.key-hint {
+  position: static;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+/* 升级（黄色主按钮）/ 出售（次按钮） */
+.actions {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--sp-2) 10px;
+  /* 右、下给排线阴影留位置 */
+  padding: 0 var(--sp-1) var(--sp-1) 0;
+}
+
+.btn.act {
+  padding: 0 10px;
+  min-height: 48px;
+  position: relative;
+}
+
+.act-text {
+  display: grid;
+  line-height: 1.1;
+  text-align: left;
+  min-width: 0;
+}
+
+.act-label {
+  font-size: var(--fs-m);
+}
+
+.act-sub {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.act-sub:empty {
+  display: none;
+}
+
+/* 经验折扣小签：贴在升级按钮右上角 */
+.btn.upgrade .disc {
+  display: none;
+  position: absolute;
+  top: -12px;
+  right: -6px;
+  padding: 0 6px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  color: var(--good-text-strong);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.btn.upgrade .disc.show {
+  display: block;
+}
+
+/* 可撤销（刚放下）：淡蓝；再点确认：红笔 */
+.btn.sell.undo {
+  background-color: var(--tint-blue);
+}
+
+.btn.sell.armed {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+.btn.sell.armed .act-sub {
+  color: inherit;
+}
+
+.target-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* 攻击目标：一排 .dd-btn.sm，当前项 .on（蓝） */
+.seg-mini {
+  display: flex;
+  gap: var(--sp-2);
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* 给排线阴影留位置，不被滚动容器裁掉 */
+  padding: 0 6px 6px 0;
+}
+
+.seg-mini .mini {
+  flex: 1 0 auto;
+  min-width: 44px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-s);
+}
+
+/* 塔面板「更多信息」折叠区 */
+.info-more {
+  border-top: 2px dashed var(--pencil-line);
+  padding-top: var(--sp-1);
+}
+
+.info-more-sum {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+  color: var(--ink-muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.info-more-sum::-webkit-details-marker {
+  display: none;
+}
+
+.info-more-sum::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.info-more[open] > .info-more-sum::before {
+  transform: rotate(45deg);
+}
+
+.info-more-sum:hover {
+  color: var(--ink);
+}
+
+.info-more-body {
+  display: grid;
+  gap: var(--sp-2);
+  padding-top: var(--sp-1);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--sp-1);
+  margin: 0;
+  font-family: var(--font-hand);
+}
+
+.stats-grid > div {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-s);
+  background-color: var(--surface-2);
+}
+
+.stats-grid dt {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.stats-grid dd {
+  margin: 0;
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-grid dd b {
+  font-weight: 400;
+}
+
+.traits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.trait {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: var(--fs-xs);
+  opacity: 0.5;
+}
+
+.trait.on {
+  opacity: 1;
+}
+
+.trait-lv {
+  flex: none;
+}
+
+.trait.on .trait-lv {
+  background-color: var(--tint-green);
+  color: var(--good-text-strong);
+}
+
+.trait .gi {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+
+.record {
+  font-size: var(--fs-xs);
+}
+
+.info-desc {
+  font-size: var(--fs-s);
+}
+
+.tags {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+/* ───────────── 波次面板 ───────────── */
+.preview {
+  display: grid;
+  gap: 6px;
+}
+
+/* 波次面板标题行：「下一波 · 第 N 波」（荧光笔划线，路线长度在悬停提示里） */
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.preview-title {
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+  line-height: 1.3;
+}
+
+.preview-head .preview-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* 截断时荧光笔的负外边距会被裁掉，这里不要 */
+  margin: 0;
+}
+
+.preview-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.game[data-layout='portrait'] .preview-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.game[data-layout='portrait'] .preview-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* 敌人图标 × 数量：直接画在纸上，不套框；带精英的用红虚线圈出来 */
+.pv-group {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+}
+
+.pv-group b {
+  font-weight: 400;
+}
+
+.pv-group > .ico {
+  width: 26px;
+  height: 26px;
+}
+
+.pv-group.elite {
+  padding: 0 var(--sp-1) 0 0;
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-bad) var(--dd-bi-s);
+  color: var(--bad-text);
+}
+
+.pv-affixes {
+  display: inline-flex;
+  margin-left: 2px;
+}
+
+.pv-affixes .ico {
+  width: 16px;
+  height: 16px;
+  margin-left: -3px;
+}
+
+/* 波次标记：.dd-badge + 颜色 */
+.wave-tag {
+  flex: none;
+  padding-left: var(--sp-1);
+}
+
+.wave-tag .gi {
+  width: 14px;
+  height: 14px;
+}
+
+.wave-tag.boss {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+.wave-tag.air {
+  background-color: var(--tint-blue);
+  color: var(--info-text);
+}
+
+.wave-tag.rush {
+  background-color: var(--tint-amber);
+}
+
+.wave-actions {
+  display: flex;
+  gap: 10px;
+  /* 右、下给排线阴影留位置 */
+  padding: 0 var(--sp-1) var(--sp-1) 0;
+}
+
+/* 开始 = 黄色主按钮（.btn.primary）；提前开波 / 倒计时 = 绿色淡底大按钮 */
+.start-btn {
+  --btn-bg: var(--c-primary);
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-l);
+}
+
+.start-btn .act-sub {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.start-btn.early,
+.start-btn.counting {
+  --btn-bg: var(--tint-green);
+  background-color: var(--btn-bg);
+  color: var(--ink);
+}
+
+.speed-btn {
+  min-width: 60px;
+  padding: 0 10px;
+  min-height: 48px;
+}
+
+.speed-btn b {
+  font-weight: 400;
+}
+
+/* 2× / 3× 是「当前档位」：选中蓝，档位越高越深 */
+.speed-btn[data-speed='2'] {
+  background-color: var(--tint-blue);
+}
+
+.speed-btn[data-speed='3'] {
+  background-color: var(--tint-blue-2);
+}
+
+/* ───────────── 棋盘叠加：Boss 血条 / 提示 / 横幅 ───────────── */
+.boss-bars {
+  position: absolute;
+  top: var(--sp-2);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 440px);
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.boss-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 10px 6px var(--sp-1);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-shadow) var(--dd-bi-s-shadow);
+  background-color: var(--surface);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+.boss-row.out {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.boss-row > .ico {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.boss-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.boss-name {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+  color: var(--bad-text-strong);
+}
+
+.boss-num {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
+  color: var(--ink);
+}
+
+/* Boss 血条：.dd-bar 的框，里面三层（残影 / 血 / 护盾）各自用 scaleX */
+.boss-bar {
+  position: relative;
+  background-color: var(--tint-red);
+}
+
+.boss-hp {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-color: var(--c-bad);
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.5) 0 3px, transparent 3px 6px);
+}
+
+.boss-shield {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: var(--c-select);
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.55) 0 3px, transparent 3px 6px);
+}
+
+.toasts {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  width: min(92%, 380px);
+}
+
+.toasts .toast {
+  font-size: var(--fs-s);
+  padding: 6px var(--sp-3);
+}
+
+/* overflow: hidden —— 横幅身后的排线色带只扫过棋盘，不伸到侧栏的纸面上 */
+.banner-host {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* 开波 / 胜负横幅：一张斜放的纸条 */
+.banner {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-6);
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-l);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  transform: rotate(-2deg);
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+}
+
+.banner.out {
+  opacity: 0;
+  transform: rotate(-2deg) scale(0.9) translateY(-10px);
+}
+
+.banner-title {
+  font-size: var(--fs-2xl);
+  letter-spacing: 0.06em;
+}
+
+.banner-sub {
+  font-size: var(--fs-s);
+}
+
+/* Boss 来袭 / 失败：红笔 */
+.banner.boss {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+.banner-ico {
+  width: 36px;
+  height: 36px;
+}
+
+.banner.win {
+  background-color: var(--gold-l);
+}
+
+.banner.lose {
+  background-color: var(--tint-grey);
+  color: var(--bad-text-strong);
+}
+
+.board-hint-host {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.board-hint {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 10px 10px var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--tint-yellow);
+  color: var(--ink);
+  font-family: var(--font-hand);
+}
+
+/* ───────────── 对局内弹窗：统一用 .dialog.card.dd-modal（方格纸底 + 手抖框），这里只写各自的内容 ───────────── */
+/* 弹窗标题居中（.dialog h2 默认靠左） */
+.dialog .perk-title,
+.dialog .pause-title,
+.dialog .go-head h2 {
+  justify-self: center;
+  text-align: center;
+  font-size: var(--fs-2xl);
+}
+
+/* —— 增益三选一 —— */
+.perk-dialog {
+  width: min(100%, 760px);
+}
+
+.perk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  /* 右、下给排线阴影留位置 */
+  padding: var(--sp-3) 6px 6px 0;
+}
+
+.perk-card {
+  --rc: var(--rarity-common);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-height: 170px;
+  padding: 18px 14px 14px;
+  text-align: left;
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .perk-card:hover,
+  .branch-card:hover,
+  .crate-opt:hover {
+    transform: translate(-1px, -2px) rotate(-0.5deg);
+  }
+}
+
+.perk-card:active,
+.branch-card:active {
+  transform: translate(3px, 4px);
+  border-image: var(--dd-frame) var(--dd-bi);
+}
+
+.perk-card h3 {
+  font-size: var(--fs-l);
+}
+
+.perk-card p,
+.branch-card p {
+  font-family: var(--font-body);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+
+/* 稀有度：卡片淡色底 + 骑在上边的徽章（.dd-badge） */
+.perk-card.r-rare {
+  --rc: var(--rarity-rare);
+  background-color: var(--tint-blue);
+}
+
+.perk-card.r-epic {
+  --rc: var(--rarity-epic);
+  background-color: var(--tint-purple);
+}
+
+.perk-rarity {
+  position: absolute;
+  top: -11px;
+  left: var(--sp-3);
+  background-color: var(--rc);
+  color: var(--ink-fixed);
+}
+
+.perk-card.r-rare .perk-rarity,
+.perk-card.r-epic .perk-rarity {
+  color: var(--on-color);
+}
+
+.perk-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--purple-text);
+}
+
+@media (max-width: 560px) {
+  .perk-cards {
+    grid-template-columns: 1fr;
+  }
+  .perk-card {
+    min-height: 0;
+  }
+}
+
+/* —— 传奇分支二选一 —— */
+.branch-dialog {
+  width: min(100%, 560px);
+}
+
+.branch-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) 6px 6px 0;
+}
+
+.branch-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: var(--sp-4) var(--sp-3);
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  color: var(--ink);
+  text-align: center;
+}
+
+.branch-card.br-A {
+  background-color: var(--tint-green);
+}
+
+.branch-card.br-B {
+  background-color: var(--tint-pink);
+}
+
+.branch-card.poor {
+  opacity: 0.6;
+}
+
+.branch-ico {
+  width: 84px;
+  height: 84px;
+}
+
+.branch-card h3 {
+  font-size: var(--fs-l);
+}
+
+@media (max-width: 420px) {
+  .branch-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* —— 暂停 —— */
+.pause-dialog {
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.pause-main,
+.pause-confirm,
+.pause-settings {
+  display: grid;
+  gap: 10px;
+}
+
+/* 下面给大按钮的排线阴影留位置（左右有弹窗自己的内边距） */
+.pause-main {
+  padding-bottom: 6px;
+}
+
+.pause-main .btn.big {
+  width: 100%;
+}
+
+.seed-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  justify-content: center;
+  margin-top: var(--sp-1);
+}
+
+.seed-row code {
+  padding: var(--sp-1) 10px;
+  border-radius: var(--r-s);
+  background-color: var(--surface-2);
+  border: 2px dashed var(--pencil-line);
+  font-family: ui-monospace, Menlo, monospace;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+/* 暂停里的设置卡片嵌在弹窗里：不要第二层阴影 */
+.pause-settings .section {
+  padding: var(--sp-3);
+  border-image: var(--dd-frame) var(--dd-bi);
+}
+
+/* —— 结算 —— */
+.gameover {
+  width: min(100%, 480px);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.go-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  text-align: center;
+}
+
+.go-ico {
+  width: 56px;
+  height: 56px;
+  animation: bob 1.8s ease-in-out infinite;
+}
+
+.go-ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 失败：标题用红笔 */
+.gameover-overlay.lost .go-head h2 {
+  color: var(--bad-text-strong);
+}
+
+.go-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+}
+
+.go-stat {
+  display: grid;
+  justify-items: center;
+  padding: 6px var(--sp-1);
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
+  font-family: var(--font-hand);
+  font-size: var(--fs-xs);
+}
+
+.go-stat b {
+  font-weight: 400;
+  font-size: var(--fs-l);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 400px) {
+  .go-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.go-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: center;
+}
+
+.go-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--sp-1) var(--sp-3);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--gold-l);
+  font-family: var(--font-hand);
+}
+
+.go-reward b {
+  font-weight: 400;
+}
+
+.go-reward.new {
+  background-color: var(--red);
+  color: var(--on-color);
+}
+
+.mvp {
+  display: grid;
+  gap: 6px;
+}
+
+.mvp h3 {
+  justify-self: start;
+  font-size: var(--fs-m);
+}
+
+.mvp-row {
+  display: grid;
+  grid-template-columns: 24px 36px 1fr auto;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.mvp-row > .ico {
+  width: 36px;
+  height: 36px;
+}
+
+.mvp-rank {
+  font-family: var(--font-hand);
+  text-align: center;
+  display: grid;
+  place-items: center;
+}
+
+.mvp-rank .gi {
+  width: 22px;
+  height: 22px;
+}
+
+.mvp-name {
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+}
+
+/* 伤害条：.dd-bar，等级橙；第一名用黄色 */
+.mvp-bar {
+  height: 10px;
+}
+
+.mvp-bar > i {
+  background-color: var(--c-level);
+}
+
+.mvp-row.first .mvp-bar > i {
+  background-color: var(--c-primary);
+}
+
+.mvp-num {
+  display: grid;
+  justify-items: end;
+  font-family: var(--font-hand);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-s);
+}
+
+.mvp-num small {
+  font-size: var(--fs-xs);
+}
+
+.go-actions {
+  display: grid;
+  /* 两个次按钮并排；窄到放不下一个 160px 的按钮（手机 + 英文 "Change difficulty"）时改成一列 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 10px var(--sp-3);
+  /* 右、下给排线阴影留位置 */
+  padding: 0 6px 6px 0;
+}
+
+.go-actions .btn.primary {
+  grid-column: 1 / -1;
+}
+
+/* —— 读取 —— */
+.loading {
+  text-align: center;
+  font-family: var(--font-hand);
+}
+
+/* 读取进度：.dd-bar.yellow，稍高一点 */
+.load-bar {
+  height: 14px;
+}
+
+.load-fill {
+  width: 0;
+  transition: width 0.1s;
+}
+
+/* ───────────── 新手引导气泡：一张便利贴色的纸条 ───────────── */
+.coach {
+  position: absolute;
+  z-index: 25;
+  width: min(300px, calc(100% - 20px));
+  padding: 10px var(--sp-3) var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--sticky);
+  color: var(--ink);
+  display: grid;
+  gap: var(--sp-1);
+  transition: opacity 0.2s;
+  pointer-events: auto;
+}
+
+.coach.out {
+  opacity: 0;
+}
+
+.coach-title {
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+}
+
+.coach-body {
+  font-size: var(--fs-s);
+}
+
+.coach-ok {
+  justify-self: end;
+  margin-top: var(--sp-1);
+}
+
+/* 摆迷宫教学：路线长度一行（.dd-badge）+ 操作按钮（跳过 / 按推荐摆放 / 知道了） */
+.coach-route {
+  justify-self: start;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-route:empty {
+  display: none;
+}
+
+.coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.coach-actions .coach-ok {
+  margin-top: 0;
+}
+
+.coach-skip {
+  margin-right: auto;
+  background-color: transparent;
+  border-image: none;
+  text-decoration: underline;
+}
+
+/* 小箭头只有 14px，放不下手抖贴图：两条实线 */
+.coach-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background-color: var(--sticky);
+  border: var(--line) solid var(--border);
+  transform: rotate(45deg);
+}
+
+.coach[data-side='top'] .coach-arrow {
+  bottom: -8px;
+  left: calc(var(--ax) - 7px);
+  border-top: 0;
+  border-left: 0;
+}
+
+.coach[data-side='bottom'] .coach-arrow {
+  top: -8px;
+  left: calc(var(--ax) - 7px);
+  border-bottom: 0;
+  border-right: 0;
+}
+
+.coach[data-side='left'] .coach-arrow {
+  right: -8px;
+  top: calc(var(--ay) - 7px);
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.coach[data-side='none'] .coach-arrow {
+  display: none;
+}
+
+/* 提示圈：红笔虚线圈 */
+.coach-ring {
+  position: absolute;
+  z-index: 24;
+  left: 0;
+  top: 0;
+  border: var(--line-bold) dashed var(--red);
+  border-radius: var(--r-l);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* ───────────── 魔境对局配色：深紫纸面（平涂），面板仍是普通纸片 ───────────── */
+.game[data-difficulty='abyss'] {
+  background-color: var(--abyss-bg);
+}
+
+.game[data-difficulty='abyss'][data-layout='landscape'] .side,
+.game[data-difficulty='abyss'][data-layout='portrait'] .g-top,
+.game[data-difficulty='abyss'][data-layout='portrait'] .g-build,
+.game[data-difficulty='abyss'][data-layout='portrait'] .g-wave {
+  color: var(--abyss-text);
+  border-color: var(--abyss-line);
+}
+
+.game[data-difficulty='abyss'] .g-info {
+  border-top-color: var(--abyss-line);
+}
+
+/* ───────────── 动画（局内的进场 / 反馈动画在 hud-motion.css） ───────────── */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 矮屏（横屏手机 / iPhone SE） */
+@media (max-height: 700px) {
+  .game[data-layout='portrait'] .build-btn {
+    min-height: 60px;
+  }
+  .game[data-layout='portrait'] .build-btn .b-ico {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-height: 520px) {
+  .game[data-layout='landscape'] .side {
+    gap: 6px;
+    padding: 6px var(--sp-2);
+  }
+  .game[data-layout='landscape'] .build-btn .b-ico {
+    width: 30px;
+    height: 30px;
+  }
+  .menu-hero {
+    margin-top: 0;
+  }
+}

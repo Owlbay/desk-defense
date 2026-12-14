@@ -20,6 +20,7 @@ interface Btn {
 export class BuildBar {
   readonly el: HTMLElement;
   private list: HTMLElement;
+  private title: HTMLElement;
   private btns = new Map<TowerId, Btn>();
   private order: TowerId[] = [];
   private sig = '';
@@ -29,7 +30,9 @@ export class BuildBar {
 
   constructor(private ctx: GameCtx) {
     this.list = h('div.build-list', { attrs: { role: 'toolbar', 'aria-label': t('ui.build.label') } });
-    this.el = h('div.buildbar', null, this.list);
+    // 面板标题（荧光笔划线）：只在常规横屏的侧栏里显示，见 game.css
+    this.title = h('span', null, t('ui.build.label'));
+    this.el = h('div.buildbar', null, h('div.build-head.dd-title', { attrs: { 'aria-hidden': 'true' } }, this.title), this.list);
   }
 
   buttonFor(id: TowerId): HTMLElement | null {
@@ -98,7 +101,7 @@ export class BuildBar {
 
   private markNew(b: Btn): void {
     if (b.badge) return;
-    b.badge = h('span.b-new', { attrs: { 'aria-hidden': 'true' } }, 'NEW');
+    b.badge = h('span.b-new.dd-badge.red', { attrs: { 'aria-hidden': 'true' } }, 'NEW');
     b.el.append(b.badge, h('span.b-shine', { attrs: { 'aria-hidden': 'true' } }));
     b.el.classList.add('is-new');
     const badge = b.badge;
@@ -116,6 +119,7 @@ export class BuildBar {
   /** 切换语言：下次 update 时重建按钮（名字 / 说明来自 core，已按新语言给出） */
   relabel(): void {
     this.list.setAttribute('aria-label', t('ui.build.label'));
+    this.title.textContent = t('ui.build.label');
     this.sig = '';
   }
 
@@ -148,10 +152,11 @@ export class BuildBar {
         },
         h('span.b-ico', null, img(towerIcon(o.id), 'ico')),
         h('span.b-text', null, h('span.b-name', null, o.name), h('span.b-cost', null, h('span.gi', { html: G.coin }), price)),
-        BUILD_KEYS[i] ? h('kbd.key-hint', null, BUILD_KEYS[i]) : null,
-        airOnly ? h('span.b-air', { attrs: { 'aria-hidden': 'true' } }, h('span.gi', { html: G.plane }), t('ui.build.airOnly')) : null,
+        BUILD_KEYS[i] ? h('kbd.key-hint.dd-key', null, BUILD_KEYS[i]) : null,
+        airOnly
+          ? h('span.b-air.dd-badge.blue', { attrs: { 'aria-hidden': 'true' } }, h('span.gi', { html: G.plane }), t('ui.build.airOnly'))
+          : null,
         h('span.b-lock.gi', { html: G.lock }),
-        h('span.b-sel', { attrs: { 'aria-hidden': 'true' } }),
       );
       this.list.appendChild(el);
       this.btns.set(o.id, { el, price, opt: o, affordAt: 0, badge: null });

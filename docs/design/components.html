@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>涂鸦风基础件总览</title>
+    <!-- 只在开发服务器下可用：/docs/design/components.html（加 ?theme=dark 看深色） -->
+    <link rel="stylesheet" href="/src/styles/fonts.css" />
+    <link rel="stylesheet" href="/src/styles/motion.css" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/doodle.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 28px;
+        font-family: var(--font-body);
+        font-size: 15px;
+        color: var(--ink);
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        display: grid;
+        gap: 30px;
+      }
+      section > h2 {
+        font-family: var(--font-hand);
+        font-weight: 400;
+        font-size: var(--fs-xl);
+        margin: 0 0 14px;
+      }
+      .rowx {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: center;
+      }
+      .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .sw {
+        width: 74px;
+        height: 54px;
+        display: grid;
+        place-items: end start;
+        font-size: 11px;
+        padding: 4px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+    </style>
+    <script>
+      const t = new URLSearchParams(location.search).get('theme');
+      if (t) document.documentElement.dataset.theme = t;
+    </script>
+  </head>
+  <body class="dd-paper">
+    <main>
+      <div class="top">
+        <h1 style="font-family: var(--font-hand); font-weight: 400; font-size: var(--fs-3xl); margin: 0"><span class="dd-hl">书桌防线</span> 基础件</h1>
+        <div class="rowx">
+          <a class="dd-btn sm" href="?theme=light">浅色</a>
+          <a class="dd-btn sm" href="?theme=dark">深色</a>
+        </div>
+      </div>
+
+      <section>
+        <h2>按钮 .dd-btn</h2>
+        <div class="rowx">
+          <button class="dd-btn lg primary">▶ 开始游戏</button>
+          <button class="dd-btn primary">升级 12 金</button>
+          <button class="dd-btn">出售 +14</button>
+          <button class="dd-btn danger">放弃本局</button>
+          <button class="dd-btn on">已选中</button>
+          <button class="dd-btn" disabled>买不起</button>
+          <button class="dd-btn ghost">返回</button>
+        </div>
+        <div class="rowx" style="margin-top: 16px">
+          <button class="dd-btn sm primary">确认</button>
+          <button class="dd-btn sm">取消</button>
+          <button class="dd-btn sm on">最前</button>
+          <button class="dd-btn sm">最强</button>
+          <button class="dd-btn sm" disabled>最近</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>面板 .dd-box</h2>
+        <div class="grid3">
+          <div class="dd-box">
+            <p class="dd-title"><span>防御塔</span></p>
+            普通面板，带排线阴影。标题用荧光笔划线。
+          </div>
+          <div class="dd-box tint-yellow">
+            <p class="dd-title"><span>金币</span></p>
+            <span class="dd-num" style="font-size: var(--fs-2xl)">46</span>
+          </div>
+          <div class="dd-box flat">.flat：没有阴影，用于面板里再套的小块。</div>
+          <div class="dd-box tint-red">.tint-red</div>
+          <div class="dd-box tint-green">.tint-green</div>
+          <div class="dd-box tint-blue">.tint-blue</div>
+        </div>
+        <div class="rowx" style="margin-top: 20px">
+          <div class="dd-box s">.s 小号</div>
+          <div class="dd-box s flat">.s.flat</div>
+          <div class="dd-box s on" style="border-image: var(--dd-frame-s-sel) var(--dd-bi-s)">选中的格子</div>
+          <div class="dd-box s tint-green" style="border-image: var(--dd-frame-s-good) var(--dd-bi-s)">可放置</div>
+          <div class="dd-box s tint-red" style="border-image: var(--dd-frame-s-bad) var(--dd-bi-s)">不可放置</div>
+          <div class="dd-box tint-purple" style="width: 260px">宽一点的面板，看边线平铺是否自然，接缝有没有错位。</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>徽章 .dd-badge / 页签 .dd-tab / 快捷键 .dd-key</h2>
+        <div class="rowx">
+          <span class="dd-badge">Lv.2</span>
+          <span class="dd-badge yellow">今日</span>
+          <span class="dd-badge red">Boss</span>
+          <span class="dd-badge blue">飞行</span>
+          <span class="dd-badge green">+31 金</span>
+          <span class="dd-badge purple">史诗</span>
+          <span class="dd-badge ink">第 5 波</span>
+          <span class="dd-key">1</span><span class="dd-key">Q</span>
+        </div>
+        <div class="dd-tabs" style="margin-top: 16px">
+          <button class="dd-tab on">防御塔</button>
+          <button class="dd-tab">敌人</button>
+          <button class="dd-tab">增益</button>
+          <button class="dd-tab">天赋</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>进度条 .dd-bar</h2>
+        <div style="display: grid; gap: 12px; max-width: 420px">
+          <span class="dd-bar"><i style="--v: 0.62"></i></span>
+          <span class="dd-bar red"><i style="--v: 0.3"></i></span>
+          <span class="dd-bar green"><i style="--v: 0.85"></i></span>
+          <span class="dd-bar yellow"><i style="--v: 0.5"></i></span>
+        </div>
+      </section>
+
+      <section>
+        <h2>便利贴 .dd-sticky / 分隔 .dd-divider / 弹窗壳 .dd-modal</h2>
+        <div class="rowx" style="align-items: flex-start; gap: 36px">
+          <div class="dd-sticky" style="width: 250px; font-family: var(--font-hand)">
+            <b style="font-size: var(--fs-l)">今日挑战</b><br />只用铅笔塔和胶水，守住 15 波。
+          </div>
+          <div class="dd-modal" style="width: 380px; position: static">
+            <p class="dd-title" style="font-size: var(--fs-xl)"><span>暂停</span></p>
+            <p>弹窗里是方格纸底。长段说明用正文字体，保证好读：进度自动保存在本机，随时可以回来继续。</p>
+            <hr class="dd-divider" />
+            <div class="rowx" style="justify-content: flex-end">
+              <button class="dd-btn">回主菜单</button>
+              <button class="dd-btn primary">继续</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>四种语言</h2>
+        <div class="grid3" style="grid-template-columns: repeat(4, 1fr)">
+          <div class="dd-box" lang="zh-CN"><p class="dd-title"><span>开始游戏</span></p><button class="dd-btn primary">提前开波</button></div>
+          <div class="dd-box" lang="zh-TW"><p class="dd-title"><span>開始遊戲</span></p><button class="dd-btn primary">提前開波</button></div>
+          <div class="dd-box" lang="en"><p class="dd-title"><span>Start Game</span></p><button class="dd-btn primary">Call wave early</button></div>
+          <div class="dd-box" lang="ja"><p class="dd-title"><span>ゲーム開始</span></p><button class="dd-btn primary">次のウェーブ</button></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>颜色</h2>
+        <div class="rowx" id="sw"></div>
+      </section>
+    </main>
+    <script>
+      const names = ['--bg', '--surface', '--surface-2', '--ink', '--pencil', '--blue', '--good', '--bad', '--orange', '--purple', '--tint-yellow', '--tint-red', '--tint-blue', '--tint-green', '--tint-purple'];
+      document.getElementById('sw').innerHTML = names.map((n) => `<div class="dd-box s flat sw" style="background-color:var(${n});padding:4px"><span style="background:var(--surface);padding:0 3px">${n.slice(2)}</span></div>`).join('');
+    </script>
+  </body>
+</html>

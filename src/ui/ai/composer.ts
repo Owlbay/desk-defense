@@ -62,7 +62,7 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
   const kindSeg = h('div.segs.ic-kind', { attrs: { role: 'group' } }, onceBtn, standBtn);
   const quick = h('div.ic-quick');
   const quickBtns = QUICK_KEYS.map((k) => {
-    const b = h<HTMLButtonElement>('button.ic-chip', { attrs: { type: 'button' }, data: { k } });
+    const b = h<HTMLButtonElement>('button.dd-tab.ic-chip', { attrs: { type: 'button' }, data: { k } });
     quick.appendChild(b);
     return b;
   });
@@ -123,7 +123,7 @@ export function mountComposer(o: ComposerOptions): ComposerHandle {
     standing.replaceChildren(
       ...st.map((x) =>
         h(
-          'span.ic-pin',
+          'span.dd-badge.blue.ic-pin',
           { attrs: { title: x.text } },
           h('span.gi', { html: G.target }),
           h('span.ic-pin-text', null, x.text),

@@ -1,5 +1,10 @@
+import './styles/fonts.css';
 import './styles/motion.css';
 import './styles/main.css';
+import './styles/screens.css';
+import './styles/game.css';
+import './styles/events.css';
+import './styles/theme.css';
 import './styles/screens-motion.css';
 import './styles/hud-motion.css';
 import './styles/online.css';

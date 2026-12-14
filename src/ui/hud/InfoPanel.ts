@@ -42,6 +42,8 @@ interface SpecRefs {
 interface QuickRefs {
   row: HTMLElement;
   again: HTMLButtonElement;
+  /** 常显的关键数值（前几项；完整列表在「更多信息」里） */
+  sum: HTMLElement[];
 }
 
 interface TowerRefs {
@@ -68,6 +70,20 @@ interface TowerRefs {
 }
 
 const TIER_CLS = ['', 't1', 't2', 't3', 't4', 't5'];
+
+/** 信息面板里常显的关键数值条数 */
+const SUM_STATS = 3;
+
+/** 没选中塔时的小抄：按键 → 文案 key（有键盘时显示） */
+const TIP_KEYS: readonly (readonly [string, string])[] = [
+  ['1–0', 'ui.info.tipBuild'],
+  ['Space', 'ui.info.tipStart'],
+  ['F', 'ui.info.tipSpeed'],
+  ['P', 'ui.info.tipPause'],
+  ['U', 'ui.info.upgrade'],
+  ['S', 'ui.info.sell'],
+  ['Esc', 'common.cancel'],
+];
 
 /** 传奇（Lv10 已选分支）之后才有专精 */
 const isLegend = (i: TowerInfo): boolean => i.id !== 'wall' && i.level >= i.maxLevel && i.branch !== null && !!i.spec?.length;
@@ -157,7 +173,12 @@ export class InfoPanel {
             'div.info-head',
             null,
             h('span.info-ico', null, img(towerIcon(buildOpt.id), 'ico')),
-            h('div', null, h('h3', null, buildOpt.name), h('div.tags', null, h('span.tag', null, buildOpt.role), h('span.tag', null, air))),
+            h(
+              'div',
+              null,
+              h('h3', null, h('span.dd-hl', null, buildOpt.name)),
+              h('div.tags', null, h('span.tag', null, buildOpt.role), h('span.tag', null, air)),
+            ),
           ),
           h('p.info-desc', null, buildOpt.desc),
           h('p.muted.small', null, touch ? t('ui.info.buildTouch') : t('ui.info.buildMouse')),
@@ -166,7 +187,23 @@ export class InfoPanel {
       );
       return;
     }
-    this.setSimple('hint', h('div.info-hint.muted', null, t('ui.info.idle')));
+    // 没选中任何东西：不留空面板——有键盘时给一张操作小抄（便利贴），触屏只留一行提示
+    const touch = ui.state.touch;
+    this.setSimple(touch ? 'hint:touch' : 'hint', touch ? h('div.info-hint.muted', null, t('ui.info.idle')) : this.tipsNode(), 'hint');
+  }
+
+  private tipsNode(): HTMLElement {
+    return h(
+      'div.info-tips.dd-sticky',
+      null,
+      h('h3.dd-title', null, h('span', null, t('ui.info.tipsTitle'))),
+      h('p.info-tips-lead', null, t('ui.info.idle')),
+      h(
+        'ul.tips-list',
+        null,
+        TIP_KEYS.map(([key, label]) => h('li', null, h('kbd.dd-key.tip-key', null, key), h('span', null, t(label)))),
+      ),
+    );
   }
 
   private setSimple(key: string, node: HTMLElement, ident = key): void {
@@ -240,8 +277,8 @@ export class InfoPanel {
     const legend = isLegend(i);
     const pips = h('span.pips.level-pips');
     for (let k = 1; k <= i.maxLevel; k++) pips.appendChild(h(`span.pip${k <= i.level ? '.on' : ''}${k === 10 ? '.legend' : ''}`));
-    const xpFill = h('span.xp-fill');
-    const xpBar = h(`span.xp-bar${legend ? '.evo' : ''}`, null, xpFill);
+    const xpFill = h('i.xp-fill');
+    const xpBar = h(`span.xp-bar.dd-bar${legend ? '.evo' : ''}`, null, xpFill);
     const xpText = h('span.xp-text');
     const statEls = i.stats.map(() => h('b'));
     const modeBtns = new Map<TargetMode, HTMLElement>();
@@ -256,7 +293,7 @@ export class InfoPanel {
               null,
               i.targetModes.map((m) => {
                 const b = h(
-                  'button.mini',
+                  'button.dd-btn.sm.mini',
                   {
                     onclick: () => {
                       audio.play('click');
@@ -276,7 +313,7 @@ export class InfoPanel {
     const upPrice = h('span.act-sub');
     const upDisc = h('span.disc');
     const upBtn = h<HTMLButtonElement>(
-      'button.btn.act.upgrade',
+      'button.btn.primary.act.upgrade',
       { title: t('ui.quick.upgradeTitle'), onclick: () => this.upgrade() },
       h('span.gi', { html: G.up }),
       h('span.act-text', null, upLabel, upPrice),
@@ -304,7 +341,7 @@ export class InfoPanel {
               h(
                 `li.trait${t.unlocked ? '.on' : ''}`,
                 { title: t.desc },
-                h('span.trait-lv', null, `Lv${t.unlockLevel}`),
+                h('span.trait-lv.dd-badge', null, `Lv${t.unlockLevel}`),
                 h('span', null, h('b', null, t.name), ' ', h('span.muted', null, t.desc)),
                 t.unlocked ? null : h('span.gi', { html: G.lock }),
               ),
@@ -352,7 +389,7 @@ export class InfoPanel {
           h('span.spec-meta', null, h('span.pips.spec-pips', { attrs: { 'aria-hidden': 'true' } }, ...pipEls), price),
           cdEl,
         );
-        const itemLv = h('span.trait-lv');
+        const itemLv = h('span.trait-lv.dd-badge');
         const item = h(
           'li.trait',
           null,
@@ -390,12 +427,12 @@ export class InfoPanel {
         h(
           'div.info-title',
           null,
-          h('h3', null, i.name, h('span.tier-badge', null, i.tierName)),
+          h('h3', null, h('span.dd-hl', null, i.name), h('span.tier-badge.dd-badge', null, i.tierName)),
           h('div.lv-row', null, lvEl, pips),
           h('div.xp', null, xpBar, xpText),
         ),
         h(
-          'button.btn.icon-btn.close-info',
+          'button.dd-btn.sm.ghost.close-info',
           {
             attrs: { 'aria-label': t('ui.info.deselect') },
             onclick: () => {
@@ -498,7 +535,7 @@ export class InfoPanel {
   /** 快捷行：再放一个同种塔 */
   private buildQuick(i: TowerInfo): QuickRefs {
     const again = h<HTMLButtonElement>(
-      'button.quick-again',
+      'button.dd-btn.sm.quick-again',
       {
         title: t('ui.quick.againTitle', { name: i.name }),
         attrs: { 'aria-label': t('ui.quick.againTitle', { name: i.name }) },
@@ -506,15 +543,21 @@ export class InfoPanel {
       },
       h('span.gi', { html: G.refresh }),
       h('span.qa-text', null, t('ui.quick.again')),
-      h('kbd.key-hint.inline', null, 'B'),
+      h('kbd.key-hint', null, 'B'),
     );
-    const row = h('div.quick-row', null, again);
-    return { row, again };
+    const sum = i.stats.slice(0, SUM_STATS).map(() => h('b'));
+    const sumRow = h(
+      'div.stat-sum',
+      null,
+      i.stats.slice(0, SUM_STATS).map((st, k) => h('span.st', null, h('span.st-k', null, st.label), sum[k])),
+    );
+    const row = h('div.quick-row', null, sumRow, again);
+    return { row, again, sum };
   }
 
   private applyQuick(): void {
     const q = this.refs?.quick;
-    if (q) q.row.hidden = ui.state.inspectOnly;
+    if (q) q.again.hidden = ui.state.inspectOnly;
   }
 
   private applyTower(i: TowerInfo): void {
@@ -538,7 +581,10 @@ export class InfoPanel {
       this.setFill(r, pct / 100, false);
       setText(r.xpText, `${Math.floor(i.xp)}/${Math.ceil(i.xpNext)}`);
     }
-    i.stats.forEach((s, k) => r.stats[k] && setText(r.stats[k], s.value));
+    i.stats.forEach((s, k) => {
+      if (r.stats[k]) setText(r.stats[k], s.value);
+      if (r.quick.sum[k]) setText(r.quick.sum[k], s.value);
+    });
     for (const [m, b] of r.modeBtns) toggle(b, 'on', i.targetMode === m);
     // 升级（传奇之后隐藏，见专精区）
     if (i.upgradeCost === null) {
@@ -633,12 +679,12 @@ export class InfoPanel {
     }
   }
 
-  /** 经验条：用 scaleX 表示进度（不改 width，不触发布局） */
+  /** 经验条（.dd-bar）：进度写进 --v（0–1） */
   private setFill(r: TowerRefs, p: number, full: boolean): void {
-    const v = `scaleX(${Math.max(0, Math.min(1, p)).toFixed(3)})`;
+    const v = Math.max(0, Math.min(1, p)).toFixed(3);
     if (v !== r.lastFill) {
       r.lastFill = v;
-      r.xpFill.style.transform = v;
+      r.xpFill.style.setProperty('--v', v);
     }
     toggle(r.xpBar, 'full', full);
   }
