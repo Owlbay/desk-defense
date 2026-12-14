@@ -3,7 +3,8 @@ import type Phaser from 'phaser';
 import type { ProjectileState, ZoneState } from '../core/types';
 import type { RenderCtx } from './ctx';
 import { CELL, DEPTH } from './layout';
-import { C, TOWER_COLOR } from './palette';
+import { B, C, D, TOWER_COLOR } from './palette';
+import { dashed } from './towers';
 
 /** 投射物与地面区域（每帧重画） */
 export class ShotLayer {
@@ -53,24 +54,20 @@ export class ShotLayer {
       rec.lx = x;
       rec.ly = y;
       rec.ang = p.angle;
-      // 短拖尾：最近两个 tick 的位置连成渐细渐淡的两段（低画质 / 减弱动效不画）
+      // 弹道：身后一小段墨色短虚线（铅笔线），远的一段更淡（低画质 / 减弱动效不画）
       if (trails && rec.n > 0 && TRAIL[p.kind]) {
         const mx = rec.px * CELL,
           my = rec.py * CELL;
-        g.lineStyle(3, rec.color, 0.42);
-        g.lineBetween(x, y, mx, my);
-        if (rec.n > 1) {
-          g.lineStyle(1.6, rec.color, 0.2);
-          g.lineBetween(mx, my, rec.hx * CELL, rec.hy * CELL);
-        }
+        dashed(g, x, y, mx, my, B.line, 1.8, 5, 4, 0, 0.75);
+        if (rec.n > 1) dashed(g, mx, my, rec.hx * CELL, rec.hy * CELL, B.line, 1.3, 4, 5, 0, 0.4);
       }
       drawProjectile(g, p, x, y, this.ctx.vtime);
     }
     for (const [k, rec] of this.prev) {
       if (this.seen.has(k)) continue;
-      // 投射物消失（命中 / 飞完）：按所属塔的颜色溅出火花
+      // 投射物消失（命中 / 飞完）：红笔画的几道放射短线
       if (rec.n > 0) {
-        fx.sparks(rec.lx, rec.ly, rec.color, 3, rec.ang + Math.PI, 2.2, 100);
+        fx.sparks(rec.lx, rec.ly, D.red, 3, rec.ang + Math.PI, 2.2, 100);
       }
       this.prev.delete(k);
       if (this.pool.length < 96) this.pool.push(rec);
@@ -106,8 +103,6 @@ export class ShotLayer {
           case 'magnifier': {
             g.fillStyle(C.ruler, 0.14 * a);
             g.fillCircle(x, y, r);
-            g.fillStyle(0xffffff, 0.18 * a);
-            g.fillEllipse(x - r * 0.35, y - r * 0.4, r * 0.7, r * 0.3);
             g.lineStyle(6, C.ink, 0.85 * a);
             g.strokeCircle(x, y, r);
             g.lineStyle(3, C.gold, a);
@@ -128,9 +123,9 @@ export class ShotLayer {
             drawSpecialZone(g, z, a, t);
             break;
           default: {
-            g.fillStyle(0xf7f7f7, 0.7 * a);
+            g.fillStyle(0xffffff, 0.8 * a);
             g.fillCircle(x, y, r);
-            g.lineStyle(2, C.whiteoutBlue, a);
+            g.lineStyle(2.2, C.whiteoutBlue, a);
             g.strokeCircle(x, y, r);
           }
         }
@@ -253,8 +248,6 @@ function drawSpecialZone(g: Phaser.GameObjects.Graphics, z: ZoneState, a: number
         const ang = i * 1.3 + z.uid;
         g.fillCircle(cx + Math.cos(ang) * (rw + 4), cy + Math.sin(ang) * (rh + 3), 2 + (i % 3));
       }
-      g.fillStyle(0xffffff, 0.18 * a);
-      g.fillEllipse(cx - rw * 0.3, cy - rh * 0.35, rw * 0.5, rh * 0.18);
       break;
     }
     case 'lava': {
@@ -362,10 +355,8 @@ function blob(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, s
   }
   g.fillStyle(color, a);
   g.fillPoints(pts, true);
-  g.lineStyle(2, C.ink, a * 0.45);
+  g.lineStyle(2, C.ink, a * 0.8);
   g.strokePoints(pts, true);
-  g.fillStyle(0xffffff, a * 0.5);
-  g.fillEllipse(x - r * 0.3, y - r * 0.3, r * 0.5, r * 0.18);
 }
 
 const COLOR_SHOT: Record<string, number> = { red: C.alarmRed, blue: C.blueCap, yellow: C.pencil };
@@ -419,13 +410,11 @@ function drawProjectile(g: Phaser.GameObjects.Graphics, p: ProjectileState, x: n
       ];
       g.fillStyle(col, 1);
       g.fillPoints(pts, true);
-      g.lineStyle(1.2, C.ink, 1);
+      g.lineStyle(1.5, C.ink, 1);
       g.strokePoints(pts, true);
       break;
     }
     case 'glue': {
-      g.fillStyle(C.ink, 0.18);
-      g.fillCircle(x + 1, y + 4, 4);
       g.fillStyle(C.glue, 1);
       g.fillCircle(x, y, 4.5);
       g.lineStyle(1.5, C.ink, 1);
@@ -440,7 +429,7 @@ function drawProjectile(g: Phaser.GameObjects.Graphics, p: ProjectileState, x: n
       g.fillCircle(x - c * 10, y - s * 10, 1.3);
       g.fillStyle(C.inkBlue, 1);
       g.fillCircle(x, y, 3.6);
-      g.lineStyle(1.2, C.ink, 1);
+      g.lineStyle(1.5, C.ink, 1);
       g.strokeCircle(x, y, 3.6);
       break;
     }

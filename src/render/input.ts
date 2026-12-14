@@ -5,9 +5,10 @@ import { routeDelta } from '../game/route-length';
 import { ui } from '../game/UiStore';
 import { t } from '../i18n';
 import type { RenderCtx } from './ctx';
+import { boil, boxPoints, dashAlong, type Pt, ringPoints, rough } from './doodle';
 import type { FieldLayer } from './field';
 import { BOARD_W, CELL, DEPTH } from './layout';
-import { B, C, FONT, hex } from './palette';
+import { B, C, handFont, hex } from './palette';
 import { PartSet } from './parts';
 import { dashed, towerAsset } from './towers';
 
@@ -37,6 +38,8 @@ export class BoardInput {
     current: [] as Path[],
     /** 放下后主路线格数的变化（只在悬停格 / 地形变化时重算） */
     delta: 0,
+    /** 改道预览的手抖折线（逻辑像素；和 preview 一起重算，每帧只沿着它画虚线） */
+    previewPts: [] as Pt[][],
   };
   /** 路线高亮用：每个开放出生点 id → 地面路线格序列（地形 / 出生点变化时重算） */
   private routeCache = { key: '', byId: new Map<string, Path>() };
@@ -288,8 +291,8 @@ export class BoardInput {
         og.strokeRoundedRect(tw.cx * CELL + 3, tw.cy * CELL + 3, CELL - 6, CELL - 6, 8);
       }
       if (focus && this.towerAt(focus)) {
-        og.lineStyle(3, C.white, 1);
-        og.strokeRoundedRect(focus.cx * CELL + 1, focus.cy * CELL + 1, CELL - 2, CELL - 2, 9);
+        og.lineStyle(2.6, B.select, 1);
+        dashAlong(og, boxPoints(CELL - 4, CELL - 4, 9, this.jit(rt)), true, 7, 5, focus.cx * CELL + 2, focus.cy * CELL + 2);
       }
     } else if (s.build) {
       const id: TowerId = s.build;
@@ -308,11 +311,25 @@ export class BoardInput {
           this.cache.check = world.canPlace(id, focus.cx, focus.cy);
           this.cache.preview = this.cache.check.ok ? world.previewPath(id, focus.cx, focus.cy) : null;
           this.cache.delta = routeDelta(this.cache.current, this.cache.preview);
+          this.cache.previewPts = (this.cache.preview ?? []).map((path) =>
+            rough(
+              path.map((c) => ({ x: (c.x + 0.5) * CELL, y: (c.y + 0.5) * CELL })),
+              false,
+              1.2,
+              3,
+              8,
+            ),
+          );
         }
       }
-      const pv = focus ? this.cache.preview : null;
-      for (const p of this.cache.current) this.drawPath(ug, p, B.line, pv ? 0.22 : 0.4, true, rt);
-      if (pv) for (const p of pv) this.drawPath(ug, p, C.teal, 0.85, false, rt);
+      // 当前路线已经画在底板上（路径纸带）；这里只画「放下以后会改道成什么样」
+      if (focus && this.cache.preview) {
+        const off = this.ctx.reduced ? 0 : (rt * 22) % 14;
+        ug.lineStyle(6.5, B.routeHalo, 0.75);
+        for (const p of this.cache.previewPts) ug.strokePoints(p, false, false);
+        ug.lineStyle(2.8, B.ok, 1);
+        for (const p of this.cache.previewPts) dashAlong(ug, p, false, 8, 6, 0, 0, -off);
+      }
       if (focus) {
         const ok = !!this.cache.check?.ok;
         ghostAsset = towerAsset({ id, tier: 1, branch: null, level: 1 });
@@ -320,17 +337,21 @@ export class BoardInput {
         ghostOk = ok;
         const x = focus.cx * CELL,
           y = focus.cy * CELL;
-        ug.fillStyle(ok ? C.screen : C.bad, ok ? 0.45 : 0.4);
-        ug.fillRoundedRect(x + 1, y + 1, CELL - 2, CELL - 2, 6);
-        og.lineStyle(2.5, ok ? C.teal : C.bad, 0.95);
-        og.strokeRoundedRect(x + 1, y + 1, CELL - 2, CELL - 2, 6);
+        const col = ok ? B.ok : B.bad;
+        const jit = this.jit(rt);
+        // 可放置：绿色虚线框 + 加号；不可放置：红色虚线框 + 叉（spec §5）
+        ug.fillStyle(col, 0.14);
+        ug.fillRoundedRect(x + 3, y + 3, CELL - 6, CELL - 6, 7);
+        og.lineStyle(2.5, col, 1);
+        dashAlong(og, boxPoints(CELL - 6, CELL - 6, 7, jit), true, 6.5, 5, x + 3, y + 3);
+        this.placeMark(og, x + CELL - 9, y + 9, ok, col);
         const br = world.baseRange(id);
         if (br.range > 0) this.rangeRings(ug, x + CELL / 2, y + CELL / 2, br.range, br.inner, br.aura, rt, ok ? 1 : 0.5);
         if (s.touch && s.pending) {
-          // 触摸：提示再点一次确认
-          const pulse = 0.5 + 0.5 * Math.sin(rt * 6);
-          og.lineStyle(2, C.white, 0.5 + 0.5 * pulse);
-          og.strokeRoundedRect(x - 2, y - 2, CELL + 4, CELL + 4, 9);
+          // 触摸：提示再点一次确认（外面再套一圈墨线虚线，来回跳）
+          const pulse = this.ctx.reduced ? 1 : 0.55 + 0.45 * Math.sin(rt * 6);
+          og.lineStyle(2, B.line, pulse);
+          dashAlong(og, boxPoints(CELL + 6, CELL + 6, 10, jit), true, 5, 5, x - 3, y - 3);
         }
       }
     }
@@ -417,7 +438,7 @@ export class BoardInput {
     }
     if (lesson.length) {
       const pulse = this.ctx.reduced ? 1 : 0.5 + 0.5 * Math.sin(rt * 4);
-      ug.fillStyle(C.screen, 0.18 + 0.12 * pulse);
+      ug.fillStyle(B.ok, 0.1 + 0.08 * pulse);
       for (const i of lesson) {
         if (g.cells[i] !== CellKind.Empty) continue;
         ug.fillRoundedRect((i % g.cols) * CELL + 3, Math.floor(i / g.cols) * CELL + 3, CELL - 6, CELL - 6, 6);
@@ -429,10 +450,10 @@ export class BoardInput {
         const x1 = x0 + CELL - 6;
         const y1 = y0 + CELL - 6;
         const a = 0.55 + 0.4 * pulse;
-        dashed(og, x0, y0, x1, y0, C.teal, 2, 5, 4, 0, a);
-        dashed(og, x1, y0, x1, y1, C.teal, 2, 5, 4, 0, a);
-        dashed(og, x1, y1, x0, y1, C.teal, 2, 5, 4, 0, a);
-        dashed(og, x0, y1, x0, y0, C.teal, 2, 5, 4, 0, a);
+        dashed(og, x0, y0, x1, y0, B.ok, 2.2, 5, 4, 0, a);
+        dashed(og, x1, y0, x1, y1, B.ok, 2.2, 5, 4, 0, a);
+        dashed(og, x1, y1, x0, y1, B.ok, 2.2, 5, 4, 0, a);
+        dashed(og, x0, y1, x0, y0, B.ok, 2.2, 5, 4, 0, a);
       }
     }
   }
@@ -445,7 +466,7 @@ export class BoardInput {
     }
     if (!this.deltaText) {
       this.deltaText = this.ctx.scene.add
-        .text(0, 0, '', { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', strokeThickness: 4 })
+        .text(0, 0, '', { fontFamily: handFont(), fontSize: '14px', fontStyle: 'bold', strokeThickness: 4 })
         .setOrigin(0.5, 1)
         .setDepth(DEPTH.text);
     }
@@ -456,12 +477,13 @@ export class BoardInput {
       tx.setResolution(res);
     }
     const label = t('ui.render.routeDelta', { sign: delta > 0 ? '+' : '−', n: Math.abs(delta) });
-    const key = `${label}|${B.textStroke}`;
+    const key = `${label}|${B.desk}`;
     if (key !== this.deltaShown) {
       this.deltaShown = key;
       tx.setText(label);
-      tx.setColor(hex(delta > 0 ? C.screen : C.pink));
-      tx.setStroke(hex(B.textStroke), 4);
+      // 变长 = 好事（绿），变短 = 提醒（红）；纸色描边
+      tx.setColor(hex(delta > 0 ? B.ok : B.bad));
+      tx.setStroke(hex(B.desk), 4);
     }
     const g = this.ctx.session.world.state.grid;
     const x = Phaser.Math.Clamp((cell.cx + 0.5) * CELL, 28, g.cols * CELL - 28);
@@ -479,28 +501,55 @@ export class BoardInput {
     inner: number | undefined,
     aura: number | undefined,
     rt: number,
+    /** 只减淡填充（不可放置时）；圈线始终不透明，保证和底板的对比度 */
     alpha = 1,
   ): void {
+    const jit = this.jit(rt);
     if (range > 0) {
+      // 射程：蓝色虚线圈 + 极淡的蓝色填充
       const r = range * CELL;
-      g.fillStyle(C.white, 0.12 * alpha);
+      g.fillStyle(B.select, 0.09 * alpha);
       g.fillCircle(x, y, r);
-      g.lineStyle(2, C.paper, 0.9 * alpha);
-      g.strokeCircle(x, y, r);
-      g.lineStyle(1, C.ink, 0.35 * alpha);
-      g.strokeCircle(x, y, r + 1.5);
+      g.lineStyle(2.4, B.select, 1);
+      dashAlong(g, ringPoints(r, jit), true, 8.5, 7, x, y);
     }
     if (inner && inner > 0) {
+      // 最小射程（打不到的内圈）：墨色细虚线
       const r = inner * CELL;
-      g.fillStyle(B.line, 0.1 * alpha);
+      g.fillStyle(B.line, 0.07 * alpha);
       g.fillCircle(x, y, r);
-      dashCircle(g, x, y, r, B.line, 1.5, 0.6 * alpha, rt * 0.3);
+      g.lineStyle(1.6, B.line, 0.75 * alpha);
+      dashAlong(g, ringPoints(r, jit), true, 4, 4, x, y);
     }
     if (aura && aura > 0) {
+      // 光环范围（增益）：绿色虚线圈
       const r = aura * CELL;
-      g.fillStyle(C.screen, 0.12 * alpha);
+      g.fillStyle(B.ok, 0.08 * alpha);
       g.fillCircle(x, y, r);
-      dashCircle(g, x, y, r, C.teal, 2, 0.85 * alpha, rt * 0.4);
+      g.lineStyle(2.2, B.ok, 1);
+      dashAlong(g, ringPoints(r, jit), true, 6, 6, x, y);
+    }
+  }
+
+  /** 「线条跳动」的帧号：射程圈 / 预览框在 3 组手抖之间来回切；减弱动效时不跳 */
+  private jit(rt: number): number {
+    return boil(rt, this.ctx.reduced, 3, 0.16);
+  }
+
+  /** 放置预览右上角的小记号：可放 = 加号，不可放 = 叉（垫一块纸色圆底，压在幽灵塔上也看得清） */
+  private placeMark(g: Phaser.GameObjects.Graphics, x: number, y: number, ok: boolean, col: number): void {
+    g.fillStyle(B.desk, 1);
+    g.fillCircle(x, y, 8);
+    g.lineStyle(1.6, col, 1);
+    g.strokeCircle(x, y, 8);
+    g.lineStyle(2.6, col, 1);
+    const d = ok ? 5 : 3.6;
+    if (ok) {
+      g.lineBetween(x - d, y, x + d, y);
+      g.lineBetween(x, y - d, x, y + d);
+    } else {
+      g.lineBetween(x - d, y - d, x + d, y + d);
+      g.lineBetween(x + d, y - d, x - d, y + d);
     }
   }
 
@@ -644,36 +693,6 @@ export class BoardInput {
     og.strokeCircle(x1, y1, 6);
   }
 
-  private drawPath(g: Phaser.GameObjects.Graphics, path: Path, color: number, alpha: number, dash: boolean, rt: number): void {
-    if (path.length < 2) return;
-    if (dash) {
-      for (let i = 1; i < path.length; i++) {
-        const a = path[i - 1],
-          b = path[i];
-        dashed(g, (a.x + 0.5) * CELL, (a.y + 0.5) * CELL, (b.x + 0.5) * CELL, (b.y + 0.5) * CELL, color, 2.5, 5, 5, 0, alpha);
-      }
-      return;
-    }
-    g.lineStyle(4, color, alpha);
-    g.beginPath();
-    g.moveTo((path[0].x + 0.5) * CELL, (path[0].y + 0.5) * CELL);
-    for (let i = 1; i < path.length; i++) g.lineTo((path[i].x + 0.5) * CELL, (path[i].y + 0.5) * CELL);
-    g.strokePath();
-    // 流动的小点表示方向
-    const n = path.length;
-    const speed = 3; // 格/秒
-    const total = n - 1;
-    for (let k = 0; k < total; k += 2) {
-      const f = (k + ((rt * speed) % 2)) % total;
-      const i = Math.floor(f),
-        fr = f - i;
-      const a = path[i],
-        b = path[Math.min(n - 1, i + 1)];
-      g.fillStyle(C.paper, alpha);
-      g.fillCircle((a.x + (b.x - a.x) * fr + 0.5) * CELL, (a.y + (b.y - a.y) * fr + 0.5) * CELL, 2.5);
-    }
-  }
-
   destroy(): void {
     for (const f of this.off) f();
     this.off = [];
@@ -682,26 +701,5 @@ export class BoardInput {
     this.deltaText?.destroy();
     this.under.destroy();
     this.over.destroy();
-  }
-}
-
-export function dashCircle(
-  g: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  r: number,
-  color: number,
-  w: number,
-  a: number,
-  rot = 0,
-): void {
-  const n = Math.max(12, Math.round((r * Math.PI * 2) / 12));
-  g.lineStyle(w, color, a);
-  for (let i = 0; i < n; i++) {
-    const a0 = rot + (i / n) * Math.PI * 2;
-    const a1 = a0 + (Math.PI / n) * 1.1;
-    g.beginPath();
-    g.arc(x, y, r, a0, a1, false);
-    g.strokePath();
   }
 }

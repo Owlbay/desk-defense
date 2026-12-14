@@ -4,6 +4,19 @@ export const CELL = CELL_PX;
 export const BOARD_W = GRID_COLS * CELL_PX;
 export const BOARD_H = GRID_ROWS * CELL_PX;
 
+/**
+ * 棋盘四周留给墨线框和排线阴影的空白（逻辑像素）：左 / 上只有线框，右 / 下还有外侧排线阴影。
+ * 画布按「棋盘 + 留白」等比缩放，镜头对准这个范围的中心。
+ */
+export const PAD_L = 5;
+export const PAD_T = 5;
+export const PAD_R = 13;
+export const PAD_B = 14;
+export const VIEW_W = BOARD_W + PAD_L + PAD_R;
+export const VIEW_H = BOARD_H + PAD_T + PAD_B;
+export const VIEW_CX = BOARD_W / 2 + (PAD_R - PAD_L) / 2;
+export const VIEW_CY = BOARD_H / 2 + (PAD_B - PAD_T) / 2;
+
 /** 渲染层级 */
 export const DEPTH = {
   bg: 0,

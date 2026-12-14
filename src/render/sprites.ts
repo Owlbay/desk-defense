@@ -18,10 +18,6 @@ export const TEX = {
   reticle: 'dd_reticle',
   /** 神话光环：一圈虚线 */
   dash: 'dd_dash',
-  /** 柔光（径向渐变，叠加用） */
-  glow: 'dd_glow',
-  /** 桌面暗角（中心透明、四周压暗，带圆角） */
-  vignette: 'dd_vignette',
 } as const;
 
 function make(scene: Phaser.Scene, key: string, size: number, draw: (c: CanvasRenderingContext2D, s: number) => void): void {
@@ -85,33 +81,6 @@ export function ensureSprites(scene: Phaser.Scene): void {
       c.arc(m, m, R, a, a + (Math.PI / n) * 0.9);
       c.stroke();
     }
-  });
-  make(scene, TEX.glow, 64, (c, s) => {
-    const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, s, s);
-  });
-  make(scene, TEX.vignette, 256, (c, s) => {
-    c.save();
-    c.beginPath();
-    const r = s * 0.022;
-    c.moveTo(r, 0);
-    c.arcTo(s, 0, s, s, r);
-    c.arcTo(s, s, 0, s, r);
-    c.arcTo(0, s, 0, 0, r);
-    c.arcTo(0, 0, s, 0, r);
-    c.closePath();
-    c.clip();
-    const g = c.createRadialGradient(s / 2, s / 2, s * 0.28, s / 2, s / 2, s * 0.74);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.6, 'rgba(255,255,255,0.35)');
-    g.addColorStop(1, 'rgba(255,255,255,1)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, s, s);
-    c.restore();
   });
   make(scene, TEX.star, 48, (c, s) => {
     c.beginPath();

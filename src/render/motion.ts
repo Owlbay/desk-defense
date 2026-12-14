@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 
-import { BOARD_H, BOARD_W, CELL } from './layout';
+import { CELL, VIEW_CX, VIEW_CY } from './layout';
 
 /** 系统 / 应用是否要求减弱动效（html.reduce-motion 或 prefers-reduced-motion） */
 let mq: MediaQueryList | null = null;
@@ -58,7 +58,7 @@ export class CameraRig {
     this.baseZoom = zoom;
     const cam = this.scene.cameras.main;
     cam.setZoom(zoom);
-    cam.centerOn(BOARD_W / 2, BOARD_H / 2);
+    cam.centerOn(VIEW_CX, VIEW_CY);
   }
 
   /**
@@ -148,7 +148,7 @@ export class CameraRig {
     oy = Math.max(-lim, Math.min(lim, oy));
     const cam = this.scene.cameras.main;
     cam.setZoom(this.baseZoom * z);
-    cam.centerOn(BOARD_W / 2 + ox, BOARD_H / 2 + oy);
+    cam.centerOn(VIEW_CX + ox, VIEW_CY + oy);
     this.dirty = active;
   }
 }

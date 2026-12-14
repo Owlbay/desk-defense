@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 
 import { LAMP } from '../config/towers';
 import type { TowerState } from '../core/types';
@@ -6,9 +6,10 @@ import { ui } from '../game/UiStore';
 import { t } from '../i18n';
 import { hasArt } from './assets';
 import type { RenderCtx } from './ctx';
+import { boil, boxPoints, dashAlong } from './doodle';
 import { CELL, DEPTH } from './layout';
 import { springCos, springSin } from './motion';
-import { C, FONT, TOWER_COLOR } from './palette';
+import { B, C, handFont, TOWER_COLOR } from './palette';
 import { PartSet } from './parts';
 import { TEX } from './sprites';
 
@@ -271,7 +272,8 @@ class TowerView {
     const ctx = this.ctx;
     if (!this.auraRing) {
       const sc = ctx.scene;
-      this.auraGlow = sc.add.image(0, 0, TEX.glow).setTint(C.goldLight).setBlendMode(Phaser.BlendModes.ADD);
+      // 涂鸦风不用模糊光晕：底下改成一块很淡的平涂黄
+      this.auraGlow = sc.add.image(0, 0, TEX.disc).setTint(C.goldLight);
       this.auraRing = sc.add.image(0, 0, TEX.dash).setTint(C.gold);
       this.auraIn = sc.add.image(0, 0, TEX.dash).setTint(branchColor(t.branch));
       this.root.addAt(this.auraGlow, 0);
@@ -293,7 +295,7 @@ class TowerView {
       .setAlpha(0.3 + 0.15 * br);
     this.auraGlow!.setVisible(high)
       .setDisplaySize(CELL * (1.5 + 0.12 * br), CELL * (1.5 + 0.12 * br))
-      .setAlpha(0.22 + 0.14 * br);
+      .setAlpha(0.12 + 0.06 * br);
   }
 
   /** 出售：塔身折叠压扁后消失（硬币由事件特效飞起） */
@@ -752,7 +754,14 @@ export class TowerLayer {
     let tx = this.prismTexts[this.prismN];
     if (!tx) {
       tx = this.ctx.scene.add
-        .text(0, 0, '', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#fff6c8', stroke: '#3a2a12', strokeThickness: 3 })
+        .text(0, 0, '', {
+          fontFamily: handFont(),
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: '#ffc933',
+          stroke: '#26262f',
+          strokeThickness: 3,
+        })
         .setOrigin(0, 0.5)
         .setDepth(DEPTH.tower + 0.95);
       this.prismTexts.push(tx);
@@ -865,11 +874,12 @@ export class TowerLayer {
       }
       // 选中光圈
       if (sel === t.uid) {
-        const pulse = 0.6 + 0.4 * Math.sin(this.ctx.vtime * 6 + 1);
-        g.lineStyle(2.5, C.white, 0.9 * pulse);
-        g.strokeRoundedRect(x - CELL / 2 + 2, y - CELL / 2 + 2, CELL - 4, CELL - 4, 8);
-        g.lineStyle(1.5, TOWER_COLOR[t.id], 0.9);
-        g.strokeRoundedRect(x - CELL / 2 + 4.5, y - CELL / 2 + 4.5, CELL - 9, CELL - 9, 6);
+        // 蓝色 = 当前选中（spec §2）：格子四周一圈蓝色手抖虚线，在 3 组手抖之间来回跳
+        const jit = boil(performance.now() / 1000, this.ctx.reduced, 3, 0.16);
+        g.fillStyle(B.select, 0.1);
+        g.fillRoundedRect(x - CELL / 2 + 2, y - CELL / 2 + 2, CELL - 4, CELL - 4, 8);
+        g.lineStyle(2.6, B.select, 1);
+        dashAlong(g, boxPoints(CELL - 4, CELL - 4, 8, jit), true, 7, 5, x - CELL / 2 + 2, y - CELL / 2 + 2);
       }
     }
     for (let i = this.prismN; i < this.prismTexts.length; i++) if (this.prismTexts[i].visible) this.prismTexts[i].setVisible(false);

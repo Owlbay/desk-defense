@@ -4,9 +4,10 @@ import type { EnemyId, GameEvent, Obstacle, PickupState, RandomEventState, World
 import { ui } from '../game/UiStore';
 import { cellBounds } from './background';
 import type { RenderCtx } from './ctx';
+import { hatchEllipse } from './doodle';
 import { enemyAsset } from './enemies';
 import { BOARD_H, BOARD_W, CELL, DEPTH } from './layout';
-import { B, C, FONT, hex } from './palette';
+import { B, C, handFont, hex } from './palette';
 import { PartSet } from './parts';
 import { dashed } from './towers';
 
@@ -40,7 +41,7 @@ class MiniIcon {
     this.parts = new PartSet(scene, this.root);
     this.label = scene.add
       .text(0, 0, '', {
-        fontFamily: FONT,
+        fontFamily: handFont(),
         fontSize: '10px',
         fontStyle: 'bold',
         color: hex(C.paper),
@@ -310,7 +311,7 @@ export class FieldLayer {
     let t = this.texts[this.textN];
     if (!t) {
       t = this.ctx.scene.add
-        .text(0, 0, '', { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold' })
+        .text(0, 0, '', { fontFamily: handFont(), fontSize: '14px', fontStyle: 'bold' })
         .setOrigin(0.5)
         .setDepth(DEPTH.text - 2);
       t.setResolution(this.resolution);
@@ -321,7 +322,7 @@ export class FieldLayer {
     if (t.getData('k') !== key) {
       t.setData('k', key);
       t.setStyle({
-        fontFamily: FONT,
+        fontFamily: handFont(),
         fontSize: `${size}px`,
         fontStyle: 'bold',
         color: hex(color),
@@ -406,8 +407,17 @@ export class FieldLayer {
       // 一条底板把同一出生点的图标收在一起，读起来像一个整体
       const p0 = at(0),
         p1 = at(slots - 1);
-      bg.fillStyle(C.paper, 0.9);
+      // 白底 + 墨线的小标签（在纸面和路径纸带上都看得清）
+      bg.fillStyle(C.white, 0.95);
       bg.fillRoundedRect(Math.min(p0.x, p1.x) - 15, Math.min(p0.y, p1.y) - 15, Math.abs(p1.x - p0.x) + 30, Math.abs(p1.y - p0.y) + 30, 14);
+      bg.lineStyle(1.8, C.ink, 0.9);
+      bg.strokeRoundedRect(
+        Math.min(p0.x, p1.x) - 15,
+        Math.min(p0.y, p1.y) - 15,
+        Math.abs(p1.x - p0.x) + 30,
+        Math.abs(p1.y - p0.y) + 30,
+        14,
+      );
       for (let i = 0; i < n; i++) {
         const q = mine[i];
         const { x, y } = at(i);
@@ -470,8 +480,7 @@ export class FieldLayer {
             if (t.id !== 'lamp') continue;
             const x = (t.cx + 0.5) * CELL,
               y = (t.cy + 0.5) * CELL;
-            tg.fillStyle(C.ink, 0.25 * fade);
-            tg.fillCircle(x, y, CELL * 0.45);
+            hatchEllipse(tg, x, y, CELL * 0.45, CELL * 0.45, { color: B.line, alpha: 0.55 * fade, gap: 4, width: 1.2 });
             // 小小的"断电"闪电
             const blink = Math.sin(rt * 9 + t.uid) > 0.2 ? 1 : 0.4;
             tg.lineStyle(2, C.goldLight, 0.9 * fade * blink);
@@ -562,12 +571,16 @@ export class FieldLayer {
           y = p.y * CELL;
         const bob = Math.sin(vt * 3 + p.uid) * 3;
         // 投影
-        g.fillStyle(C.ink, 0.2 * blinkA);
-        g.fillEllipse(x, y + 9, 18 * pop - Math.abs(bob), 6 * pop);
+        hatchEllipse(g, x, y + 9, Math.max(1, 18 * pop - Math.abs(bob)) / 2, 3.2 * pop, {
+          color: B.shadow,
+          alpha: 0.5 * blinkA * B.shadowK,
+          gap: 3,
+          width: 1.1,
+        });
         if (p.kind === 'coin') drawCoin(g, x, y - 4 + bob, 9 * pop, blinkA, vt + p.uid);
         else drawCrate(g, x, y - 5 + bob, 13 * pop, blinkA, rt);
         if (hov === p.uid) {
-          g.lineStyle(2.5, C.white, 0.9);
+          g.lineStyle(2.5, B.select, 1);
           g.strokeCircle(x, y - 4 + bob, (p.kind === 'coin' ? 14 : 19) + Math.sin(rt * 8) * 1.5);
         }
         if (this.ctx.quality === 'high' && this.ctx.vdt > 0 && Math.random() < 0.03)
@@ -643,13 +656,13 @@ export class FieldLayer {
     const w = (last ? 7 : 5) * (1 - 0.5 * e);
     const inset = w / 2 + e * (last ? 14 : 9);
     g.lineStyle(w, col, (last ? 0.7 : 0.5) * k);
-    g.strokeRoundedRect(inset, inset, BOARD_W - inset * 2, BOARD_H - inset * 2, 12);
+    g.strokeRoundedRect(inset + 2, inset + 2, BOARD_W - inset * 2 - 4, BOARD_H - inset * 2 - 4, 4);
     // 外圈细线留在桌沿，稍晚淡出
-    g.lineStyle(2, C.white, 0.35 * (1 - q));
-    g.strokeRoundedRect(1.5, 1.5, BOARD_W - 3, BOARD_H - 3, 12);
+    g.lineStyle(2, B.line, 0.35 * (1 - q));
+    g.strokeRoundedRect(3.5, 3.5, BOARD_W - 7, BOARD_H - 7, 4);
     if (last) {
       g.fillStyle(C.bad, 0.07 * k);
-      g.fillRoundedRect(0, 0, BOARD_W, BOARD_H, 12);
+      g.fillRect(0, 0, BOARD_W, BOARD_H);
     }
   }
 

@@ -1,11 +1,15 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 
+import { hatchEllipse } from './doodle';
 import { DEPTH } from './layout';
-import { B, C, FONT, hex } from './palette';
+import { B, C, D, getBoardTheme, handFont, hex } from './palette';
 
 /**
- * 轻量特效系统：所有几何特效记录在对象池里，每帧画进两个 Graphics（普通 / 叠加）。
+ * 轻量特效系统：所有几何特效记录在对象池里，每帧画进一个 Graphics。
  * 浮动文字用 Text 对象池。坐标单位为逻辑像素。
+ *
+ * 涂鸦风（specs/doodle-ui/spec.md §5）：不用叠加发光 —— 闪光画成放射短线，光束画成马克笔线 + 墨色虚线，
+ * 地面影子画成排线椭圆；伤害数字是红笔批注（红字、白描边、略微歪一点）。
  */
 
 type FxKind =
@@ -67,6 +71,8 @@ interface FloatText {
   /** 已套用的样式（相同样式不重复 setStyle，省一次画布重绘） */
   style: TextStyleKind | '';
   styleRes: number;
+  /** 套用样式时的主题（换主题后描边颜色要重套） */
+  styleTheme: string;
   /** 伤害数字：所属敌人、累计值、是否待刷新、堆叠槽位 */
   uid: number;
   amount: number;
@@ -78,20 +84,39 @@ interface FloatText {
 
 export type TextStyleKind = 'dmg' | 'crit' | 'dot' | 'shield' | 'gold' | 'goldLoss' | 'heal' | 'info' | 'warn' | 'level' | 'toast';
 
-const STYLE: Record<TextStyleKind, { size: number; color: number; stroke: number; bold: boolean; life: number; vy: number; prio: number }> =
-  {
-    dmg: { size: 11, color: C.white, stroke: C.ink, bold: true, life: 0.6, vy: -28, prio: 0 },
-    dot: { size: 9, color: 0xd8c7f0, stroke: C.ink, bold: false, life: 0.5, vy: -20, prio: 0 },
-    shield: { size: 11, color: C.cyan, stroke: C.ink, bold: true, life: 0.6, vy: -28, prio: 0 },
-    crit: { size: 16, color: C.goldLight, stroke: C.ink, bold: true, life: 0.85, vy: -34, prio: 1 },
-    gold: { size: 12, color: C.goldLight, stroke: C.goldDark, bold: true, life: 0.9, vy: -30, prio: 2 },
-    goldLoss: { size: 13, color: C.bad, stroke: C.ink, bold: true, life: 1.1, vy: -26, prio: 2 },
-    heal: { size: 10, color: 0x9ae6b4, stroke: C.ink, bold: true, life: 0.7, vy: -22, prio: 0 },
-    info: { size: 10, color: C.paper, stroke: C.ink, bold: true, life: 0.8, vy: -22, prio: 1 },
-    warn: { size: 11, color: C.goldLight, stroke: C.ink, bold: true, life: 1.0, vy: -20, prio: 1 },
-    level: { size: 12, color: C.goldLight, stroke: C.ink, bold: true, life: 1.1, vy: -24, prio: 2 },
-    toast: { size: 12, color: C.paper, stroke: C.bad, bold: true, life: 1.4, vy: -14, prio: 3 },
-  };
+/** 随主题变化的颜色占位：生成文字时再换成 B 里的值 */
+const T_INK = -1; // B.textStroke：深色描边
+const T_HALO = -2; // B.textHalo：红笔批注的白描边
+const T_PAPER = -3; // B.desk：纸色描边
+const T_TEXT = -4; // B.textInk：写在纸上的墨色字
+
+function themed(c: number): number {
+  return c === T_INK ? B.textStroke : c === T_HALO ? B.textHalo : c === T_PAPER ? B.desk : c === T_TEXT ? B.textInk : c;
+}
+
+/**
+ * 飘字样式。tilt：是否像批注一样歪一点（每个数字在几个角度里轮流取）。
+ * 红色系（伤害、警告、失败提示）= 红笔批注，白描边；亮色字（金币、治疗、等级）用深色描边保证在白纸上看得清。
+ */
+const STYLE: Record<
+  TextStyleKind,
+  { size: number; color: number; stroke: number; bold: boolean; life: number; vy: number; prio: number; tilt: boolean }
+> = {
+  dmg: { size: 13, color: D.red, stroke: T_HALO, bold: true, life: 0.6, vy: -28, prio: 0, tilt: true },
+  dot: { size: 10, color: D.purple, stroke: T_HALO, bold: true, life: 0.5, vy: -20, prio: 0, tilt: true },
+  shield: { size: 12, color: D.blue, stroke: T_HALO, bold: true, life: 0.6, vy: -28, prio: 0, tilt: true },
+  crit: { size: 19, color: D.red, stroke: T_HALO, bold: true, life: 0.85, vy: -34, prio: 1, tilt: true },
+  gold: { size: 13, color: D.yellow, stroke: T_INK, bold: true, life: 0.9, vy: -30, prio: 2, tilt: false },
+  goldLoss: { size: 14, color: D.red, stroke: T_HALO, bold: true, life: 1.1, vy: -26, prio: 2, tilt: true },
+  heal: { size: 11, color: D.green, stroke: T_INK, bold: true, life: 0.7, vy: -22, prio: 0, tilt: false },
+  info: { size: 11, color: T_TEXT, stroke: T_PAPER, bold: true, life: 0.8, vy: -22, prio: 1, tilt: false },
+  warn: { size: 12, color: D.orange, stroke: T_INK, bold: true, life: 1.0, vy: -20, prio: 1, tilt: true },
+  level: { size: 13, color: D.orange, stroke: T_INK, bold: true, life: 1.1, vy: -24, prio: 2, tilt: false },
+  toast: { size: 13, color: D.red, stroke: T_HALO, bold: true, life: 1.4, vy: -14, prio: 3, tilt: false },
+};
+
+/** 批注的倾斜角（弧度），轮流取 */
+const TILT = [-0.14, -0.05, 0.07, -0.1];
 
 const MAX_ITEMS = 1400;
 const MAX_TEXTS = 56;
@@ -118,8 +143,8 @@ export class Fx {
   private free: FxItem[] = [];
   private texts: FloatText[] = [];
   private g: Phaser.GameObjects.Graphics;
-  private gAdd: Phaser.GameObjects.Graphics;
   private textBudget = 0;
+  private textSeq = 0;
   private sparkBudget = 0;
   low = false;
   /** 减弱动效：粒子减量、数字不做夸张弹跳 */
@@ -134,10 +159,13 @@ export class Fx {
 
   constructor(private scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(DEPTH.fx);
-    this.gAdd = scene.add
-      .graphics()
-      .setDepth(DEPTH.fx + 1)
-      .setBlendMode(Phaser.BlendModes.ADD);
+  }
+
+  /**
+   * 纸色 / 白色 / 旧桌面色的粒子画在白纸上看不见：换成铅笔灰（灰尘、扩散圈这类「画在纸上的线」）。
+   */
+  private onPaper(c: number): number {
+    return c === C.paper || c === C.white || c === C.desk || c === C.deskDark ? B.grain : c;
   }
 
   setResolution(r: number): void {
@@ -203,7 +231,7 @@ export class Fx {
     const n = Math.max(3, Math.ceil(9 * this.density));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      const it = this.alloc('dot', x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.4, 0.35 + Math.random() * 0.15, color);
+      const it = this.alloc('dot', x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.4, 0.35 + Math.random() * 0.15, this.onPaper(color));
       if (!it) return;
       it.vx = Math.cos(a) * 45;
       it.vy = Math.sin(a) * 30;
@@ -268,7 +296,7 @@ export class Fx {
       it.vx = Math.cos(a) * sp;
       it.vy = Math.sin(a) * sp;
       it.drag = 5;
-      it.w = 1.8;
+      it.w = 2.2;
     }
   }
 
@@ -294,7 +322,7 @@ export class Fx {
     if (!it) return;
     it.x2 = w;
     it.y2 = h;
-    it.alpha = 0.22;
+    it.alpha = 0.5;
   }
 
   /** 下落的小液滴（墨滴 / 流血） */
@@ -315,7 +343,7 @@ export class Fx {
         x + (Math.random() - 0.5) * spread,
         y + (Math.random() - 0.5) * spread,
         0.5 + Math.random() * 0.4,
-        color,
+        this.onPaper(color),
       );
       if (!it) return;
       it.vy = -20 - Math.random() * 30;
@@ -327,7 +355,7 @@ export class Fx {
 
   /** 漂浮的小光点（T4 粒子、咖啡因蒸汽等） */
   mote(x: number, y: number, color: number, vy = -18, life = 0.9, size = 2, add = true): void {
-    const it = this.alloc('dot', x, y, life, color);
+    const it = this.alloc('dot', x, y, life, this.onPaper(color));
     if (!it) return;
     it.vy = vy;
     it.vx = (Math.random() - 0.5) * 8;
@@ -336,7 +364,7 @@ export class Fx {
   }
 
   ring(x: number, y: number, r0: number, r1: number, color: number, dur = 0.35, width = 3, add = false, delay = 0): void {
-    const it = this.alloc('ring', x, y, dur, color);
+    const it = this.alloc('ring', x, y, dur, this.onPaper(color));
     if (!it) return;
     it.size = r0;
     it.size2 = r1;
@@ -345,11 +373,17 @@ export class Fx {
     it.delay = delay;
   }
 
+  /**
+   * 一闪。add = true 的是「闪光」（命中、击杀、开火）：画成一圈放射短线 ——
+   * 小的（命中）用红笔，大的（升阶、Boss）用墨线；白色闪光同理。add = false 是普通的平涂圆。
+   */
   disc(x: number, y: number, r: number, color: number, dur = 0.1, add = false, alpha = 1): void {
-    const it = this.alloc('disc', x, y, dur, color);
+    const flash = add;
+    if (flash && (color === C.white || color === C.paper)) color = r >= 20 ? B.line : D.red;
+    const it = this.alloc('disc', x, y, flash ? Math.max(dur, 0.16) : dur, color);
     if (!it) return;
     it.size = r;
-    it.add = add && !this.low;
+    it.add = flash;
     it.alpha = alpha;
   }
 
@@ -447,7 +481,7 @@ export class Fx {
   private allocText(prio: number): FloatText | null {
     for (const c of this.texts) if (!c.active) return c;
     if (this.texts.length < MAX_TEXTS) {
-      const t = this.scene.add.text(0, 0, '', { fontFamily: FONT, fontSize: '12px' }).setOrigin(0.5, 1).setDepth(DEPTH.text);
+      const t = this.scene.add.text(0, 0, '', { fontFamily: handFont(), fontSize: '12px' }).setOrigin(0.5, 1).setDepth(DEPTH.text);
       t.setResolution(this.resolution);
       const ft: FloatText = {
         t,
@@ -460,6 +494,7 @@ export class Fx {
         peak: 1,
         style: '',
         styleRes: this.resolution,
+        styleTheme: '',
         uid: 0,
         amount: 0,
         dirty: false,
@@ -491,20 +526,23 @@ export class Fx {
     const ft = this.allocText(st.prio);
     if (!ft) return null;
     const t = ft.t;
-    if (ft.style !== kind || ft.styleRes !== this.resolution) {
+    const theme = getBoardTheme();
+    if (ft.style !== kind || ft.styleRes !== this.resolution || ft.styleTheme !== theme) {
       ft.style = kind;
       ft.styleRes = this.resolution;
+      ft.styleTheme = theme;
       t.setStyle({
-        fontFamily: FONT,
+        fontFamily: handFont(),
         fontSize: `${st.size}px`,
         fontStyle: st.bold ? 'bold' : 'normal',
-        color: hex(st.color),
-        stroke: hex(st.stroke === C.ink ? B.textStroke : st.stroke),
-        strokeThickness: kind === 'toast' ? 4 : 3,
+        color: hex(themed(st.color)),
+        stroke: hex(themed(st.stroke)),
+        strokeThickness: kind === 'toast' || kind === 'crit' ? 4.5 : 3.5,
       });
     }
     t.setText(str);
     t.setPosition(x, y);
+    t.setRotation(st.tilt ? TILT[this.textSeq++ % TILT.length] : kind === 'toast' ? -0.03 : 0);
     t.setAlpha(1);
     t.setScale(this.reduced ? 1 : 0.5);
     t.setVisible(true);
@@ -617,13 +655,12 @@ export class Fx {
 
   draw(): void {
     const g = this.g;
-    const ga = this.gAdd;
     g.clear();
-    ga.clear();
+    const shadowA = B.shadowK;
     for (const it of this.items) {
       if (it.delay > 0) continue;
       const p = it.life / it.max;
-      const gg = it.add ? ga : g;
+      const gg = g;
       switch (it.k) {
         case 'tri': {
           const a = 1 - p * p;
@@ -671,6 +708,22 @@ export class Fx {
           break;
         }
         case 'disc': {
+          if (it.add) {
+            // 放射短线：从中心往外走，越走越短
+            const n = it.size >= 20 ? 8 : it.size >= 9 ? 6 : 5;
+            const a0 = it.x * 0.37 + it.y * 0.71;
+            const r0 = it.size * (0.55 + 0.55 * p);
+            const len = it.size * 0.55 * (1 - p) + 1.5;
+            g.lineStyle(it.size >= 20 ? 2.6 : 2, it.color, Math.min(1, (1 - p * p) * (0.4 + it.alpha)));
+            for (let i = 0; i < n; i++) {
+              const a = a0 + (i / n) * Math.PI * 2 + (i % 2) * 0.22;
+              const c = Math.cos(a),
+                sn = Math.sin(a);
+              const l = len * (i % 2 ? 0.7 : 1);
+              g.lineBetween(it.x + c * r0, it.y + sn * r0, it.x + c * (r0 + l), it.y + sn * (r0 + l));
+            }
+            break;
+          }
           gg.fillStyle(it.color, (1 - p) * it.alpha);
           gg.fillCircle(it.x, it.y, it.size * (1 - p * 0.3));
           break;
@@ -685,17 +738,23 @@ export class Fx {
             g.fillCircle(it.x2, it.y2, it.w * 0.35);
             break;
           }
-          if (!this.low) {
-            ga.lineStyle(it.w * 3, it.color, a * 0.35);
-            ga.lineBetween(it.x, it.y, it.x2, it.y2);
-          }
-          g.lineStyle(it.w, it.color, a);
+          // 光束：一道马克笔线（平涂、半透明）+ 中间一条墨色短虚线，不发光
+          // 浅黄的灯光色在白纸上看不清，换成马克笔黄
+          g.lineStyle(Math.max(2.5, it.w), it.color === C.lampLight ? D.yellow : it.color, a * 0.75);
           g.lineBetween(it.x, it.y, it.x2, it.y2);
-          g.lineStyle(Math.max(1, it.w * 0.35), C.white, a);
-          g.lineBetween(it.x, it.y, it.x2, it.y2);
-          if (!this.low) {
-            ga.fillStyle(it.color, a * 0.6);
-            ga.fillCircle(it.x2, it.y2, it.w * 1.6);
+          {
+            const dx = it.x2 - it.x,
+              dy = it.y2 - it.y;
+            const L = Math.hypot(dx, dy);
+            if (L > 1) {
+              const ux = dx / L,
+                uy = dy / L;
+              g.lineStyle(1.6, B.line, a);
+              for (let d = 3; d < L; d += 11) {
+                const e = Math.min(L, d + 6);
+                g.lineBetween(it.x + ux * d, it.y + uy * d, it.x + ux * e, it.y + uy * e);
+              }
+            }
           }
           break;
         }
@@ -709,7 +768,7 @@ export class Fx {
           g.arc(it.x, it.y, Math.max(0, r0), it.a1, it.a0, true);
           g.closePath();
           g.fillPath();
-          g.lineStyle(2, C.white, 0.7 * a);
+          g.lineStyle(2, B.line, 0.7 * a);
           g.beginPath();
           g.arc(it.x, it.y, r1, it.a0, it.a1, false);
           g.strokePath();
@@ -727,7 +786,7 @@ export class Fx {
           const a = 1 - p;
           g.fillStyle(it.color, 0.45 * a);
           g.fillRect(it.x, it.y, it.x2, it.y2);
-          g.lineStyle(3, C.white, a);
+          g.lineStyle(2.5, B.line, a);
           g.strokeRect(it.x, it.y, it.x2, it.y2);
           break;
         }
@@ -809,9 +868,14 @@ export class Fx {
           break;
         }
         case 'ell': {
+          // 地面影子：排线椭圆，渐隐
           const q = 1 - p;
-          g.fillStyle(it.color, it.alpha * q);
-          g.fillEllipse(it.x, it.y, it.x2 * (0.6 + 0.4 * q), it.y2 * (0.6 + 0.4 * q));
+          hatchEllipse(g, it.x, it.y, (it.x2 / 2) * (0.6 + 0.4 * q), (it.y2 / 2) * (0.6 + 0.4 * q), {
+            color: B.shadow,
+            alpha: it.alpha * q * shadowA,
+            gap: 3.2,
+            width: 1.1,
+          });
           break;
         }
         case 'eraser': {
@@ -825,8 +889,12 @@ export class Fx {
             h = r * 0.75 * squash;
           const x = it.x - w / 2,
             y = it.y + dy - h / 2;
-          g.fillStyle(C.ink, 0.18 * a * fall);
-          g.fillEllipse(it.x, it.y + h * 0.5, w * fall, h * 0.5 * fall);
+          hatchEllipse(g, it.x, it.y + h * 0.5, (w * fall) / 2, (h * 0.5 * fall) / 2, {
+            color: B.shadow,
+            alpha: 0.5 * a * fall * shadowA,
+            gap: 3.4,
+            width: 1.1,
+          });
           g.fillStyle(C.pink, a);
           g.fillRoundedRect(x, y, w, h, 6);
           g.fillStyle(C.blueCap, a);
@@ -851,7 +919,7 @@ export class Fx {
   }
 }
 
-const CONFETTI = [C.cyan, C.magenta, C.goldLight, C.pink, C.blueCap, C.paper];
+const CONFETTI = [D.blue, D.purple, D.yellow, D.red, D.green, D.orange];
 
 export function drawStar(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number, rot: number, color: number, alpha: number): void {
   const pts = STAR_PTS;

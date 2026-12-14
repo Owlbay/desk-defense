@@ -1,15 +1,53 @@
 /*
- * AI 参战（文档 10）：设置页、对局里的 AI 面板、结算报告、AI 榜。
+ * AI 参战（文档 10）：设置页、对局里的 AI 面板、结算报告、AI 榜。涂鸦风（specs/doodle-ui/spec.md）。
+ *
+ * 通用件（.btn / .seg / .badge / .input / .card）在 main.css，这里只写 AI 页面专属的规则。
+ * 文件开头的「AI 共用件」同时服务 ai-trace.css / ai-dock.css / ai-duel.css（它们按需加载，排在本文件之后）：
+ *   状态点、拖动条、细边、批注条、数据小标、代码块、提示框、聚焦框各只有一份声明，不要在别处再写一套。
+ * 字体：框、标题、按钮、徽章用手写体；模型输出、日志、代码、JSON、用量数字用正文字体或等宽字体（--ai-mono）。
  * 动画只用 transform / opacity，时长与缓动取 motion.css 的变量（减少动画时自动变为瞬时）。
  */
 
-/* ───────────── 通用 ───────────── */
+:root {
+  /* 代码 / 日志 / 模型名用的等宽字体（AI 相关样式共用这一份） */
+  --ai-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono CJK SC', monospace;
+  /* 只画一部分边的手抖框（配 --dd-frame 用，写法同 --dd-bi）：贴屏幕边的侧栏只画左边；底部抽屉画上 / 左 / 右 */
+  --ai-bi-left: 24 / 0 0 0 24px / 0 0 0 2px round;
+  --ai-bi-sheet: 24 / 24px 24px 0 24px / 2px 2px 0 2px round;
+}
+
+/* ═════════════ AI 共用件 ═════════════ */
+
+/* —— 聚焦框：蓝色虚线（.btn / .seg / .dd-btn 自带，这里补 AI 自己的可聚焦元素） —— */
+.ai-role:focus-visible,
+.ai-model-chip:focus-visible,
+.ai-pick-btn:focus-visible,
+.ai-pick-x:focus-visible,
+.ai-pick-del:focus-visible,
+.ai-menu-item:focus-visible,
+.ai-code pre:focus-visible,
+.tr-code:focus-visible,
+.tr-rail:focus-visible,
+.dock-rail:focus-visible,
+.dock-tab:focus-visible,
+.dock-grab:focus-visible,
+.tr-splitter:focus-visible,
+.tr-tool[data-cell]:focus-visible,
+.tr-ops [data-cells]:focus-visible,
+.ic-chip:focus-visible,
+.ic-pin-x:focus-visible,
+.ic-item-x:focus-visible {
+  outline: 3px dashed var(--focus);
+  outline-offset: 2px;
+}
+
+/* —— 转圈 —— */
 .ai-spinner {
   display: inline-block;
   width: 16px;
   height: 16px;
   flex: none;
-  border: 2.5px solid var(--border-faint);
+  border: var(--line) solid var(--border-faint);
   border-top-color: var(--border);
   border-radius: 50%;
   animation: ai-spin 0.9s linear infinite;
@@ -21,29 +59,270 @@
   }
 }
 
+@keyframes ai-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* —— 状态点（棋盘徽标 / 侧栏页签条 / 细边 / 思路面板）：
+ *    绿 = 就绪，蓝 = 思考中，黄 = 执行中，灰 = 暂停 / 结束，橙 = 机器人接手，红 = 出错 —— */
+.ai-dot,
+.dock-dot,
+.tr-live {
+  display: inline-block;
+  flex: none;
+  /* 10px 的小圆点放不下手抖贴图，用 2px 实线圈 */
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background-color: var(--c-good);
+}
+
+:is(.ai-hud, .ai-dock)[data-status='thinking'] :is(.ai-dot, .dock-dot),
+:is(.ai-hud, .ai-dock)[data-status='loading'] :is(.ai-dot, .dock-dot) {
+  background-color: var(--c-select);
+}
+
+:is(.ai-hud, .ai-dock)[data-status='acting'] :is(.ai-dot, .dock-dot) {
+  background-color: var(--c-primary);
+}
+
+:is(.ai-hud, .ai-dock)[data-status='paused'] :is(.ai-dot, .dock-dot),
+:is(.ai-hud, .ai-dock)[data-status='stopped'] :is(.ai-dot, .dock-dot),
+:is(.ai-hud, .ai-dock)[data-status='over'] :is(.ai-dot, .dock-dot),
+.tr-panel.ended .tr-live,
+.replay-view .tr-live {
+  background-color: var(--neutral);
+}
+
+:is(.ai-hud, .ai-dock)[data-status='fallback'] :is(.ai-dot, .dock-dot) {
+  background-color: var(--c-level);
+}
+
+:is(.ai-hud, .ai-dock)[data-status='error'] :is(.ai-dot, .dock-dot) {
+  background-color: var(--c-bad);
+}
+
+.ai-hud[data-status='thinking'] .ai-dot,
+.ai-hud[data-status='loading'] .ai-dot {
+  animation: ai-pulse 1s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes ai-pulse {
+  from {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* —— 未读数（棋盘徽标 / 页签 / 细边上的红色小数字，元素同时带 .dd-badge.red） —— */
+.ai-chip-badge,
+.dock-badge {
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— 徽章配色（底色用淡色底，字色跟主题；框来自 .badge） —— */
+.badge.ai-model-badge,
+.badge.ai-assist-badge.advisor,
+.badge.ai-side.defend,
+.badge.tr-ops-badge,
+.badge.tr-instr-badge {
+  background-color: var(--tint-blue);
+  color: var(--info-text);
+}
+
+.badge.ai-bot-badge,
+.badge.ai-assist-badge {
+  background-color: var(--tint-amber);
+  color: var(--warn-text);
+  white-space: nowrap;
+}
+
+.badge.ai-side.attack,
+.badge.tr-ops-badge.has-bad {
+  background-color: var(--tint-red);
+  color: var(--bad-text-strong);
+}
+
+/* —— 数据小标：用量 / 计数 / 参数。内容是数字和标识符，用正文字体（等宽数字），不用手写体 —— */
+.tr-tot,
+.tr-ops-tot,
+.tr-chip,
+.tr-rail-count,
+.ai-feed-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: var(--surface-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* —— 批注条：左侧一道马克笔竖线 + 淡色底。--bar / --bar-bg 换颜色（默认蓝） —— */
+.tr-thinking,
+.tr-opg.kind-intent,
+.tr-opg.kind-auto,
+.tr-opg.kind-after,
+.tr-opg.kind-tool,
+.tr-instr,
+.ic-item,
+.ai-feed-instr,
+.ai-feed-item.side-attack,
+.ai-feed-item.side-defend {
+  border-left: var(--line-bold) solid var(--bar, var(--c-select));
+  border-radius: 0 var(--r-s) var(--r-s) 0;
+  background-color: var(--bar-bg, var(--tint-blue));
+}
+
+/* —— 拖动条（侧栏 / 思路栏左缘改宽、思路 | 操作 两栏之间）：铅笔灰小竖条，悬停 / 拖动时变蓝 —— */
+.dock-resizer,
+.dock-rail,
+.tr-resizer,
+.tr-rail {
+  display: none;
+}
+
+.ai-dock[data-mode='column'] .dock-resizer,
+.tr-panel[data-mode='column'] .tr-resizer {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 12px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.dock-resizer::after,
+.tr-resizer::after,
+.tr-splitter::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 4px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 2px;
+  background-color: var(--pencil-line);
+  transition: background-color var(--dur-s, 160ms) var(--ease-out, ease-out);
+}
+
+.dock-resizer:hover::after,
+.dock-resizer:focus-visible::after,
+.ai-dock.resizing .dock-resizer::after,
+.tr-resizer:hover::after,
+.tr-resizer:focus-visible::after,
+.tr-panel.resizing .tr-resizer::after,
+.tr-splitter:hover::after,
+.tr-splitter:focus-visible::after,
+.tr-panel.resizing .tr-splitter::after {
+  background-color: var(--c-select);
+}
+
+.ai-dock.resizing,
+.tr-panel.resizing {
+  user-select: none;
+}
+
+/* —— 细边：分栏收起后剩下的一条，点一下展开 —— */
+.ai-dock[data-mode='column'][data-open='0'] .dock-rail,
+.tr-panel[data-mode='column'][data-collapsed='1'] .tr-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) 0;
+  border: 0;
+  background-color: var(--surface-2);
+  color: inherit;
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  cursor: pointer;
+}
+
+.dock-rail-text,
+.tr-rail-text {
+  writing-mode: vertical-rl;
+  letter-spacing: 2px;
+}
+
+/* —— 代码 / 日志块：深底浅字（两套主题都是），等宽字体，外面一圈手抖框 —— */
+.ai-code pre,
+.tr-code {
+  margin: 0;
+  padding: var(--sp-2) 10px;
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  /* 深色底只铺到边框内侧，手抖墨线露在纸面上才看得见 */
+  background-color: var(--code-bg);
+  background-clip: padding-box;
+  color: var(--code-ink);
+  font-family: var(--ai-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 2;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* —— 说明框：铅笔虚线 + 凹下去的纸面 —— */
+.ai-note,
+.ai-model-picker {
+  padding: 10px var(--sp-3);
+  border: 2px dashed var(--pencil-line);
+  border-radius: var(--r-s);
+  background-color: var(--surface-2);
+}
+
+/* —— 出错 / 强警告：红色虚线手抖框 + 淡红底 —— */
+.ai-warn-strong,
+.ai-error,
+.ai-errors ul {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s-bad) var(--dd-bi-s);
+  background-color: var(--tint-red);
+  font-size: var(--fs-s);
+  line-height: 1.5;
+}
+
+/* ───────────── 设置页 ───────────── */
 .ai-loading {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-height: 160px;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
   color: var(--ink-muted);
 }
 
-.badge.ai-model-badge,
-.badge.ai-provider-badge {
-  background: var(--tint-blue);
-}
-
-.badge.ai-bot-badge {
-  background: var(--tint-amber);
-}
-
-/* ───────────── 设置页 ───────────── */
 .ai-card {
   display: grid;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .ai-card > h3 {
@@ -54,14 +333,16 @@
   min-width: 0;
 }
 
+/* 表单项下面的说明：正文字体（.field 本身是手写体） */
 .ai-field > small,
 .ai-field .ai-list-msg {
-  font-weight: 400;
+  font-family: var(--font-body);
   line-height: 1.45;
 }
 
 .ai-label {
-  font-size: 13px;
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
   color: var(--ink-muted);
 }
 
@@ -71,39 +352,31 @@
   gap: 10px;
 }
 
+/* 角色卡片：选中 = 蓝虚线框 + 淡蓝底 */
 .ai-role {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   min-height: 72px;
-  padding: 12px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: var(--sp-3);
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame) var(--dd-bi);
+  background-color: var(--surface);
   color: inherit;
-  font: inherit;
+  font-family: var(--font-body);
   text-align: left;
   cursor: pointer;
-  transition:
-    transform var(--dur-xs) var(--ease-out),
-    background-color var(--dur-s) var(--ease-out),
-    box-shadow var(--dur-s) var(--ease-out);
+  transition: transform var(--dur-xs) var(--ease-out);
 }
 
 .ai-role:active {
-  transform: translateY(2px);
+  transform: translate(1px, 2px);
 }
 
 .ai-role.on {
-  background: var(--tint-yellow);
-  box-shadow: var(--shadow);
-}
-
-.ai-role:focus-visible,
-.ai-chip:focus-visible,
-.ai-code pre:focus-visible {
-  outline: 3px solid rgba(79, 163, 224, 0.75);
-  outline-offset: 2px;
+  border-image: var(--dd-frame-sel) var(--dd-bi);
+  background-color: var(--c-select-tint);
 }
 
 .ai-role > .gi {
@@ -116,6 +389,12 @@
   display: grid;
   gap: 2px;
   min-width: 0;
+}
+
+.ai-role-text b {
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
+  font-weight: 400;
 }
 
 .ai-role-text small {
@@ -149,7 +428,7 @@
 
 .ai-os {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 8px;
+  margin-bottom: var(--sp-2);
 }
 
 .ai-tabs {
@@ -162,14 +441,14 @@
   display: grid;
   /* 单列且允许收缩：否则长命令（.ai-code pre）把整列撑宽，窄屏横向溢出 */
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--sp-3);
   min-width: 0;
 }
 
 .ai-inline {
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 
@@ -190,17 +469,13 @@
 /* 中转服务：可搜索、按家族分组的模型列表 */
 .ai-model-picker {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
-  padding: 10px 12px;
-  border: 1.5px dashed var(--border-faint);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
 }
 
 .ai-model-groups {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
   max-height: 260px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -208,8 +483,10 @@
 
 .ai-model-family {
   display: block;
-  margin-bottom: 4px;
-  font-size: 13px;
+  margin-bottom: var(--sp-1);
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+  font-weight: 400;
 }
 
 .ai-model-chips {
@@ -218,64 +495,56 @@
   gap: 6px;
 }
 
+/* 模型名是标识符：等宽字体；框用小号手抖框，当前模型 = 蓝虚线框 + 淡蓝底 */
 .ai-model-chip {
   max-width: 100%;
+  /* 32px：一屏要排几十个模型名，比 44px 的按钮矮（原有尺寸，没有再缩小） */
   min-height: 32px;
-  padding: 4px 10px;
-  border: 1.5px solid var(--border-faint);
-  border-radius: var(--radius-s);
-  background: var(--surface);
+  padding: var(--sp-1) 10px;
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
   color: inherit;
-  font: inherit;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--ai-mono);
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
   text-align: left;
   cursor: pointer;
 }
 
-.ai-model-chip:hover {
-  border-color: var(--border);
-}
-
-.ai-model-chip:focus-visible {
-  outline: 2px solid var(--border);
-  outline-offset: 2px;
-}
-
 .ai-model-chip.on {
-  border-color: var(--border);
-  background: var(--pencil);
-  font-weight: 700;
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  background-color: var(--c-select-tint);
 }
 
 .ai-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
+  gap: var(--sp-3) var(--sp-4);
   align-items: start;
 }
 
-.ai-note {
-  padding: 10px 12px;
-  border: 1.5px dashed var(--border-faint);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+.ai-note b {
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  font-weight: 400;
 }
 
 .ai-note p {
-  margin: 4px 0 0;
+  margin: var(--sp-1) 0 0;
   line-height: 1.5;
 }
 
+/* 提醒：便利贴黄的一条（不旋转，里面是多行说明） */
 .ai-warn {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--radius-s);
-  background: var(--tint-yellow);
-  font-size: 13px;
+  padding: var(--sp-2) 10px;
+  border-radius: var(--r-s);
+  background-color: var(--sticky);
+  font-size: var(--fs-s);
   line-height: 1.5;
 }
 
@@ -286,15 +555,11 @@
   margin-top: 1px;
 }
 
+/* 强警告：红笔 */
 .ai-warn-strong {
-  margin: 0;
-  padding: 8px 10px;
-  border: 1.5px solid var(--red);
-  border-radius: var(--radius-s);
-  background: var(--tint-red);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.5;
+  color: var(--bad-text-strong);
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
 }
 
 .ai-step {
@@ -303,7 +568,7 @@
 }
 
 .ai-step > p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--sp-1);
 }
 
 .ai-code {
@@ -316,19 +581,7 @@
 .ai-code pre {
   flex: 1 1 0;
   min-width: 0;
-  margin: 0;
-  padding: 8px 10px;
   overflow-x: auto;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-s);
-  background: var(--code-bg);
-  color: var(--code-ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.5;
-  white-space: pre;
-  -webkit-user-select: text;
-  user-select: text;
 }
 
 .ai-code .ai-copy {
@@ -336,11 +589,13 @@
   align-self: flex-start;
 }
 
+/* 可展开的说明（接入指南 / 渠道设置 / 高级设置）：小号手抖框，标题用手写体 */
 .ai-guide,
 .ai-guide-item {
-  border: 1.5px solid var(--border-faint);
-  border-radius: var(--radius-s);
-  background: var(--surface);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
 }
 
 .ai-guide > summary,
@@ -348,10 +603,11 @@
 .ai-feed > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-height: 44px;
-  padding: 6px 12px;
-  font-weight: 800;
+  padding: 6px var(--sp-3);
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
   cursor: pointer;
   list-style: none;
 }
@@ -369,8 +625,8 @@
   width: 8px;
   height: 8px;
   margin-left: auto;
-  border-right: 2.5px solid var(--border);
-  border-bottom: 2.5px solid var(--border);
+  border-right: var(--line) solid var(--border);
+  border-bottom: var(--line) solid var(--border);
   transform: rotate(-45deg);
   transition: transform var(--dur-s) var(--ease-out);
 }
@@ -389,23 +645,23 @@
 
 .ai-guide-body {
   display: grid;
-  gap: 8px;
-  padding: 0 12px 12px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3) var(--sp-3);
 }
 
 .ai-guide-item {
-  background: var(--surface-2);
+  background-color: var(--surface-2);
 }
 
 .ai-guide-item > .ai-step {
-  padding: 0 12px 10px;
+  padding: 0 var(--sp-3) 10px;
 }
 
 .ai-test-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--sp-2) var(--sp-3);
 }
 
 .ai-diag:empty,
@@ -413,13 +669,15 @@
   display: none;
 }
 
+/* 连接测试结果：等待 = 墨线框，通过 = 绿虚线，要注意 = 黄底，失败 = 红虚线 */
 .ai-diag-card {
   display: grid;
   gap: 6px;
-  padding: 10px 12px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  padding: 10px var(--sp-3);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface-2);
   line-height: 1.5;
   animation: ai-pop var(--dur-m) var(--ease-out) both;
 }
@@ -431,36 +689,39 @@
 }
 
 .ai-diag-card.good {
-  background: var(--tint-green);
+  border-image: var(--dd-frame-s-good) var(--dd-bi-s);
+  background-color: var(--tint-green);
 }
 
 .ai-diag-card.warn {
-  background: var(--tint-yellow);
+  background-color: var(--tint-yellow);
 }
 
 .ai-diag-card.bad {
-  background: var(--tint-red);
+  border-image: var(--dd-frame-s-bad) var(--dd-bi-s);
+  background-color: var(--tint-red);
 }
 
 .ai-diag-card p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-s);
 }
 
-.ai-diag-err {
+/* 服务端返回的原始报错：等宽、可换行 */
+.ai-diag-card .ai-diag-err {
   overflow-wrap: anywhere;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px !important;
+  font-family: var(--ai-mono);
+  font-size: var(--fs-xs);
 }
 
 .ai-diag-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--sp-1) 14px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--fs-s);
   font-weight: 700;
 }
 
@@ -484,13 +745,6 @@
   color: var(--ink-muted);
 }
 
-@keyframes ai-pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
 .ai-bridge-form {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
@@ -500,7 +754,7 @@
 
 .ai-bridge-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-code-input {
@@ -508,13 +762,15 @@
   letter-spacing: 0.12em;
 }
 
+/* 桥接状态：一句话，手写体；成功绿、失败红笔 */
 .ai-bridge-msg {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 6px var(--sp-2);
   margin: 0;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
   line-height: 1.5;
 }
 
@@ -534,22 +790,19 @@
 
 .ai-bridge-msg small {
   flex-basis: 100%;
-  font-weight: 400;
+  font-family: var(--font-body);
 }
 
 .ai-errors ul {
-  margin: 0;
-  padding: 10px 12px 10px 28px;
-  border: var(--bw) solid var(--red);
-  border-radius: var(--radius-s);
-  background: var(--tint-red);
+  padding-left: 28px;
+  color: var(--bad-text-strong);
   font-weight: 700;
 }
 
 .ai-summary {
   margin: 0;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-s);
   overflow-wrap: anywhere;
 }
 
@@ -557,86 +810,100 @@
   margin: 0;
 }
 
-/* 菜单卡片上的小标 */
-.menu-btn .badge.ai-new {
-  margin-left: auto;
-  background: var(--tint-blue);
-}
-
 /* ───── 我的模型（多渠道多模型选择） ───── */
 .ai-picker {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
   margin-bottom: 10px;
 }
+
 .ai-pick-filter {
   flex: 1;
   min-width: 0;
 }
+
 .ai-pick-list {
   display: grid;
   gap: 2px;
   max-height: 320px;
   overflow-y: auto;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  padding: var(--sp-1);
+  border: var(--line) solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
 }
+
 .ai-pick-group {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 6px 2px;
-  font-size: 0.85em;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 6px 2px;
+  font-size: var(--fs-s);
 }
+
 .ai-pick-group b {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-hand);
+  font-weight: 400;
 }
+
+/* 一行一个模型；当前模型 = 淡蓝底 + 左侧蓝色竖线 */
 .ai-pick-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  border-radius: 8px;
+  gap: var(--sp-1);
+  border-left: var(--line-bold) solid transparent;
+  border-radius: 0 var(--r-s) var(--r-s) 0;
 }
+
 .ai-pick-row.on {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  box-shadow: inset 3px 0 0 var(--accent);
+  border-left-color: var(--c-select);
+  background-color: var(--c-select-tint);
 }
+
 .ai-pick-btn {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 10px;
   border: 0;
+  border-radius: var(--r-s);
   background: none;
   color: inherit;
-  font: inherit;
+  font-family: var(--font-body);
   text-align: left;
   cursor: pointer;
-  border-radius: 8px;
 }
-.ai-pick-btn:hover {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+
+@media (hover: hover) {
+  .ai-pick-btn:hover {
+    background-color: rgb(var(--ink-rgb) / 0.08);
+  }
 }
+
 .ai-pick-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.92em;
+  font-family: var(--ai-mono);
+  font-size: var(--fs-s);
 }
+
+/* 第一行是「离线演示」，不是模型名 */
 .ai-pick-row:first-child .ai-pick-name {
-  font-family: inherit;
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
 }
+
 .ai-pick-x {
   flex: none;
   display: grid;
@@ -644,42 +911,41 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--ink);
   opacity: 0.45;
   cursor: pointer;
 }
+
 .ai-pick-x:hover,
 .ai-pick-x:focus-visible {
   opacity: 1;
-  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  background-color: var(--tint-red);
 }
+
 .ai-pick-x .gi {
   width: 14px;
   height: 14px;
 }
+
 .ai-pick-del {
   border: 0;
   background: none;
-  color: var(--bad);
-  font: inherit;
-  font-size: 0.9em;
+  color: var(--bad-text);
+  font-size: var(--fs-s);
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   cursor: pointer;
-  opacity: 0.75;
 }
+
 .ai-pick-del:hover,
 .ai-pick-del:focus-visible {
-  opacity: 1;
   text-decoration: underline;
 }
+
 .ai-pick-empty {
   margin: 2px 10px 6px;
-}
-.ai-ch-editor > summary {
-  font-weight: 600;
 }
 
 @media (max-width: 560px) {
@@ -743,11 +1009,11 @@
   filter: grayscale(0.4);
 }
 
-/* ───────────── 对局：AI 面板 ───────────── */
+/* ───────────── 对局：棋盘左上角的 AI 徽标 ───────────── */
 .ai-hud {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: var(--sp-2);
+  left: var(--sp-2);
   z-index: 6;
   display: flex;
   flex-direction: column;
@@ -765,38 +1031,29 @@
   display: none;
 }
 
-.ai-chip {
-  display: inline-flex;
+.ai-chip-row {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   max-width: 100%;
-  min-height: 36px;
-  padding: 4px 12px 4px 10px;
-  border: var(--bw) solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: 0 2px 0 var(--shadow-color);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform var(--dur-xs) var(--ease-out);
+}
+
+/* 徽标本体是 .dd-btn.sm（手抖框 + 排线阴影 + 按压反馈），这里只管里面的排版 */
+.ai-chip {
+  position: relative;
+  gap: var(--sp-2);
+  max-width: 100%;
+  padding: 0 var(--sp-3) 0 10px;
+  font-size: var(--fs-s);
 }
 
 /* 触屏上把可点范围补到 44px */
-.ai-chip::before {
+.ai-chip::before,
+.tr-toggle::before {
   content: '';
   position: absolute;
   inset: -4px;
-}
-
-.ai-chip {
-  position: relative;
-}
-
-.ai-chip:active {
-  transform: translateY(2px);
 }
 
 .ai-chip-text {
@@ -807,7 +1064,8 @@
 
 .ai-chip-usage {
   flex: none;
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
 }
@@ -816,88 +1074,63 @@
   display: none;
 }
 
-.ai-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid var(--border);
-  border-radius: 50%;
-  background: var(--accent);
+/* AI 侧栏 / 抽屉打开时它自己有状态点和用量：棋盘左上角的 AI 徽标收起，不挡出怪的第一行 */
+.ai-hud[data-open='1'] .ai-chip-row {
+  display: none;
 }
 
-.ai-hud[data-status='thinking'] .ai-dot,
-.ai-hud[data-status='loading'] .ai-dot {
-  background: var(--blue);
-  animation: ai-pulse 1s var(--ease-in-out) infinite alternate;
-}
-
-.ai-hud[data-status='acting'] .ai-dot {
-  background: var(--gold-l);
-}
-
-.ai-hud[data-status='paused'] .ai-dot,
-.ai-hud[data-status='stopped'] .ai-dot,
-.ai-hud[data-status='over'] .ai-dot {
-  background: var(--neutral);
-}
-
-.ai-hud[data-status='fallback'] .ai-dot {
-  background: var(--orange);
-}
-
-.ai-hud[data-status='error'] .ai-dot {
-  background: var(--red);
-}
-
-@keyframes ai-pulse {
-  from {
-    opacity: 0.35;
-    transform: scale(0.8);
+/* 手机：徽标更小，只留状态点和状态文字（用量在侧栏里看） */
+@media (max-width: 600px), (max-height: 500px) {
+  .ai-chip {
+    min-height: 30px;
+    gap: 6px;
+    padding: 0 10px 0 var(--sp-2);
+    font-size: var(--fs-xs);
   }
-  to {
-    opacity: 1;
-    transform: scale(1.15);
+
+  .ai-chip-usage {
+    display: none;
   }
 }
 
+/* ───────────── 对局：「AI 状态」页（放在侧栏里，外框由侧栏给） ───────────── */
 .ai-panel {
   display: grid;
   gap: 10px;
   width: 100%;
-  max-height: min(64vh, 520px);
-  padding: 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
-  animation: ai-pop var(--dur-m) var(--ease-out) both;
 }
 
 .ai-panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-panel-title {
   display: grid;
+  justify-items: start;
+  gap: 2px;
   min-width: 0;
+}
+
+/* 面板标题：手写体 + 荧光笔划线 */
+.ai-panel-title b {
+  padding: 0 var(--sp-1);
+  margin: 0 calc(var(--sp-1) * -1);
+  background-image: linear-gradient(transparent 58%, var(--hl) 58%, var(--hl) 94%, transparent 94%);
+  font-family: var(--font-hand);
+  font-size: var(--fs-l);
+  font-weight: 400;
 }
 
 .ai-panel-title small {
   overflow-wrap: anywhere;
 }
 
-.ai-close {
-  flex: none;
-}
-
 .ai-status-line {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-s);
   line-height: 1.45;
 }
 
@@ -909,25 +1142,28 @@
 .ai-usage-nums {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 13px;
+  gap: var(--sp-1) 14px;
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
 }
 
+/* 预算条：和 .dd-bar 同一个样子（小号手抖框 + 斜纹填充）；填充用 scaleX 而不是 width，所以单写 */
 .ai-budget {
   position: relative;
-  height: 10px;
+  height: 12px;
   overflow: hidden;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  border-image: var(--dd-frame-s) var(--dd-bi-s);
+  background-color: var(--surface);
 }
 
 .ai-budget-fill {
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--accent);
+  background-color: var(--c-select);
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.5) 0 3px, transparent 3px 6px);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--dur-l) var(--ease-out);
@@ -937,50 +1173,48 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 1.5px;
-  background: var(--inverse);
+  width: 2px;
+  background-color: var(--inverse);
   opacity: 0.45;
+}
+
+.ai-budget[data-level='mid'] .ai-budget-fill {
+  background-color: var(--c-primary);
+}
+
+.ai-budget[data-level='high'] .ai-budget-fill {
+  background-color: var(--c-level);
+}
+
+.ai-budget[data-level='out'] .ai-budget-fill {
+  background-color: var(--c-bad);
 }
 
 .ai-budget-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--sp-1) var(--sp-2);
 }
 
-.ai-mode-chip {
-  font-size: 12px;
-}
-
+/* 预算用完的询问：橙色批注 */
 .ai-budget-ask {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: var(--bw) solid var(--orange);
-  border-radius: var(--radius-s);
+  gap: var(--sp-2);
+  padding: 10px var(--sp-3);
+  border: 2px dashed var(--c-level);
+  border-radius: var(--r-s);
+  background-color: var(--tint-amber);
 }
 
 .ai-budget-ask p {
   margin: 0;
 }
 
-.ai-budget[data-level='mid'] .ai-budget-fill {
-  background: var(--gold);
-}
-
-.ai-budget[data-level='high'] .ai-budget-fill {
-  background: var(--orange);
-}
-
-.ai-budget[data-level='out'] .ai-budget-fill {
-  background: var(--red);
-}
-
 .ai-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-controls .btn {
@@ -991,15 +1225,10 @@
 
 .ai-error {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: var(--bw) solid var(--red);
-  border-radius: var(--radius-s);
-  background: var(--tint-red);
-  font-size: 13px;
-  line-height: 1.5;
+  gap: var(--sp-2);
 }
 
+/* 报错原文来自模型 / 网络：正文字体，可换行 */
 .ai-error p {
   margin: 0;
   overflow-wrap: anywhere;
@@ -1008,23 +1237,16 @@
 .ai-error-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
+/* 决策流 */
 .ai-feed {
-  border-top: 1.5px solid var(--border-faint);
+  border-top: 2px dashed var(--pencil-line);
 }
 
 .ai-feed > summary {
-  padding: 4px 0;
-}
-
-.ai-feed-count {
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  padding: var(--sp-1) 0;
 }
 
 .ai-feed-count:empty {
@@ -1041,30 +1263,36 @@
 
 .ai-feed-list:empty::after {
   content: '还没有决策';
-  font-size: 13px;
+  font-size: var(--fs-s);
   color: var(--ink-muted);
 }
 
 .ai-feed-item {
   display: grid;
   gap: 3px;
-  padding: 8px 10px;
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
-  font-size: 13px;
+  padding: var(--sp-2) 10px;
+  border-radius: var(--r-s);
+  background-color: var(--surface-2);
+  font-size: var(--fs-s);
   line-height: 1.45;
   animation: ai-pop var(--dur-m) var(--ease-out) both;
 }
 
 .ai-feed-item.by-bot {
-  background: var(--tint-amber);
+  background-color: var(--tint-amber);
 }
 
 .ai-feed-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.ai-feed-head b {
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  font-weight: 400;
 }
 
 .ai-feed-item p {
@@ -1092,11 +1320,10 @@
   color: var(--bad-text-strong);
 }
 
-/* 军师建议卡片：始终可见，不用打开面板 */
+/* 军师建议：一张便利贴（在「AI 状态」页里） */
 .ai-suggest {
   display: grid;
-  gap: 6px;
-  width: 100%;
+  gap: var(--sp-2);
 }
 
 .ai-suggest:empty {
@@ -1106,12 +1333,14 @@
 .ai-suggest-card {
   display: grid;
   gap: 6px;
-  padding: 10px 12px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--tint-blue);
-  box-shadow: 0 2px 0 var(--shadow-color);
-  font-size: 13px;
+  /* 右下各留 5px 给便利贴的错位投影（不带模糊），不让它被侧栏裁掉 */
+  margin: 0 5px 5px 0;
+  padding: 10px var(--sp-3);
+  background-color: var(--sticky);
+  box-shadow:
+    2px 3px 0 rgb(var(--shadow-rgb) / 0.16),
+    5px 7px 0 rgb(var(--shadow-rgb) / 0.08);
+  font-size: var(--fs-s);
   line-height: 1.45;
   animation: ai-pop var(--dur-m) var(--ease-spring) both;
   transition:
@@ -1135,6 +1364,12 @@
   gap: 6px;
 }
 
+.ai-suggest-head b {
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  font-weight: 400;
+}
+
 .ai-suggest-head .gi {
   width: 18px;
   height: 18px;
@@ -1142,7 +1377,7 @@
 
 .ai-suggest-acts {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1152,7 +1387,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
   font-weight: 700;
 }
 
@@ -1180,60 +1415,6 @@
   margin-left: auto;
 }
 
-.game[data-layout='portrait'] .ai-suggest-card {
-  padding: 8px 10px;
-  gap: 4px;
-}
-
-.game[data-layout='portrait'] .ai-suggest-card > p {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: 12px;
-}
-
-/* 手机 / 紧凑横屏：面板变成底部抽屉 */
-.game[data-layout='portrait'] .ai-panel,
-.game[data-compact] .ai-panel {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  width: auto;
-  max-height: min(62dvh, 560px);
-  padding: 14px 14px calc(14px + var(--sab));
-  padding-left: calc(14px + var(--sal));
-  padding-right: calc(14px + var(--sar));
-  border-width: var(--bw) 0 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-  box-shadow: 0 -6px 18px rgb(var(--shadow-rgb) / 0.22);
-  animation-name: ai-drawer;
-}
-
-.game[data-compact] .ai-panel {
-  left: auto;
-  width: min(360px, 60vw);
-  max-height: 100dvh;
-  top: 0;
-  border-width: 0 0 0 var(--bw);
-  border-radius: 0;
-  padding-top: calc(12px + var(--sat));
-  animation-name: ai-pop;
-}
-
-@keyframes ai-drawer {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-.game[data-layout='portrait'] .ai-hud {
-  width: min(300px, calc(100% - 16px));
-}
-
 /* ───────────── 结算报告 ───────────── */
 .ai-report-badges {
   display: flex;
@@ -1254,7 +1435,7 @@
 }
 
 .ai-submit p {
-  margin: 4px 0 0;
+  margin: var(--sp-1) 0 0;
 }
 
 .ai-replay {
@@ -1281,17 +1462,15 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
 }
 
 .leaderboard-screen .lb-mode-tabs .seg {
-  padding-left: 4px;
-  padding-right: 4px;
+  padding-left: var(--sp-1);
+  padding-right: var(--sp-1);
 }
 
 /* ───────────── AI 助手（对局里的 AI 按钮 / 菜单 / 模型设置弹窗 / 公平性标记） ───────────── */
 .ai-btn {
   position: relative;
-  gap: 4px;
-  padding: 0 10px 0 8px;
-  font-size: 14px;
-  font-weight: 900;
+  gap: var(--sp-1);
+  padding: 0 10px 0 var(--sp-2);
   letter-spacing: 0.02em;
 }
 
@@ -1300,25 +1479,23 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   height: 22px;
 }
 
-.ai-btn.on {
-  background: var(--tint-blue);
-}
-
-.ai-btn.on[data-role='player'] {
-  background: var(--tint-yellow);
-}
-
-/* 有 AI 在场：右上角一个小圆点（窄屏隐藏顶栏标记时仍能看出来） */
-.ai-btn.on::after {
+/* 有 AI 在场（.btn.on = 蓝虚线框 + 淡蓝底）：右上角再加一个绿色圆点，窄屏隐藏顶栏标记时仍能看出来；
+ * 本局已记为 AI 协助、但 AI 已停用：留一个橙色圆点 */
+.ai-btn.on::after,
+.game.ai-assisted .ai-btn:not(.on)::after {
   content: '';
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 8px;
-  height: 8px;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--good);
-  box-shadow: 0 0 0 1.5px var(--surface);
+  background-color: var(--c-good);
+}
+
+.game.ai-assisted .ai-btn:not(.on)::after {
+  background-color: var(--c-level);
 }
 
 .ai-btn.busy .gi {
@@ -1331,19 +1508,11 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   }
 }
 
-.badge.ai-assist-badge {
-  background: var(--tint-amber);
-  white-space: nowrap;
-}
-
-.badge.ai-assist-badge.advisor {
-  background: var(--tint-blue);
-}
-
 .ai-top-badge.idle {
   opacity: 0.7;
 }
 
+/* AI 按钮的下拉菜单：浮在对局上面，手抖框 + 排线阴影 */
 .ai-menu {
   position: absolute;
   z-index: 40;
@@ -1351,10 +1520,10 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   padding: 6px;
   display: grid;
   gap: 2px;
-  border: var(--bw) solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border: var(--line-bold) solid transparent;
+  border-radius: var(--r-m);
+  border-image: var(--dd-frame-shadow) var(--dd-bi-shadow);
+  background-color: var(--surface);
   transform-origin: top right;
   animation: ai-menu-in var(--dur-s, 0.16s) var(--ease-out, ease-out);
 }
@@ -1372,12 +1541,12 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
+  padding: var(--sp-2) 10px;
+  border: 2px solid transparent;
+  border-radius: var(--r-s);
+  background-color: transparent;
   color: inherit;
-  font: inherit;
+  font-size: var(--fs-m);
   text-align: left;
   cursor: pointer;
 }
@@ -1387,18 +1556,20 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   height: 22px;
 }
 
-.ai-menu-item:hover:not(:disabled),
-.ai-menu-item:focus-visible {
-  background: var(--surface-hi);
+@media (hover: hover) {
+  .ai-menu-item:hover:not(:disabled) {
+    background-color: var(--surface-2);
+  }
 }
 
 .ai-menu-item:focus-visible {
-  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 
+/* 当前角色 = 蓝虚线框 + 淡蓝底 */
 .ai-menu-item.on {
-  background: var(--tint-yellow);
+  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  background-color: var(--c-select-tint);
 }
 
 .ai-menu-item:disabled {
@@ -1414,19 +1585,20 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
 
 .ai-menu-text small {
   color: var(--ink-muted);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
   line-height: 1.35;
 }
 
 .ai-menu-sep {
-  height: 1.5px;
+  height: 0;
   margin: 2px 6px;
-  background: var(--border-faint);
+  border-top: 2px dashed var(--pencil-line);
 }
 
 .ai-menu-note {
-  margin: 4px 8px 2px;
-  font-size: 12px;
+  margin: var(--sp-1) var(--sp-2) 2px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--ink-muted);
 }
@@ -1445,7 +1617,7 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
 .ai-config-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-config-head > .gi {
@@ -1456,16 +1628,17 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
 .ai-config-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 18px;
+  font-size: var(--fs-l);
 }
 
 .ai-config-scroll {
   display: grid;
-  gap: 12px;
+  gap: var(--sp-3);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2px;
+  /* 给里面卡片的排线阴影留位置（否则被滚动容器裁掉） */
+  padding: 2px var(--sp-2) var(--sp-2) 2px;
 }
 
 .ai-config-foot {
@@ -1473,7 +1646,7 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 12px;
+  gap: var(--sp-2) var(--sp-3);
 }
 
 .ai-config-foot .ai-summary {
@@ -1504,7 +1677,7 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
 
 .ai-offer-actions {
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 /* 结算 / 上传区 / 排行榜 / 设置里的说明 */
@@ -1517,28 +1690,18 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   margin: 6px 0 0;
 }
 
-.ai-assist-note .os-line {
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-.ai-assist-note p {
-  margin: 4px 0 0;
-}
-
 .lb-ai-toggle {
-  margin: 4px 0;
+  margin: var(--sp-1) 0;
 }
 
 .board-table .score .ai-assist-badge {
   margin-left: 6px;
-  font-size: 11px;
 }
 
 .ai-assist-section h3 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-assist-section h3 .gi {
@@ -1571,67 +1734,45 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   gap: 2px;
 }
 
-/* 本局已记为 AI 协助、但 AI 已停用：按钮上留一个琥珀色圆点 */
-.game.ai-assisted .ai-btn:not(.on)::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--warn);
-  box-shadow: 0 0 0 1.5px var(--surface);
+.ai-assist-list li b {
+  font-family: var(--font-hand);
+  font-size: var(--fs-m);
+  font-weight: 400;
 }
 
 /* 手填价格（高级设置）：四个小输入框一行排开，窄屏自动换行 */
 .ai-price-inputs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-price-field {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 /* ───────────── 中心策略（文档 10 §20） ───────────── */
 .ai-doctrines {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
 }
+
 .ai-doctrines .seg {
   min-width: 0;
   text-align: center;
   overflow-wrap: anywhere;
 }
-.ai-doctrines .seg.suggested {
-  outline: 2px dashed var(--accent, currentColor);
-  outline-offset: -3px;
+
+/* AI 建议的策略：绿色虚线框（没选中时才显示，选中仍是蓝色） */
+.ai-doctrines .seg.suggested:not(.on) {
+  border-image: var(--dd-frame-s-good) var(--dd-bi-s);
 }
+
 .ai-doctrine-desc {
   margin: 6px 0 2px;
   min-height: 1.4em;
 }
+
 .ai-doctrine-match:empty {
   display: none;
-}
-
-/* AI 侧栏 / 抽屉打开时它自己有状态点和用量：棋盘左上角的 AI 徽标收起，不挡出怪的第一行 */
-.ai-hud[data-open='1'] .ai-chip-row {
-  display: none;
-}
-
-/* 手机：徽标更小，只留状态点和状态文字（用量在侧栏里看） */
-@media (max-width: 600px), (max-height: 500px) {
-  .ai-chip {
-    min-height: 30px;
-    gap: 6px;
-    padding: 2px 10px 2px 8px;
-    font-size: 12px;
-  }
-
-  .ai-chip-usage {
-    display: none;
-  }
 }

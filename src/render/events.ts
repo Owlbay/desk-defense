@@ -6,7 +6,7 @@ import type { EnemyLayer } from './enemies';
 import type { FieldLayer } from './field';
 import { BOARD_H, BOARD_W, CELL } from './layout';
 import type { ShakeMode } from './motion';
-import { C, ENEMY_COLOR, TOWER_COLOR } from './palette';
+import { C, D, ENEMY_COLOR, TOWER_COLOR } from './palette';
 import type { SwatterLayer } from './swatter';
 import type { TowerLayer } from './towers';
 
@@ -134,8 +134,8 @@ export class EventFx {
           // 暴击：大数字 + 白闪 + 只冻结这个敌人 2–3 帧
           fx.damage(ev.enemyUid, hx + (Math.random() - 0.5) * 6, y - 5, amt, 'crit');
           fx.disc(hx, hy, 10, C.white, 0.1, true, 0.9);
-          fx.ring(hx, hy, 3, 17, C.goldLight, 0.2, 2.5);
-          fx.sparks(hx, hy, C.goldLight, 6);
+          fx.ring(hx, hy, 3, 17, D.orange, 0.2, 2.5);
+          fx.sparks(hx, hy, D.red, 6);
           this.enemies.hitStop(ev.enemyUid, 0.045);
         } else if (ev.kind === 'dot') {
           if (amt > 0) fx.damage(ev.enemyUid, hx, y, amt, 'dot');
@@ -144,7 +144,8 @@ export class EventFx {
         if (ev.kind !== 'dot' && this.fireTick === st.tick) {
           for (let i = 0; i < this.fireN; i++) {
             if (Math.abs(this.fireX[i] - ev.x) + Math.abs(this.fireY[i] - ev.y) < 0.4) {
-              fx.sparks(hx, hy, this.fireC[i], 3, this.fireA[i], 1.5, 95);
+              // 命中：红笔画的几道放射短线
+              fx.sparks(hx, hy, D.red, 3, this.fireA[i], 1.5, 95);
               break;
             }
           }

@@ -4,16 +4,16 @@ import type { Session } from '../game/Session';
 import { t } from '../i18n';
 import { Ambience } from './ambience';
 import { ArtAtlas } from './assets';
-import { boardKey, drawBoard, obstacleKey } from './background';
+import { boardKey, drawBoard, obstacleKey, pathsKey } from './background';
 import type { RenderCtx } from './ctx';
 import { EnemyLayer } from './enemies';
 import { EventFx } from './events';
 import { FieldLayer } from './field';
 import { Fx } from './fx';
 import { BoardInput } from './input';
-import { BOARD_H, BOARD_W, CELL, DEPTH, type Quality } from './layout';
+import { BOARD_H, BOARD_W, CELL, DEPTH, type Quality, VIEW_H, VIEW_W } from './layout';
 import { CameraRig, readReducedMotion } from './motion';
-import { B, C, FONT, hex, onBoardTheme } from './palette';
+import { B, C, D, handFont, hex, onBoardTheme } from './palette';
 import { ShotLayer } from './shots';
 import { ensureSprites } from './sprites';
 import { SwatterLayer } from './swatter';
@@ -45,7 +45,7 @@ export class Board {
   private field: FieldLayer | null = null;
   private swatter: SwatterLayer | null = null;
   private ambience: Ambience | null = null;
-  /** 静态桌面：画进 Graphics（不入显示列表），再烘焙到 RenderTexture，避免每帧重新细分几何 */
+  /** 静态底板（纸面、格线、路径纸带、杂物、线框）：画进 Graphics（不入显示列表），再烘焙到 RenderTexture，避免每帧重新细分几何 */
   private bg: Phaser.GameObjects.Graphics | null = null;
   private bgRT: Phaser.GameObjects.RenderTexture | null = null;
   private bgZoom = 0;
@@ -135,7 +135,7 @@ export class Board {
     this.input = new BoardInput(ctx, canvas, (cx, cy) => this.clientToWorld(cx, cy), this.field);
     this.loading = scene.add
       .text(BOARD_W / 2, BOARD_H / 2, t('ui.render.loading'), {
-        fontFamily: FONT,
+        fontFamily: handFont(),
         fontSize: '16px',
         fontStyle: 'bold',
         color: hex(B.line),
@@ -177,7 +177,10 @@ export class Board {
     const st = this.session.world.state;
     const grid = st.grid;
     const hidden = this.field?.hiddenObstacles;
-    let key = boardKey(grid, st.spawners, hidden);
+    // 路径纸带按实际寻路结果画：建塔 / 卖塔 / 地形变化都会让 grid.version 变，这里才重算一次
+    const paths = this.session.world.currentPaths();
+    const pk = pathsKey(paths);
+    let key = boardKey(grid, st.spawners, hidden) + pk;
     if (!force && key === this.bgKey) return;
     // 障碍物差异
     const next = new Map<string, (typeof grid.obstacles)[number]>();
@@ -187,12 +190,12 @@ export class Board {
       const removed = [...this.bgObstacles].filter(([k]) => !next.has(k)).map(([, o]) => o);
       if (added.length || removed.length) {
         this.field.terrainDiff(added, removed);
-        key = boardKey(grid, st.spawners, hidden);
+        key = boardKey(grid, st.spawners, hidden) + pk;
       }
     }
     this.bgObstacles = next;
     this.bgKey = key;
-    drawBoard(this.bg, grid, st.spawners, hidden);
+    drawBoard(this.bg, grid, st.spawners, hidden, paths);
     this.bakeBackground(true);
   }
 
@@ -203,7 +206,8 @@ export class Board {
   private bakeBackground(force = false): void {
     const scene = this.scene;
     if (!scene || !this.bg || !this.ctx) return;
-    const M = 10;
+    // 四周留边：线框和外侧排线阴影画在棋盘范围之外
+    const M = 18;
     const maxTex = 4096;
     const z = Math.max(0.25, Math.min(this.ctx.zoom, maxTex / (BOARD_H + 2 * M)));
     if (!force && Math.abs(z - this.bgZoom) < 0.01) return;
@@ -231,7 +235,7 @@ export class Board {
     const cv = this.game.canvas;
     cv.style.width = `${this.cssW}px`;
     cv.style.height = `${this.cssH}px`;
-    this.boardScale = Math.min(this.cssW / BOARD_W, this.cssH / BOARD_H);
+    this.boardScale = Math.min(this.cssW / VIEW_W, this.cssH / VIEW_H);
     const zoom = Math.max(0.05, this.boardScale * this.dpr);
     const cam = this.scene.cameras.main;
     cam.setSize(w, h);
@@ -322,15 +326,15 @@ export class Board {
     if (caffeineUntil > now) {
       const k = Math.min(1, (caffeineUntil - now) / 0.6);
       const a = (0.07 + 0.03 * Math.sin(this.ctx!.vtime * 4)) * k;
-      g.fillStyle(C.lamp, a);
-      g.fillRoundedRect(0, 0, BOARD_W, BOARD_H, 12);
-      g.lineStyle(6, C.coffee, 0.35 * k);
-      g.strokeRoundedRect(3, 3, BOARD_W - 6, BOARD_H - 6, 10);
+      g.fillStyle(D.orange, a);
+      g.fillRect(0, 0, BOARD_W, BOARD_H);
+      g.lineStyle(5, C.coffee, 0.35 * k);
+      g.strokeRect(4.5, 4.5, BOARD_W - 9, BOARD_H - 9);
     }
     const fa = this.ctx!.cam.flashAlpha();
     if (fa > 0.004) {
       g.fillStyle(this.ctx!.cam.flashColor, fa);
-      g.fillRoundedRect(0, 0, BOARD_W, BOARD_H, 12);
+      g.fillRect(0, 0, BOARD_W, BOARD_H);
     }
   }
 

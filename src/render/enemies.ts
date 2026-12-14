@@ -4,7 +4,7 @@ import type { EnemyId, EnemyState } from '../core/types';
 import type { RenderCtx } from './ctx';
 import { CELL, DEPTH } from './layout';
 import { easeOutBack } from './motion';
-import { B, C, FONT, hex } from './palette';
+import { B, C, D, handFont, hex } from './palette';
 import { PartSet } from './parts';
 import { TEX } from './sprites';
 
@@ -75,6 +75,7 @@ class EnemyView {
   // 标记
   /** 深色主题下垫在身下的一圈浅色光晕（深色敌人在深色桌面上才看得清） */
   private halo: Phaser.GameObjects.Image;
+  private haloTex: string = TEX.disc;
   private eliteRing: Phaser.GameObjects.Image;
   private rootBlob: Phaser.GameObjects.Image;
   private slowFill: Phaser.GameObjects.Image;
@@ -92,8 +93,8 @@ class EnemyView {
     const sc = ctx.scene;
     this.root = sc.add.container(0, 0);
     const img = (key: string, tint: number) => sc.add.image(0, 0, key).setTint(tint).setVisible(false);
-    this.halo = img(TEX.glow, C.lampLight);
-    this.eliteRing = img(TEX.ring, C.white);
+    this.halo = img(TEX.disc, C.lampLight);
+    this.eliteRing = img(TEX.ring, D.orange);
     this.rootBlob = img(TEX.disc, C.glue);
     this.slowFill = img(TEX.disc, C.blueCap).setAlpha(0.15);
     this.slowRing = img(TEX.ring, C.blueCap);
@@ -198,8 +199,8 @@ class EnemyView {
       if (!this.label) {
         this.label = this.ctx.scene.add
           .text(0, 0, '', {
-            fontFamily: FONT,
-            fontSize: '10px',
+            fontFamily: handFont(),
+            fontSize: '11px',
             fontStyle: 'bold',
             color: hex(C.paper),
             stroke: hex(C.ink),
@@ -423,32 +424,36 @@ class EnemyView {
     const r = this.rpx(e); // 世界像素
     const liftW = this.lift * s;
     const bodyY = -liftW * k;
-    // 金币袋怪：脉动的金色光晕；否则深色主题下身下的浅色光晕
+    // 金币袋怪：一圈转动的黄色虚线（不用模糊光晕）；否则深色主题下身下垫一块很淡的平涂粉笔底
     const golden = e.id === 'goldbag';
     if (golden) {
       const gp = 0.5 + 0.5 * Math.sin(this.ctx.vtime * 4 + this.phase);
-      const d = r * (4 + 0.6 * gp) * k;
+      const d = r * (3.3 + 0.3 * gp) * k;
+      if (this.haloTex !== TEX.dash) this.halo.setTexture((this.haloTex = TEX.dash));
       this.halo
         .setVisible(true)
-        .setTint(C.gold)
+        .setTint(D.yellow)
         .setPosition(0, bodyY)
         .setDisplaySize(d, d)
-        .setAlpha(0.6 + 0.3 * gp);
-    } else if (B.haloAlpha > 0)
+        .setRotation(this.ctx.reduced ? 0 : this.ctx.vtime * 0.9)
+        .setAlpha(0.95);
+    } else if (B.haloAlpha > 0) {
+      if (this.haloTex !== TEX.disc) this.halo.setTexture((this.haloTex = TEX.disc));
       this.halo
         .setVisible(true)
-        .setTint(C.lampLight)
+        .setTint(B.line)
         .setPosition(0, bodyY)
-        .setDisplaySize(r * 3.4 * k, r * 3.4 * k)
+        .setDisplaySize(r * 2.9 * k, r * 2.9 * k)
+        .setRotation(0)
         .setAlpha(B.haloAlpha);
-    else this.halo.setVisible(false);
+    } else this.halo.setVisible(false);
     // 精英环
     if (e.elite) {
       // 精英环：缓慢呼吸的微光
       const sh = 0.5 + 0.5 * Math.sin(this.ctx.vtime * 3.2 + this.phase);
       this.eliteRing
         .setVisible(true)
-        .setTint(C.white)
+        .setTint(D.orange)
         .setPosition(0, r * 0.55 * k)
         .setDisplaySize(r * (2.3 + 0.12 * sh) * k, r * (0.95 + 0.05 * sh) * k)
         .setAlpha(0.7 + 0.3 * sh);

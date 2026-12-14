@@ -1,10 +1,10 @@
 import type { EnemyId, TowerId } from '../core/types';
 
-/** 调色板（文档 06 §2），全部为 0xRRGGBB 数值 */
+/** 调色板（文档 06 §2；墨色 / 危险 / 增益按 specs/doodle-ui/spec.md §3），全部为 0xRRGGBB 数值 */
 export const C = {
   desk: 0xe8d5b5,
   deskDark: 0xd4bc94,
-  ink: 0x3b2f2a,
+  ink: 0x26262f,
   paper: 0xfbf8f1,
   white: 0xffffff,
   t2Base: 0x6b5b4e,
@@ -38,72 +38,116 @@ export const C = {
   coffee: 0x6f4e37,
   whiteoutBlue: 0x4fa3e0,
   tapeTan: 0xc8b68e,
-  good: 0x2a9d8f,
-  bad: 0xe63946,
+  good: 0x35c98a,
+  bad: 0xff5a5f,
+} as const;
+
+/** 涂鸦风强调色（spec §3，浅色 / 深色通用） */
+export const D = {
+  yellow: 0xffc933,
+  red: 0xff5a5f,
+  blue: 0x4d8dff,
+  green: 0x35c98a,
+  purple: 0x9b6bff,
+  orange: 0xff9838,
+  margin: 0xff8c96,
+  white: 0xffffff,
 } as const;
 
 /**
- * 棋盘主题色：桌面本身和直接画在桌面上的标记（网格、路径、范围圈、飘字描边…）随浅色 / 深色主题变化。
+ * 棋盘主题色：纸面本身和直接画在纸面上的标记（格线、路径、范围圈、飘字描边…）随浅色 / 深色主题变化。
  * 塔、敌人、杂物等「物件」的颜色（上面的 C）不变。
  * B 是同一个对象，切换主题时就地改值；所以绘制代码要在画的时候读 B.xxx，不要把值存起来。
+ * 取值见 specs/doodle-ui/spec.md §3。
  */
 export type BoardTheme = 'light' | 'dark';
 
 export interface BoardPalette {
-  /** 桌面底色 */
+  /** 纸面 */
   desk: number;
-  /** 木纹、木节 */
+  /** 凹下去的格子（未开放的入口等） */
+  paper2: number;
+  /** 铅笔灰：次要线、空地上的装饰涂鸦 */
   grain: number;
-  /** 网格线、格点 */
+  /** 棋盘格线 */
   grid: number;
-  /** 桌沿描边 */
+  /** 棋盘墨线框 */
   edge: number;
-  /** 投影颜色与浓度倍数 */
+  /** 排线阴影的颜色与浓度倍数 */
   shadow: number;
   shadowK: number;
-  /** 入口缺口的深色填充 */
+  /** 未开放入口的叉 */
   pit: number;
-  /** 直接画在桌面上的墨线（当前路径、内圈范围、组合连线的底线…） */
+  /** 直接画在纸面上的墨线（路径勾边、箭头、内圈范围、组合连线的底线…）；深色主题下是粉笔白 */
   line: number;
-  /** 飘字 / 棋盘文字的描边 */
+  /** 路径纸带：底色与排线 */
+  pathFill: number;
+  pathHatch: number;
+  /** 选中 / 射程（蓝）、可放置（绿）、不可放置（红）：与纸面、路径纸带的对比度都不低于 3:1 */
+  select: number;
+  ok: number;
+  bad: number;
+  /** 飘字 / 棋盘文字的深色描边 */
   textStroke: number;
-  /** 深色敌人身下的浅色光晕（0 = 不画） */
+  /** 红笔批注（伤害数字）的描边：白 */
+  textHalo: number;
+  /** 画在纸面上的说明小字 */
+  textInk: number;
+  /** 深色主题下，敌人身下垫的一块平涂粉笔底（0 = 不画） */
   haloAlpha: number;
   /** 高亮整条进攻路线（玩家悬停 / 选中出生点）的折线色 */
   route: number;
-  /** 路线折线 / 航点下面垫的一层衬底（保证在桌面纹理上看得清） */
+  /** 路线折线 / 航点下面垫的一层衬底（保证在纸带排线上看得清） */
   routeHalo: number;
 }
 
+/** 方格草稿纸 */
 const BOARD_LIGHT: BoardPalette = {
-  desk: C.desk,
-  grain: C.deskDark,
-  grid: C.deskDark,
-  edge: C.ink,
-  shadow: C.ink,
+  desk: 0xfdfcf7,
+  paper2: 0xf4f1e6,
+  grain: 0x8e9bb3,
+  grid: 0xb4c8e2,
+  edge: 0x26262f,
+  shadow: 0x26262f,
   shadowK: 1,
-  pit: C.ink,
-  line: C.ink,
-  textStroke: C.ink,
+  pit: 0x8e9bb3,
+  line: 0x26262f,
+  pathFill: 0xfbf1d6,
+  pathHatch: 0xc9b98f,
+  // spec 的蓝 / 绿 / 红直接画在白纸上对比度不到 3:1（2.84 / 1.87 / 2.54），浅色纸面用同色相压深的一档
+  select: 0x2f6fe6,
+  ok: 0x12905a,
+  bad: 0xe5383f,
+  textStroke: 0x26262f,
+  textHalo: 0xffffff,
+  textInk: 0x26262f,
   haloAlpha: 0,
-  route: C.inkBlue,
-  routeHalo: C.paper,
+  route: 0x2f6fe6,
+  routeHalo: 0xfdfcf7,
 };
 
-/** 夜晚的书桌：深胡桃木桌面，网格线比桌面亮一档，墨线换成米白 */
+/** 夜间草稿纸 + 粉笔线 */
 const BOARD_DARK: BoardPalette = {
-  desk: 0x574435,
-  grain: 0x473629,
-  grid: 0x806850,
-  edge: 0x1a1310,
-  shadow: 0x000000,
-  shadowK: 1.7,
-  pit: 0x1a1310,
-  line: 0xf3e9d7,
-  textStroke: 0x1a1310,
-  haloAlpha: 0.3,
-  route: 0xa9c7f5,
-  routeHalo: 0x1a1310,
+  desk: 0x1d2233,
+  paper2: 0x161a28,
+  grain: 0x7f8cab,
+  grid: 0x3a4568,
+  edge: 0xeef1f8,
+  shadow: 0xeef1f8,
+  shadowK: 0.7,
+  pit: 0x7f8cab,
+  line: 0xeef1f8,
+  pathFill: 0x2a3047,
+  pathHatch: 0x4a5578,
+  select: 0x4d8dff,
+  ok: 0x35c98a,
+  bad: 0xff5a5f,
+  textStroke: 0x161a28,
+  textHalo: 0xffffff,
+  textInk: 0xeef1f8,
+  haloAlpha: 0.16,
+  route: 0x8db4ff,
+  routeHalo: 0x161a28,
 };
 
 export const B: BoardPalette = { ...BOARD_LIGHT };
@@ -166,6 +210,27 @@ export const TOWER_COLOR: Record<TowerId, number> = {
 };
 
 export const FONT = '"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif';
+
+/** 手写体兜底（与 docs/design/doodle-preview.html 的 --hand 相同），后面接正文字体 */
+const HAND_FALLBACK = `"Hannotate SC","HanziPen SC","Kaiti SC","KaiTi",${FONT}`;
+let handCache = '';
+
+/**
+ * 棋盘上的手写体（数字、飘字、标签）：优先用界面的 CSS 变量 --font-hand（spec §2），
+ * 没定义时退回样张里的那组字体。第一次调用时读取一次。
+ */
+export function handFont(): string {
+  if (handCache) return handCache;
+  let v = '';
+  try {
+    if (typeof document !== 'undefined') v = getComputedStyle(document.documentElement).getPropertyValue('--font-hand').trim();
+  } catch {
+    v = '';
+  }
+  // Phaser 用画布的 font 简写拼字体，变量里若带 var() 之类解析不了的内容就不用
+  handCache = v && !/var\(|[;{}]/.test(v) ? v : HAND_FALLBACK;
+  return handCache;
+}
 
 export function hex(c: number): string {
   return '#' + c.toString(16).padStart(6, '0');
