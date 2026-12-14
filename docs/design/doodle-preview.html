@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手绘涂鸦风 · 样张 v2</title>
+<style>
+:root{
+  --ink:#26262f; --pencil:#8e9bb3; --paper:#fdfcf7; --grid:#d3dff0; --grid2:#b4c8e2;
+  --red:#ff5a5f; --yellow:#ffc933; --blue:#4d8dff; --green:#35c98a; --purple:#9b6bff; --orange:#ff9838;
+  --hand:"Hannotate SC","HanziPen SC","Kaiti SC","KaiTi",cursive;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--hand);color:var(--ink);background:#b98d5e;
+  background-image:repeating-linear-gradient(92deg,rgba(90,55,20,.16) 0 2px,transparent 2px 9px),repeating-linear-gradient(88deg,rgba(255,230,190,.12) 0 1px,transparent 1px 23px),linear-gradient(#c59a69,#a97c4f)}
+.sheet{max-width:1020px;margin:26px auto;padding:30px 32px 40px;background:var(--paper);position:relative;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:16px 16px;box-shadow:0 1px 0 #e9e2d0,0 3px 0 #fff,0 4px 0 #d9d1bd,0 7px 0 #fff,0 8px 0 #cfc6b0,0 22px 40px rgba(50,30,10,.45);transform:rotate(-.3deg)}
+.sheet::before{content:"";position:absolute;left:56px;top:0;bottom:0;width:2px;background:#ff8c96;opacity:.75}
+.holes{position:absolute;left:17px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around}
+.holes i{width:18px;height:18px;border-radius:50%;background:#9c7347;box-shadow:inset 0 3px 4px rgba(0,0,0,.45)}
+.wrap{margin-left:46px}
+svg.ic{width:1em;height:1em;vertical-align:-.14em;overflow:visible}
+
+/* ---------- 手绘框 ---------- */
+.box{position:relative;padding:12px 14px;isolation:isolate}
+.box::before{content:"";position:absolute;inset:0;border:3px solid var(--ink);border-radius:11px 15px 9px 14px;z-index:-1;filter:url(#rough);
+  background:linear-gradient(var(--bg,#fff),var(--bg,#fff)) 4px 3px/100% 100% no-repeat,#fff}
+.box::after{content:"";position:absolute;inset:6px -6px -7px 6px;border-radius:10px;z-index:-2;
+  background:repeating-linear-gradient(-45deg,var(--ink) 0 1.5px,transparent 1.5px 5.5px);opacity:.6;filter:url(#rough)}
+.btn{display:block;text-align:center;font:inherit;font-size:21px;cursor:pointer;color:var(--ink);padding:11px;transition:transform .12s;user-select:none}
+.btn:hover{transform:translate(-1px,-3px) rotate(-.7deg)}
+.btn:hover::before{filter:url(#boil)}
+.btn:active{transform:translate(4px,5px)}
+.btn:active::after{opacity:0}
+.btn.pri{--bg:var(--yellow);font-size:28px;padding:14px;letter-spacing:3px}
+.btn.sm{font-size:16px;padding:8px 4px}
+.btn small{display:block;font-size:12.5px;opacity:.65;margin-top:1px}
+
+/* ---------- 主菜单 ---------- */
+.menu{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
+h1{font-size:64px;margin:0;letter-spacing:6px;display:inline-block;position:relative;line-height:1.1;
+  text-shadow:3px 3px 0 #fff,4px 5px 0 rgba(38,38,47,.18)}
+h1 .hl{position:absolute;left:-10px;right:-14px;bottom:2px;height:26px;background:var(--yellow);opacity:.8;z-index:-1;
+  border-radius:9px 3px 12px 4px;transform:rotate(-1.2deg);filter:url(#rough)}
+.sub{font-size:17px;margin:8px 0 0;color:#5b6479}
+.sub b{color:var(--red)}
+.parade{display:flex;align-items:flex-end;margin-top:6px;position:relative;height:104px;padding:0 6px}
+.parade::after{content:"";position:absolute;left:0;right:10px;bottom:9px;height:0;border-bottom:3px solid var(--ink);border-radius:50%;filter:url(#rough)}
+.parade img{width:66px;height:66px;margin-right:-8px;animation:bob 1.2s steps(2) infinite;position:relative;z-index:1}
+.parade img:nth-child(2n){animation-delay:.3s}
+.parade img:nth-child(3n){animation-delay:.6s}
+.parade .vs{font-size:24px;color:var(--red);margin:0 8px 22px 12px;transform:rotate(-8deg);font-weight:700}
+@keyframes bob{50%{transform:translateY(-4px) rotate(2deg)}}
+.sticky{position:relative;width:290px;margin:16px 0 0 8px;padding:16px 16px 14px;background:#fff3a6;transform:rotate(-2deg);font-size:15.5px;line-height:1.55;
+  box-shadow:2px 3px 0 rgba(38,38,47,.14),6px 12px 14px -8px rgba(38,38,47,.4)}
+.sticky::before{content:"";position:absolute;left:50%;top:-11px;width:82px;height:22px;margin-left:-41px;transform:rotate(3deg);
+  background:repeating-linear-gradient(90deg,rgba(77,141,255,.55) 0 8px,rgba(77,141,255,.35) 8px 16px)}
+.sticky b{font-size:18px}
+.sticky .st{color:var(--orange);letter-spacing:2px}
+.scrib{position:absolute;color:var(--pencil);pointer-events:none}
+.stack{display:grid;gap:15px;margin-top:6px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+
+.sec{font-size:22px;margin:38px 0 14px;display:flex;align-items:center;gap:10px}
+.sec::after{content:"";flex:1;border-bottom:2px dashed var(--pencil);opacity:.6}
+
+/* ---------- 对局 ---------- */
+.game{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+.board{position:relative;width:512px;height:448px;margin:6px}
+.board::before{content:"";position:absolute;inset:-7px;border:4px solid var(--ink);border-radius:7px;filter:url(#rough);
+  background:#fff;background-image:linear-gradient(var(--grid2) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--grid2) 1.5px,transparent 1.5px);
+  background-size:64px 64px;background-position:7px 7px}
+.board::after{content:"";position:absolute;inset:1px -15px -17px 1px;z-index:-1;border-radius:6px;
+  background:repeating-linear-gradient(-45deg,var(--ink) 0 1.5px,transparent 1.5px 6px);opacity:.5;filter:url(#rough)}
+.board svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.u{position:absolute;width:64px;height:64px}
+.u img{width:96px;height:96px;margin:-18px -16px -14px;display:block;position:relative}
+.u::before,.e::before{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:13px;border-radius:50%;
+  background:repeating-linear-gradient(-55deg,var(--ink) 0 1.4px,transparent 1.4px 4px);opacity:.42}
+.e{position:absolute;width:58px;height:58px;margin:3px}
+.e::before{left:9px;right:9px;bottom:1px;height:10px}
+.e img{width:100%;height:100%;position:relative;animation:wig .5s steps(2) infinite}
+@keyframes wig{50%{transform:rotate(5deg) translateY(-2px)}}
+.hp{position:absolute;left:6px;right:6px;top:-9px;height:8px;border:2px solid var(--ink);border-radius:4px;background:#fff;z-index:2}
+.hp b{display:block;height:100%;background:var(--red);border-radius:1px}
+.tag{position:absolute;font-size:15px;padding:1px 9px;background:#fff;border:2.5px solid var(--ink);border-radius:9px 12px 8px 11px;transform:rotate(-4deg);z-index:3}
+.dmg{position:absolute;font-size:26px;color:var(--red);font-weight:700;transform:rotate(-8deg);animation:pop 1.4s ease-out infinite;z-index:4;
+  text-shadow:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff}
+@keyframes pop{0%{opacity:0;translate:0 8px;scale:.6}18%{opacity:1;scale:1.15}30%{scale:1}100%{opacity:0;translate:0 -24px}}
+.ring{animation:spin 18s linear infinite;transform-origin:160px 160px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shot{stroke-dashoffset:0;animation:shot .7s linear infinite}
+@keyframes shot{to{stroke-dashoffset:-44}}
+.ghost{animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+
+.hud{display:grid;gap:17px;font-size:16.5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;text-align:center}
+.stats .box{padding:8px 4px 9px}
+.stats small{display:block;font-size:13.5px;opacity:.7}
+.stats b{font-size:25px;white-space:nowrap}
+.stats b i{font-style:normal;font-size:15px;opacity:.55}
+.title{font-size:19px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.title span.u1{background:linear-gradient(transparent 62%,rgba(255,201,51,.75) 62%);padding:0 4px}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.slot{text-align:center;padding:3px 2px 6px;font-size:13.5px;cursor:pointer;transition:transform .12s}
+.slot:hover{transform:translateY(-3px) rotate(-1.5deg)}
+.slot::after{inset:4px -4px -5px 4px}
+.slot img{width:58px;height:58px;display:block;margin:-2px auto -4px}
+.slot.on{--bg:#ffeaa0}
+.slot.no{filter:grayscale(1);opacity:.5}
+.slot .k{position:absolute;left:-5px;top:-7px;width:19px;height:19px;font-size:12px;line-height:15px;background:#fff;border:2px solid var(--ink);border-radius:50%}
+.slot .p{display:inline-block;margin-top:1px;font-size:13px}
+.pill{font-size:13px;padding:0 9px;border:2px solid var(--ink);border-radius:20px;background:var(--bg,#fff)}
+.info{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center}
+.info img{width:84px;height:84px;margin:-6px}
+.pips{letter-spacing:3px;color:var(--orange);font-size:17px}
+.bar{height:12px;border:2.5px solid var(--ink);border-radius:6px;background:#fff;margin-top:5px;overflow:hidden}
+.bar b{display:block;height:100%;width:62%;background:repeating-linear-gradient(-45deg,var(--blue) 0 3px,#a9c7ff 3px 6px)}
+.kv{display:flex;gap:16px;margin:10px 0 12px}
+.kv i{font-style:normal;color:var(--green);font-weight:700;font-size:19px}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.next{display:flex;align-items:center;gap:4px}
+.next img{width:40px;height:40px}
+.next span{margin-right:10px}
+.note{font-size:14.5px;color:#5b6479;margin-top:30px;line-height:1.75}
+@media(max-width:940px){.menu,.game{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+  <filter id="boil"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4"><animate attributeName="seed" values="4;9;15" dur=".36s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.5 2.5 7.5 3 4 7.5 2.5 12 7c4.500-4.500 9-3 9.500.5C22 11.500 19 15 12 21Z" fill="#ff5a5f" stroke="#26262f" stroke-width="2.4" stroke-linejoin="round" filter="url(#rough)"/><path d="M6.500 7.500q1-2 3-1.500" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#ffc933" stroke="#26262f" stroke-width="2.4" filter="url(#rough)"/><path d="M12 7v10M9 9.500h4.500q2 0 2 2t-2 2H9" fill="none" stroke="#26262f" stroke-width="1.8" stroke-linecap="round" opacity=".75"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M6 22V3" stroke="#26262f" stroke-width="2.6" stroke-linecap="round"/><path d="M6 4q5-3 8 0t7 0v9q-4 3-7 0t-8 0Z" fill="#35c98a" stroke="#26262f" stroke-width="2.4" stroke-linejoin="round" filter="url(#rough)"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.500l2.800 6 6.500.8-4.800 4.500 1.300 6.500L12 17l-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="sheet"><div class="holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="wrap">
+
+  <div class="menu">
+    <div style="position:relative">
+      <h1>书桌防线<span class="hl"></span></h1>
+      <p class="sub">上课偷偷画在草稿本上的塔防 <b>（别让老师看见）</b></p>
+      <div class="parade" id="parade"></div>
+      <div class="sticky">
+        <b>今日挑战</b> <span class="st">★★☆</span><br>
+        只用铅笔塔和胶水，守住 15 波。<br>
+        奖励：<svg class="ic"><use href="#coin"/></svg> 墨水 ×30
+      </div>
+      <svg class="scrib" style="right:6px;top:8px;width:54px;height:54px" viewBox="0 0 24 24"><use href="#star"/></svg>
+      <svg class="scrib" style="right:70px;top:54px;width:26px;height:26px;transform:rotate(18deg)" viewBox="0 0 24 24"><use href="#star"/></svg>
+      <svg class="scrib" style="left:318px;bottom:12px;width:150px;height:96px" viewBox="0 0 150 96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" filter="url(#rough)">
+        <path d="M8 70 Q40 20 78 52 T140 26"/><path d="M128 20 L141 26 L133 38"/>
+        <path d="M18 88 q6-9 12 0 t12 0 t12 0 t12 0" opacity=".7"/>
+      </svg>
+    </div>
+    <div class="stack">
+      <div class="box btn pri" role="button">▶ 开始游戏</div>
+      <div class="row3">
+        <div class="box btn sm" role="button" style="--bg:#dbe8ff">战役<small>0 / 3 章</small></div>
+        <div class="box btn sm" role="button" style="--bg:#ffe1e2">无尽<small>最高 27 波</small></div>
+        <div class="box btn sm" role="button" style="--bg:#d8f5e8">每日<small>新桌面</small></div>
+      </div>
+      <div class="row3">
+        <div class="box btn sm" role="button">图鉴</div>
+        <div class="box btn sm" role="button">天赋</div>
+        <div class="box btn sm" role="button">排行榜</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec">✎ 对局画面</h2>
+  <div class="game">
+    <div class="board" id="board">
+      <svg class="lay" viewBox="0 0 512 448">
+        <defs>
+          <clipPath id="bc"><rect x="-4" y="-4" width="520" height="456"/></clipPath>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0V7" stroke="#c9b98f" stroke-width="1.6"/></pattern>
+        </defs>
+        <!-- 空地上的铅笔涂鸦 -->
+        <g stroke="#a9b6cc" stroke-width="2" fill="none" stroke-linecap="round" filter="url(#rough)">
+          <path d="M22 300 l4-12 M30 300 l1-14 M38 300 l-3-11"/><path d="M86 400 l4-12 M94 400 l1-14 M102 400 l-3-11"/>
+          <path d="M470 170 l4-12 M478 170 l1-14 M486 170 l-3-11"/><path d="M330 40 l4-12 M338 40 l1-14 M346 40 l-3-11"/>
+          <path d="M150 352 q8-14 16 0 q-8 12-16 0 M158 366 v18"/><path d="M448 60 l8 8 M456 60 l-8 8"/>
+          <path d="M40 210 a9 9 0 1 1 9 9 a5 5 0 1 1 -5 -5"/><path d="M290 400 l5-11 5 11 -11-7 h12 Z"/>
+        </g>
+        <!-- 路径 -->
+        <g clip-path="url(#bc)"><g filter="url(#rough)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-12 96 H224 V288 H416 V462" stroke="#26262f" stroke-width="56"/>
+          <path d="M-12 96 H224 V288 H416 V462" stroke="#fbf1d6" stroke-width="49"/>
+          <path d="M-12 96 H224 V288 H416 V462" stroke="url(#hatch)" stroke-width="49"/>
+          <g stroke="#26262f" stroke-width="2.6" opacity=".5">
+            <path d="M52 87l9 9-9 9M132 87l9 9-9 9M215 150l9 9 9-9M215 230l9 9 9-9M292 279l9 9-9 9M372 279l9 9-9 9M407 356l9 9 9-9"/>
+          </g>
+        </g></g>
+        <!-- 射程圈 + 弹道 -->
+        <g transform="translate(0,0)">
+          <circle class="ring" cx="160" cy="160" r="116" fill="rgba(77,141,255,.09)" stroke="#4d8dff" stroke-width="3" stroke-dasharray="11 9" stroke-linecap="round" filter="url(#rough)"/>
+          <path class="shot" d="M160 138 L118 104" stroke="#26262f" stroke-width="3.5" stroke-dasharray="12 10" stroke-linecap="round"/>
+          <g stroke="#ff5a5f" stroke-width="3" stroke-linecap="round"><path d="M100 92l-9-7M104 86l-3-11M112 88l5-10"/></g>
+        </g>
+        <!-- 可放置提示 -->
+        <g class="ghost" filter="url(#rough)"><rect x="262" y="134" width="52" height="52" rx="8" fill="rgba(53,201,138,.14)" stroke="#35c98a" stroke-width="3" stroke-dasharray="8 7"/><path d="M288 148v24M276 160h24" stroke="#35c98a" stroke-width="3.5" stroke-linecap="round"/></g>
+      </svg>
+    </div>
+
+    <div class="hud">
+      <div class="stats">
+        <div class="box" style="--bg:#ffe1e2"><small>生命</small><b><svg class="ic"><use href="#heart"/></svg> 18</b></div>
+        <div class="box" style="--bg:#ffefb3"><small>金币</small><b><svg class="ic"><use href="#coin"/></svg> 46</b></div>
+        <div class="box" style="--bg:#d8f5e8"><small>波次</small><b><svg class="ic"><use href="#flag"/></svg> 4<i> / 20</i></b></div>
+      </div>
+      <div class="box">
+        <p class="title"><span class="u1">防御塔</span><span class="pill">1–5 快捷键</span></p>
+        <div class="slots" id="slots"></div>
+      </div>
+      <div class="box">
+        <p class="title"><span class="u1">铅笔塔</span><span class="pips">●●○○○</span></p>
+        <div class="info"><img data-a="towers/pencil_t2"><div>经验 <span style="float:right;opacity:.6">62 / 100</span><div class="bar"><b></b></div></div></div>
+        <div class="kv"><span>伤害 8 → <i>11</i></span><span>射程 3 → <i>3.5</i></span></div>
+        <div class="two">
+          <div class="box btn sm" style="--bg:var(--yellow);font-size:18px" role="button">升级 <svg class="ic"><use href="#coin"/></svg> 12</div>
+          <div class="box btn sm" style="font-size:18px" role="button">出售 +14</div>
+        </div>
+      </div>
+      <div class="box">
+        <p class="title" style="margin-bottom:4px"><span class="u1">下一波</span><span class="pill" style="--bg:#ffe1e2">第 5 波</span></p>
+        <div class="next" id="next"></div>
+      </div>
+      <div class="box btn pri" role="button" style="--bg:#bff0d8;font-size:23px;padding:11px">提前开波 <svg class="ic"><use href="#coin"/></svg> +31</div>
+    </div>
+  </div>
+
+  <p class="note">这页的塔和敌人不是新画的，是把游戏现有素材自动改成涂鸦画法：双层墨线勾边、马克笔填色、线条带手抖；敌人的线条会轻微跳动。把鼠标移到按钮上，边框也会跳动。字体用的是这台电脑自带的手写体，正式用需要换成可随游戏发布的开源手写字体。</p>
+</div></div>
+
+<script>
+const INK='#26262f';
+const hex=c=>{c=c.replace('#','');if(c.length===3)c=[...c].map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};
+const mix=(a,b,t)=>'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('');
+const cache={};
+async function doodle(id,boil){
+  const key=id+(boil?'!':'');
+  if(cache[key])return cache[key];
+  const txt=await (await fetch('/art/'+id+'.svg')).text();
+  const doc=new DOMParser().parseFromString(txt,'image/svg+xml'), svg=doc.documentElement;
+  svg.querySelector('#shadow')?.remove();
+  svg.querySelectorAll('#glow').forEach(g=>g.remove());
+  svg.querySelectorAll('*').forEach(el=>{
+    const f=el.getAttribute('fill'), s=el.getAttribute('stroke');
+    const fo=parseFloat(el.getAttribute('fill-opacity')??'1');
+    if(f&&f!=='none'){
+      if(fo<1&&(!s||s==='none')){el.remove();return}
+      if(f.startsWith('url')) el.setAttribute('fill','#ffd95e');
+      else if(/^#/.test(f)){
+        const c=hex(f), lum=(c[0]*.3+c[1]*.59+c[2]*.11), sat=Math.max(...c)-Math.min(...c);
+        if(lum<62) el.setAttribute('fill',INK);
+        else if(lum>236) el.setAttribute('fill','#fff');
+        else if(sat<48) el.setAttribute('fill',mix([120,140,176],[236,241,250],Math.min(1,(lum-50)/150)));  // 灰色改成蓝灰铅笔色
+        else el.setAttribute('fill',mix(c,[255,255,255],.24));
+      }
+    }
+    if(s&&s!=='none'){
+      el.setAttribute('stroke',INK);
+      const w=parseFloat(el.getAttribute('stroke-width')||'1');
+      if(w>=3) el.setAttribute('stroke-width',Math.max(w,4.6));
+      el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');
+    }
+  });
+  const ns='http://www.w3.org/2000/svg', seed=id.length*7+id.charCodeAt(id.length-4);
+  const g=doc.createElementNS(ns,'g');
+  [...svg.childNodes].forEach(n=>{if(n.nodeName!=='defs')g.appendChild(n)});
+  // 第二遍线稿：只留线条，换一个抖动种子，叠成"描了两遍"的效果
+  const g2=g.cloneNode(true);
+  g2.querySelectorAll('*').forEach(el=>{
+    if(el.hasAttribute('fill')) el.setAttribute('fill','none');
+    const w=parseFloat(el.getAttribute('stroke-width')||'0'); if(w) el.setAttribute('stroke-width',Math.min(w,2.2));
+    el.removeAttribute('clip-path');
+  });
+  g2.setAttribute('opacity','.55');
+  const anim=boil?`<animate attributeName="seed" values="${seed};${seed+5};${seed+11}" dur=".42s" calcMode="discrete" repeatCount="indefinite"/>`:'';
+  const defs=doc.createElementNS(ns,'defs');
+  defs.innerHTML=`<filter id="rgA" x="-12%" y="-12%" width="124%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="${seed}">${anim}</feTurbulence><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+    <filter id="rgB" x="-12%" y="-12%" width="124%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="${seed+31}"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>`;
+  g.setAttribute('filter','url(#rgA)');g2.setAttribute('filter','url(#rgB)');
+  svg.appendChild(defs);svg.appendChild(g);svg.appendChild(g2);
+  svg.setAttribute('width','128');svg.setAttribute('height','128');
+  return cache[key]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}
+const img=async(id,boil)=>{const i=new Image();i.src=await doodle(id,boil);return i};
+
+(async()=>{
+  for(const el of document.querySelectorAll('img[data-a]')) el.src=await doodle(el.dataset.a);
+  const parade=document.getElementById('parade');
+  for(const id of ['towers/pencil_t1','towers/stapler_t1','towers/glue_t1','towers/lamp_t1']) parade.appendChild(await img(id));
+  parade.insertAdjacentHTML('beforeend','<span class="vs">VS</span>');
+  for(const id of ['enemies/crumb','enemies/paperclip','enemies/paperball','enemies/ant']) parade.appendChild(await img(id,true));
+  const board=document.getElementById('board'), C=64;
+  const put=async(cls,id,cx,cy,extra='',boil)=>{const d=document.createElement('div');d.className=cls;d.style.left=cx*C+'px';d.style.top=cy*C+'px';
+    d.appendChild(await img(id,boil));d.insertAdjacentHTML('beforeend',extra);board.appendChild(d);return d};
+  await put('u','towers/glue_t1',2,0);
+  await put('u','towers/wall_l1',5,1);
+  await put('u','towers/pencil_t2',2,2);
+  await put('u','towers/stapler_t1',4,3);
+  await put('u','towers/eraser_t1',7,3);
+  await put('u','towers/lamp_t1',5,5);
+  const hp=p=>`<div class="hp"><b style="width:${p}%"></b></div>`;
+  await put('e','enemies/crumb',.15,1,hp(80),true);
+  await put('e','enemies/paperclip',1.35,1,hp(45),true);
+  await put('e','enemies/paperball',3,2.3,hp(100),true);
+  await put('e','enemies/ant',4.5,4,hp(30),true);
+  await put('e','enemies/crumb',6,5.3,hp(60),true);
+  board.insertAdjacentHTML('beforeend',
+   `<div class="dmg" style="left:${1.75*C}px;top:${.42*C}px">-8</div>
+    <div class="tag" style="left:6px;top:${.28*C}px">入口 →</div>
+    <div class="tag" style="left:${5.35*C}px;top:${6.45*C}px;transform:rotate(3deg)">作业本 <svg class="ic"><use href="#heart"/></svg></div>`);
+  const slots=document.getElementById('slots');
+  const S=[['pencil_t1','铅笔',10,'on'],['stapler_t1','订书机',18,''],['glue_t1','胶水',22,''],['lamp_t1','台灯',40,''],['calculator_t1','计算器',60,'no']];
+  let k=1;
+  for(const [a,n,p,c] of S){const d=document.createElement('div');d.className='box slot '+c;
+    d.insertAdjacentHTML('beforeend',`<span class="k">${k++}</span>`);d.appendChild(await img('towers/'+a));
+    d.insertAdjacentHTML('beforeend',`<div>${n}</div><span class="p"><svg class="ic"><use href="#coin"/></svg> ${p}</span>`);slots.appendChild(d)}
+  const next=document.getElementById('next');
+  for(const [a,n] of [['crumb',12],['paperclip',6],['ant',4]]){next.appendChild(await img('enemies/'+a));next.insertAdjacentHTML('beforeend',`<span>×${n}</span>`)}
+  document.title+=' ✓';
+})();
+</script>
+</body>
+</html>
