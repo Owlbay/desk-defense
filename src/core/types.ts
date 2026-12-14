@@ -550,7 +550,8 @@ export type GameEvent =
   | { type: 'heal'; x: number; y: number; amount: number }
   | { type: 'death'; enemyUid: number; enemy: EnemyId; x: number; y: number; gold: number; boss: boolean; elite: boolean; goldMul?: number }
   | { type: 'split'; x: number; y: number; enemy: EnemyId }
-  | { type: 'leak'; enemy: EnemyId; lives: number; stolenGold: number }
+  /** lives 是扣完后剩下的生命；lost 是这一次扣掉的生命（偷钱怪、金库期间为 0） */
+  | { type: 'leak'; enemy: EnemyId; lives: number; lost: number; stolenGold: number }
   | { type: 'spawn'; enemyUid: number; enemy: EnemyId; boss: boolean }
   | { type: 'bossSkill'; enemyUid: number; skill: 'spill' | 'shred' | 'inkShield' | 'inkCloud' | 'ring'; x: number; y: number; r: number }
   | { type: 'towerDisabled'; uid: number; until: number }

@@ -47,7 +47,7 @@ export class AttackLedger {
         const r = this.waves[this.waves.length - 1];
         if (r) {
           r.leaks++;
-          r.livesLost += ev.lives;
+          r.livesLost += ev.lost;
         }
         break;
       }

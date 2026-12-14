@@ -206,9 +206,9 @@ export class EventFx {
       case 'leak': {
         const ex = st.grid.exits.length ? P(st.grid.exits.reduce((s, e) => s + e.x + 0.5, 0) / st.grid.exits.length) : BOARD_W / 2;
         const ey = st.grid.exits.length ? P(st.grid.exits[0].y) : BOARD_H - CELL;
-        if (ev.lives > 0) fx.text(ex, ey - 4, `-${ev.lives}♥`, 'goldLoss');
+        if (ev.lost > 0) fx.text(ex, ey - 4, `-${ev.lost}♥`, 'goldLoss');
         // 出口笔记本：纸页翻动 + 红色脉冲（FieldLayer）
-        this.field.onLeak(ev.lives);
+        this.field.onLeak(ev.lost);
         this.shake(140, 0.06);
         break;
       }

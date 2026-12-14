@@ -129,14 +129,15 @@ export class FieldLayer {
   // ───────────── 事件 ─────────────
 
   /** 敌人漏过出口：纸页翻动、红色脉冲、飞出几张纸片 */
-  onLeak(lives: number): void {
+  /** lost：这一次扣掉的生命 */
+  onLeak(lost: number): void {
     this.leakT = 0;
-    this.leakBig = lives > 1;
+    this.leakBig = lost > 1;
     const st = this.ctx.session.world.state;
     const fx = this.ctx.fx;
     for (const e of st.grid.exits) {
       fx.cell(e.x * CELL, e.y * CELL, CELL, CELL, C.bad, 0.5, 0.45);
-      if (lives > 0) fx.confettiOf((e.x + 0.5) * CELL, (e.y + 0.4) * CELL, C.bookPage, 3);
+      if (lost > 0) fx.confettiOf((e.x + 0.5) * CELL, (e.y + 0.4) * CELL, C.bookPage, 3);
     }
   }
 

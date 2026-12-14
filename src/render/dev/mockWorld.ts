@@ -770,8 +770,9 @@ export function createMockWorld(): IWorld & { dev: MockDev } {
       const e = state.enemies[i];
       if (e.y >= 13.4 && Math.abs(e.x - 6) < 1.2) {
         state.enemies.splice(i, 1);
-        state.lives = Math.max(0, state.lives - (e.boss ? 5 : 1));
-        events.push({ type: 'leak', enemy: e.id, lives: e.id === 'ant' ? 0 : e.boss ? 5 : 1, stolenGold: e.id === 'ant' ? 5 : 0 });
+        const lost = e.id === 'ant' ? 0 : Math.min(state.lives, e.boss ? 5 : 1);
+        state.lives -= lost;
+        events.push({ type: 'leak', enemy: e.id, lives: state.lives, lost, stolenGold: e.id === 'ant' ? 5 : 0 });
         if (e.id === 'ant') events.push({ type: 'gold', amount: -5, x: e.x, y: e.y, reason: 'stolen' });
       }
     }

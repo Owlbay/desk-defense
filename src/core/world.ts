@@ -1934,6 +1934,7 @@ export class World implements IWorld {
 
   private leak(e: Enemy): void {
     const s = this.state;
+    const livesBefore = s.lives;
     e.dead = true;
     this.onEnemyGone(e);
     let stolen = 0;
@@ -1968,7 +1969,7 @@ export class World implements IWorld {
       s.lives = Math.max(0, s.lives - e.livesCost);
     }
     s.stats.leaks += e.group;
-    this.emit({ type: 'leak', enemy: e.id, lives: s.lives, stolenGold: stolen });
+    this.emit({ type: 'leak', enemy: e.id, lives: s.lives, lost: livesBefore - s.lives, stolenGold: stolen });
     if (safeBox) this.addGold(refund, 'refund', e.x, e.y);
     if (s.lives <= 0 && s.phase !== 'lost') {
       s.phase = 'lost';
