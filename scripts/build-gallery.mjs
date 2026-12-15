@@ -91,7 +91,6 @@ const NAMES = {
   ruler_sweep: '横扫尺',
   scholarship: '奖学金',
   relocate: '搬家',
-  inspiration: '灵感闪现',
   magnifier: '放大镜',
   seal_tape: '封箱胶带',
   pencil_a: '弹幕',
@@ -117,9 +116,6 @@ const NAMES = {
   swatter_a: '电网',
   swatter_b: '天网',
   lamp_outage: '台灯跳闸',
-  fan: '风扇转起来',
-  books_fall: '书本倒下',
-  homework_check: '作业检查',
   coffee_spill: '咖啡打翻',
   reinforce: '敌军增援',
   coins: '掉落零花钱',
@@ -127,15 +123,9 @@ const NAMES = {
   nap: '午休铃',
   praise: '老师表扬',
   supply_crate: '补给箱',
-  tidy: '桌面整理',
-  wind: '窗外起风',
-  tea_break: '茶歇时间',
-  medic_squad: '急救小队',
   shield_supply: '护盾补给',
   frenzy: '狂暴',
   bounty: '赏金时刻',
-  golden_elite: '金色精英',
-  training: '加练',
 };
 
 const towerFiles = new Set(list('towers'));
@@ -175,7 +165,7 @@ const SIZE_SAMPLES = [
   ['enemies', ['crumb', 'ant', 'paperclip', 'plane', 'moth', 'boss_coffee', 'boss_alarm', 'boss_shredder', 'boss_inkbottle']],
   ['affixes', ['hard', 'swift', 'stealth', 'rally']],
   ['abilities', ['pencil_a', 'glue_b', 'lamp_a', 'swatter_b']],
-  ['events', ['coins', 'fan', 'nap', 'supply_crate']],
+  ['events', ['coins', 'nap', 'supply_crate']],
 ];
 const all24 = ['towers', 'enemies', 'affixes', 'abilities', 'events']
   .map(
