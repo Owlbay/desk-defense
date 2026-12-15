@@ -1,5 +1,43 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-15",
+    "notes": {
+      "zh-CN": [
+        "全新手绘涂鸦风：整个游戏像画在方格草稿本上，塔、敌人、棋盘、菜单和所有界面都重新画过，深色主题同步更新",
+        "标题、按钮和数字换成手写字体",
+        "新的动效和反馈：清完一波会盖章，Boss 登场有红笔警示和新音效，买不起时金币栏会抖一下；设置里新增「震动反馈」开关",
+        "塔的信息面板会直接显示升级前后的数值对比",
+        "新的应用图标和分享图",
+        "修复更新日志弹窗一打开就滚到最底部，以及手机上排行榜和英文、日文界面的多处文字重叠、截断"
+      ],
+      "zh-TW": [
+        "全新手繪塗鴉風：整個遊戲像畫在方格草稿本上，塔、敵人、棋盤、選單和所有介面都重新畫過，深色主題同步更新",
+        "標題、按鈕和數字換成手寫字體",
+        "新的動效和回饋：清完一波會蓋章，Boss 登場有紅筆警示和新音效，買不起時金幣欄會抖一下；設定裡新增「震動回饋」開關",
+        "塔的資訊面板會直接顯示升級前後的數值對比",
+        "新的應用程式圖示和分享圖",
+        "修復更新日誌彈窗一開啟就捲到最底部，以及手機上排行榜和英文、日文介面的多處文字重疊、截斷"
+      ],
+      "en": [
+        "A brand-new hand-drawn doodle look: the whole game now looks sketched on graph paper. Towers, enemies, the board, menus and every screen were redrawn, in both light and dark themes",
+        "Titles, buttons and numbers now use a handwriting font",
+        "New motion and feedback: a stamp when you clear a wave, a red-pen warning and new sound when a boss arrives, and the gold counter shakes when you can't afford something. Settings has a new Haptics toggle",
+        "The tower panel now shows stats before and after an upgrade",
+        "New app icon and share image",
+        "Fixed the changelog dialog opening scrolled to the bottom, and several overlapping or cut-off texts on the mobile leaderboard and in English and Japanese"
+      ],
+      "ja": [
+        "手描きの落書き風に一新：ゲーム全体が方眼ノートに描いたような見た目になりました。タワー、敵、ボード、メニュー、すべての画面を描き直し、ダークテーマにも対応",
+        "タイトル、ボタン、数字を手書きフォントに変更",
+        "新しい演出とフィードバック：ウェーブクリアでスタンプ、ボス登場時に赤ペンの警告と新しい効果音、お金が足りないとゴールド欄が揺れます。設定に「振動フィードバック」を追加",
+        "タワーの情報パネルにアップグレード前後の数値を表示",
+        "新しいアプリアイコンとシェア画像",
+        "更新履歴のダイアログが一番下までスクロールした状態で開く問題と、スマホのランキングや英語・日本語画面での文字の重なり・切れを修正"
+      ]
+    }
+  },
+  {
     "version": "0.3.16",
     "date": "2026-12-14",
     "notes": {
