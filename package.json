@@ -22,6 +22,7 @@
     "gallery": "node scripts/build-gallery.mjs",
     "frames": "node scripts/gen-doodle-frames.mjs",
     "icons": "node scripts/gen-icons.mjs",
+    "icons:native": "node scripts/gen-icons.mjs --apply-native",
     "font:subset": "node scripts/subset-font.mjs",
     "deploy": "npm run build && npx wrangler@4 pages deploy dist --project-name desk-defense",
     "release": "node scripts/release.mjs",

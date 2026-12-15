@@ -10,7 +10,8 @@
 //   apple-touch-icon.png          180×180，满版、不透明（iOS 自己裁圆角，不能有透明通道）
 //   favicon-32.png                favicon.svg 的位图兜底（不认 SVG 图标的浏览器用）
 //
-// 原生工程（ios/、android/、src-tauri/）的图标不由这个脚本写入：用 --native 导出的大图按 docs/07-技术与多平台.md 的「图标」手动生成。
+//       node scripts/gen-icons.mjs --apply-native     （npm run icons:native）把图标和启动图直接写进 ios/ 和 android/
+// 桌面端（src-tauri/icons/）不由这个脚本写入：用 --native 导出的 icon-1024.png 跑 `npx tauri icon`，见 docs/07-技术与多平台.md 的「图标」。
 // （不要把 icon.svg 直接喂给 `tauri icon`：它的 SVG 渲染器处理不好手抖滤镜，出来的图是扭曲的。）
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -159,4 +160,73 @@ if (dir) {
   const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 608" width="1180" height="608">${row(0, '#e9edf3')}${row(304, '#1d2233')}</svg>`;
   writeFileSync(resolve(dir, 'icons-sheet.png'), render(sheet, 1180));
   console.log(`预览写到 ${dir}（icons-sheet.png：红虚线 = maskable 安全区，蓝圈 = 圆形裁切）`);
+}
+
+// ---------- 直接写进原生工程（iOS / Android 的图标和启动图） ----------
+// 桌面端（src-tauri/icons/）另跑：node scripts/gen-icons.mjs --native <临时目录> && npx tauri icon <临时目录>/icon-1024.png
+if (process.argv.includes('--apply-native')) {
+  const at = (...p) => resolve(root, ...p);
+  const put = (file, png) => {
+    writeFileSync(file, png);
+    console.log(`${file.slice(root.length + 1)}  ${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`);
+  };
+  const full = fullBleed(APPLE_SCALE);
+
+  // iOS 图标：1024，不带透明通道
+  put(at('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'), renderOpaque(full, 1024));
+
+  // Android 图标：方形、圆形（旧系统用）和自适应图标的前景（底色在 values/ic_launcher_background.xml）
+  const round = fullBleed(MASKABLE_SCALE)
+    .replace(
+      /<svg([^>]*)>/,
+      '<svg$1><defs><clipPath id="dd-round"><circle cx="256" cy="256" r="256"/></clipPath></defs><g clip-path="url(#dd-round)">',
+    )
+    .replace(/<\/svg>\s*$/, '</g></svg>');
+  const fg = icon
+    .replace(section('tile')[0], '')
+    .replace(section('art')[0], `<g transform="translate(${256 * 0.4} ${256 * 0.4}) scale(0.6)">${section('art')[1]}</g>`);
+  for (const [dpi, k] of [
+    ['mdpi', 1],
+    ['hdpi', 1.5],
+    ['xhdpi', 2],
+    ['xxhdpi', 3],
+    ['xxxhdpi', 4],
+  ]) {
+    const dirOf = (name) => at('android/app/src/main/res', `mipmap-${dpi}`, name);
+    put(dirOf('ic_launcher.png'), render(full, 48 * k));
+    put(dirOf('ic_launcher_round.png'), render(round, 48 * k));
+    put(dirOf('ic_launcher_foreground.png'), render(fg, 108 * k));
+  }
+
+  // 启动图：方格纸铺满，正中放圆角纸片图标（格子和图标按短边取比例，横竖屏都一样大）
+  const tileUri = `data:image/png;base64,${render(icon, 1024).toString('base64')}`;
+  const splash = (w, h) => {
+    const m = Math.min(w, h);
+    const cell = m / 12;
+    const lines = [];
+    for (let x = (w / 2) % cell; x < w; x += cell) lines.push(`M${x.toFixed(1)} 0V${h}`);
+    for (let y = (h / 2) % cell; y < h; y += cell) lines.push(`M0 ${y.toFixed(1)}H${w}`);
+    const s = m * 0.34;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
+      `<rect width="${w}" height="${h}" fill="#fdfcf7"/>` +
+      `<path d="${lines.join('')}" fill="none" stroke="#d3dff0" stroke-width="${Math.max(1, m / 360).toFixed(2)}"/>` +
+      `<image href="${tileUri}" x="${(w - s) / 2}" y="${(h - s) / 2}" width="${s}" height="${s}"/></svg>`;
+    return renderOpaque(svg, w);
+  };
+  const ios = splash(2732, 2732);
+  for (const n of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'])
+    put(at('ios/App/App/Assets.xcassets/Splash.imageset', n), ios);
+  const res = (dir) => at('android/app/src/main/res', dir, 'splash.png');
+  put(res('drawable'), splash(480, 320));
+  for (const [dpi, a, b] of [
+    ['mdpi', 320, 480],
+    ['hdpi', 480, 800],
+    ['xhdpi', 720, 1280],
+    ['xxhdpi', 960, 1600],
+    ['xxxhdpi', 1280, 1920],
+  ]) {
+    put(res(`drawable-port-${dpi}`), splash(a, b));
+    put(res(`drawable-land-${dpi}`), splash(b, a));
+  }
 }
