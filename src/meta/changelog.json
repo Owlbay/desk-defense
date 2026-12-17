@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.4.3",
+    "date": "2026-12-17",
+    "notes": {
+      "zh-CN": [
+        "深色主题换了新样子「台灯下的纸」：桌面变暗，纸是暖色的浅底，线条回到墨色，不再是深蓝底配白线",
+        "应用的深色启动画面同步换成暗木桌面（下次安装包更新后生效）"
+      ],
+      "zh-TW": [
+        "深色主題換了新樣子「檯燈下的紙」：桌面變暗，紙是暖色的淺底，線條回到墨色，不再是深藍底配白線",
+        "應用程式的深色啟動畫面同步換成暗木桌面（下次安裝包更新後生效）"
+      ],
+      "en": [
+        "The dark theme has a new look, \"paper under a desk lamp\": the desk goes dark while the paper stays a warm light tone with ink lines, replacing the dark blue background with white lines",
+        "The apps' dark launch screen now shows a dark wooden desk (takes effect with the next app package update)"
+      ],
+      "ja": [
+        "ダークテーマを「デスクライトの下の紙」に一新：机は暗く、紙は暖色の明るい色、線はインク色になりました。これまでの濃紺の背景と白い線はなくなります",
+        "アプリのダーク起動画面も暗い木の机に変更（次回のアプリ更新から反映されます）"
+      ]
+    }
+  },
+  {
     "version": "0.4.2",
     "date": "2026-12-17",
     "notes": {
