@@ -1,5 +1,43 @@
 [
   {
+    "version": "0.4.2",
+    "date": "2026-12-17",
+    "notes": {
+      "zh-CN": [
+        "手机竖屏的新手教学不再挡住棋盘：提示改成棋盘下方的一条，可以展开和收起",
+        "胜利和失败页面在手机和英文、日文下一屏就能看完，不用再滚动",
+        "键盘操作更清楚：焦点改成墨色实线圈，蓝色虚线只表示选中；弹窗打开时 Tab 键不会再跑到后面的页面",
+        "回放页和 AI 面板关闭时有了收起动画",
+        "修复英文界面里省略号、破折号等标点过宽，以及 AI 思路面板里漏出的中文",
+        "iOS 应用支持震动反馈，应用新增深色启动画面（下次安装包更新后生效）"
+      ],
+      "zh-TW": [
+        "手機直向的新手教學不再擋住棋盤：提示改成棋盤下方的一條，可以展開和收起",
+        "勝利和失敗頁面在手機和英文、日文下一屏就能看完，不用再捲動",
+        "鍵盤操作更清楚：焦點改成墨色實線圈，藍色虛線只表示選取；彈窗開啟時 Tab 鍵不會再跑到後面的頁面",
+        "回放頁和 AI 面板關閉時有了收起動畫",
+        "修復英文介面裡省略號、破折號等標點過寬，以及 AI 思路面板裡漏出的中文",
+        "iOS 應用程式支援震動回饋，應用程式新增深色啟動畫面（下次安裝包更新後生效）"
+      ],
+      "en": [
+        "The tutorial no longer covers the board on phones in portrait: tips now sit in a strip below the board that you can expand or collapse",
+        "The victory and defeat screens now fit on one screen on phones and in English and Japanese, with no scrolling",
+        "Clearer keyboard use: focus is now a solid ink ring, the blue dashed frame means selected only, and Tab no longer escapes an open dialog to the page behind it",
+        "The replay screen and AI panels now animate when closing",
+        "Fixed overly wide ellipses, dashes and similar punctuation in English, and Chinese text leaking into the AI reasoning panel",
+        "The iOS app supports haptic feedback, and the apps get a dark launch screen (both take effect with the next app package update)"
+      ],
+      "ja": [
+        "スマホ縦画面でチュートリアルがボードを隠さなくなりました：ヒントはボード下の帯に表示され、開閉できます",
+        "勝利・敗北画面がスマホや英語・日本語でも 1 画面に収まり、スクロール不要に",
+        "キーボード操作が分かりやすく：フォーカスは墨色の実線リング、青い破線は選択のみを表します。ダイアログ表示中に Tab キーで後ろのページへ移動しなくなりました",
+        "リプレイ画面と AI パネルに閉じるアニメーションを追加",
+        "英語表示で省略記号やダッシュなどの記号が広すぎる問題と、AI の思考パネルに中国語が表示される問題を修正",
+        "iOS アプリが振動フィードバックに対応し、アプリにダークの起動画面を追加（次回のアプリ更新から反映されます）"
+      ]
+    }
+  },
+  {
     "version": "0.4.1",
     "date": "2026-12-17",
     "notes": {
