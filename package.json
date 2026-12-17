@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.2",
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
     "@cloudflare/workers-types": "^4.20260702.1",
