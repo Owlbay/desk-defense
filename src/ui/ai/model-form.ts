@@ -95,6 +95,7 @@ import {
   saveSetup,
   writeKey,
 } from './store';
+import { bridgeErrorText } from './trace-text';
 
 /** 服务商预设的说明：src/agent 里是中文，这里按 id 取本地化文字（没有翻译时用原文） */
 const presetNotes = (s: Preset): string | undefined =>
@@ -1456,7 +1457,7 @@ export function mountAiModelConfigForm(app: App, o: AiModelConfigFormOptions): A
             msg.className = 'ai-bridge-msg bad';
             const notes = networkNotes(pageProtocol, url.replace(/^ws/, 'http'));
             msg.replaceChildren(
-              t('agent.setup.bridge.failed', { msg: e instanceof Error ? e.message : String(e) }),
+              t('agent.setup.bridge.failed', { msg: bridgeErrorText(e instanceof Error ? e.message : String(e)) }),
               ...notes.map((n) => h('small.muted', null, n)),
             );
             return;

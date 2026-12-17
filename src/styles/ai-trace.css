@@ -79,6 +79,12 @@
   --pop-s: 1;
 }
 
+/* 抽屉退场：dd-pop-out（同一组 --pop-* 参数 = 往出来的那一边滑回去并淡掉），播完 trace-panel.ts 才把它隐藏 */
+.tr-panel[data-mode='drawer'].is-closing {
+  animation: dd-pop-out var(--dur-s) var(--frames) forwards;
+  pointer-events: none;
+}
+
 .tr-panel[data-mode='drawer'][data-side='top'] {
   border-radius: 0 0 var(--r-m) var(--r-m);
 }

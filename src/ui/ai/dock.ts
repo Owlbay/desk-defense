@@ -13,6 +13,7 @@ import { onLocaleChange, t } from '../../i18n';
 import { audio } from '../audio';
 import { h, setText } from '../dom';
 import { G } from '../icons';
+import { closePop, isClosing, showPop } from '../modal';
 import {
   clampWidth,
   type DockAction,
@@ -276,6 +277,8 @@ export function mountDock(o: DockOptions): DockHandle {
     }
     paint();
   }
+  /** 上一次绘制时抽屉是开着的（决定这次关上要不要播退场） */
+  let sheetShown = false;
   function paint(): void {
     const { pane, view } = paneOf(st);
     el.dataset.mode = st.mode;
@@ -283,12 +286,24 @@ export function mountDock(o: DockOptions): DockHandle {
     el.dataset.snap = st.snap;
     el.dataset.tab = st.tab;
     el.dataset.view = view ?? '';
-    statusPane.hidden = pane !== 'status';
-    tracePane.hidden = pane !== 'trace';
+    // 抽屉关上：退场期间里面的内容原样留着（关上后 pane 为空，照常隐藏的话抽屉会先空掉再滑走）
+    const hide = st.mode === 'sheet' && !st.open;
+    if (!hide) {
+      statusPane.hidden = pane !== 'status';
+      tracePane.hidden = pane !== 'trace';
+    }
     host.dataset.dock = st.mode;
     host.style.setProperty('--dock-w', `${st.width}px`);
     host.style.setProperty('--dock-occupy', `${occupy()}px`);
-    el.hidden = st.mode === 'sheet' && !st.open;
+    // 抽屉开合走统一的进退场（modal.ts）：关上时先播退场（往底边滑出）再隐藏，退场中再打开会取消退场。
+    // 只有「开着的抽屉被关上」才播；刚挂载、或从一栏切到抽屉时本来就不该出现，直接隐藏
+    if (hide) {
+      if (sheetShown) closePop(el, { keep: true });
+      else if (!isClosing(el)) el.hidden = true;
+    } else if (el.hidden || isClosing(el)) showPop(el, 'solo');
+    sheetShown = st.mode === 'sheet' && st.open;
+    // 一栏模式不是浮层：不带浮层的进场
+    if (st.mode !== 'sheet') el.classList.remove('dd-pop-solo');
     if (st.mode === 'sheet') placeSheet();
     else delete el.dataset.place;
     paintChrome();

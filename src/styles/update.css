@@ -108,7 +108,6 @@
 }
 
 .update-notes > summary:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 2px;
 }
 

@@ -13,7 +13,7 @@ import { comboLine, mazeLine, reclaimLine } from './board';
 import { type AgentModelConfig, CONTEXT_MODES, type ContextModeSpec, contextSpec, type ThinkingLevel } from './config';
 import { ContextBuilder } from './context';
 import { applyDoctrine, type DoctrineInput, doctrineLine, type DoctrineState, initialDoctrine } from './doctrine';
-import { gateDecision } from './gating';
+import { gateDecision, SKIP_ATTACKER_IDLE } from './gating';
 import { type AckCode, type InstructionQueue, type InstructionRef, instructionSection } from './instructions';
 import { BattleIntel, gapLine, killLine, leakLine, type LeakRecord } from './intel';
 import { estimateTokens } from './observation';
@@ -125,7 +125,11 @@ const snap = (w: IWorld): Snap => {
   return { gold: Math.floor(s.gold), lives: s.lives, towers, levels, phase: s.phase, wave: s.wave };
 };
 
-/** 两个快照之间游戏里实际发生的变化（给面板看的摘要） */
+/**
+ * 两个快照之间游戏里实际发生的变化（给面板看的摘要）。
+ * 只写进追踪记录（tool_result / fallback 的 effect），不发给模型。写法固定（旧记录按它识别）；
+ * 界面用 parseEffect 拆开再按当前语言显示。
+ */
 export function effectSummary(a: Snap, b: Snap): string {
   const out: string[] = [];
   if (a.gold !== b.gold) out.push(`金币 ${a.gold}→${b.gold}`);
@@ -135,6 +139,35 @@ export function effectSummary(a: Snap, b: Snap): string {
   if (a.phase !== b.phase) out.push(`阶段 ${a.phase}→${b.phase}`);
   if (a.wave !== b.wave) out.push(`波次 ${a.wave}→${b.wave}`);
   return out.join(' · ');
+}
+
+/** 排队指令（联机 / 回放里延迟落地）的 effect 写法 */
+const queuedEffect = (tick: number): string => `已排队，第 ${tick} 帧落地`;
+
+export type EffectPart =
+  | { k: 'gold' | 'towers' | 'lives' | 'phase' | 'wave'; from: string; to: string }
+  | { k: 'levels'; delta: string }
+  | { k: 'queued'; tick: string }
+  | { k: 'raw'; text: string };
+
+/** 把追踪记录里的 effect 拆成一项项（effectSummary / 排队提示的逆过程）；认不出的片段原样放在 raw 里 */
+export function parseEffect(text: string): EffectPart[] {
+  const names: Record<string, 'gold' | 'towers' | 'lives' | 'phase' | 'wave'> = {
+    金币: 'gold',
+    塔: 'towers',
+    生命: 'lives',
+    阶段: 'phase',
+    波次: 'wave',
+  };
+  return text.split(' · ').map((part): EffectPart => {
+    const q = /^已排队，第 (\d+) 帧落地$/.exec(part);
+    if (q) return { k: 'queued', tick: q[1] };
+    const lv = /^等级 ([+-]?\d+)$/.exec(part);
+    if (lv) return { k: 'levels', delta: lv[1] };
+    const m = /^(金币|塔|生命|阶段|波次) (\S+)→(\S+)$/.exec(part);
+    if (m) return { k: names[m[1]], from: m[2], to: m[3] };
+    return { k: 'raw', text: part };
+  });
 }
 
 export class DecisionEngine {
@@ -372,7 +405,7 @@ export class DecisionEngine {
     if (queue?.hasPending() && !point.reasons.includes('player') && !attacker) point.reasons.push('player');
 
     // 进攻方只在建造阶段、下一波还没被改写时出题；其余决策点本地处理（无头评测里兜底机器人照常防守）
-    if (attacker && !this.attackPending(point)) return this.skipLocal(point, recent, 'attacker: not a build point', t0, compacted);
+    if (attacker && !this.attackPending(point)) return this.skipLocal(point, recent, SKIP_ATTACKER_IDLE, t0, compacted);
 
     // 门控：模型可用、但局面里没有值得叫模型的事 → 本地处理
     if (!this.disabledReason && this.o.provider && !attacker) {
@@ -691,7 +724,7 @@ export class DecisionEngine {
       queuedFor: r.queuedFor,
     });
     if (sink && before) {
-      const fx = r.queuedFor !== undefined ? `已排队，第 ${r.queuedFor} 帧落地` : effectSummary(before, snap(w));
+      const fx = r.queuedFor !== undefined ? queuedEffect(r.queuedFor) : effectSummary(before, snap(w));
       const cell = cellOfArgs(input, (uid) => {
         const t = w.state.towers.get(uid);
         return t ? { x: t.cx, y: t.cy } : undefined;

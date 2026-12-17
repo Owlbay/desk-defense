@@ -205,7 +205,6 @@ kbd {
 .seg:focus-visible,
 .menu-btn:focus-visible,
 .build-btn:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 3px;
 }
 
@@ -441,7 +440,7 @@ kbd {
 }
 
 .input:focus {
-  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
+  background-color: var(--c-select-tint);
 }
 
 textarea.input.code {
@@ -608,9 +607,11 @@ textarea.input.code {
   transform: translateX(24px);
 }
 
+/* 开关的 input 是透明的，焦点圈画在滑块上（样子同 doodle.css「键盘焦点」） */
 .switch input:focus-visible + .knob {
-  outline: 3px dashed var(--focus);
+  outline: var(--focus-w) solid var(--focus);
   outline-offset: 3px;
+  box-shadow: var(--focus-shadow);
 }
 
 /* ───────────── 页面框架 ───────────── */

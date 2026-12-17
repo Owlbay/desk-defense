@@ -330,6 +330,8 @@ export default {
   'ui.wave.groupElite': '{name} ×{n} ({elite} elite)',
   'ui.wave.groupEliteAffix': '{name} ×{n} ({elite} elite: {affixes})',
   'ui.tutorial.ok': 'Got it',
+  'ui.tutorial.more': 'More',
+  'ui.tutorial.less': 'Less',
   'ui.tutorial.ch1-place.title': 'Place a Pencil tower',
   'ui.tutorial.ch1-place.body':
     'Tap Pencil in the tower bar, then tap an empty tile next to the path. On phones, tap once to preview and again to confirm.',

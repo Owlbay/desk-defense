@@ -223,12 +223,10 @@ html.tab-hidden .screen:not(.game-screen) *::after {
 }
 
 :is(.tab, .diff-card, .diff-btn, .abyss-lv, .slot.filled, .event-toggle, .seed-btn):focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 3px;
 }
 
 .range:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 3px;
   border-radius: 999px;
 }

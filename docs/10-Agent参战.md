@@ -174,7 +174,7 @@
  "enemies":{"alive":7,"groups":[{"type":"crumb","n":5,"hp":0.62,"band":[2,2,1]},{"type":"plane","n":2,"hp":1,"band":[2,0,0],"air":true}],
             "front":"crumb#412@5.5,11.2 hp6/16 d1.8"},
  "next":{"wave":7,"tags":["air"],"groups":["plane×6 from north","crumb×5 from north"],"earlyBonus":40},
- "events":["fan(bad) warn in 4.0s area x3 y5 3×3"],"spawners":["north(edge)@5,0 open"],"pickups":[],
+ "events":["coffee_spill(bad) warn in 2.5s area x3 y10 3×3"],"spawners":["north(edge)@5,0 open"],"pickups":[],
  "owned":["sale"],"build":["wall=5","pencil=20✗","stapler=45✗", …],
  "recent":"kills 12; gold +31; wave6 started","note":"plan: anti-air next"}
 MAP
@@ -703,7 +703,7 @@ npm run agent:play -- --mode endless --map ch1 --difficulty normal --model claud
 | 均衡 `balanced`（云端默认） | 增量 | 地形变化 + 每 4 次 | 普通 | 15 s | 16k | 8192 | 8 | ≈5.5k |
 | 完整 `full` | 每次完整 | 每次 | 关 | 10 s | 40k | 16000 | 12 | ≈11k |
 
-门控（`src/agent/gating.ts`）：永不跳过开局、增益、补给、事件预警、Boss、漏怪、有危险（敌人离出口 ≤3 格）；普通 = 金币够不上最便宜的有用动作（攻击塔 / 升级 / 分支 / 进化）才跳过；激进 = 另外波次中的定期检查还要求"上次叫模型后新到手的钱 ≥ 最便宜动作"且"手里的钱 ≥ 2×最便宜动作"。跳过的决策点在追踪里记为"跳过（无可行动作）"，手动开波模式下本地自动开波，期间的事件并入下一次决策的 `rc`。
+门控（`src/agent/gating.ts`）：永不跳过开局、增益、补给、事件预警、Boss、漏怪、有危险（敌人离出口 ≤3 格）；普通 = 金币够不上最便宜的有用动作（攻击塔 / 升级 / 分支 / 进化）才跳过；激进 = 另外波次中的定期检查还要求"上次叫模型后新到手的钱 ≥ 最便宜动作"且"手里的钱 ≥ 2×最便宜动作"。跳过的决策点在追踪里记为"跳过（无可行动作）"，手动开波模式下本地自动开波，期间的事件并入下一次决策的 `rc`。跳过原因（如「无可行动作（金币 12 < 最便宜动作 30）」）是一句固定格式的中文，只写进追踪记录和导出文件，不发给模型；界面用 `parseSkipReason` 认出种类后按当前语言显示（文案 `agent.skip.*`），工具结果后面的效果摘要（`effect`，如「金币 80→50 · 塔 3→4」）同理（`parseEffect`、`agent.trace.fx.*`）。
 
 **思考等级**（`config.thinking`：off / low / medium / high，Claude 另有 xhigh / max；`--thinking`，`--effort` 为别名；映射在 `src/agent/thinking.ts`，追踪面板每次请求显示实际生效的设置）：
 

@@ -329,6 +329,8 @@ export default {
   'ui.wave.groupElite': '{name} ×{n}（エリート {elite}）',
   'ui.wave.groupEliteAffix': '{name} ×{n}（エリート {elite}：{affixes}）',
   'ui.tutorial.ok': 'OK',
+  'ui.tutorial.more': 'もっと見る',
+  'ui.tutorial.less': '閉じる',
   'ui.tutorial.ch1-place.title': '鉛筆タワーを置こう',
   'ui.tutorial.ch1-place.body':
     'タワーバーの「鉛筆」をタップし、ルート脇の空きマスに置きます。スマホでは1回目でプレビュー、同じマスをもう一度タップで確定。',

@@ -162,7 +162,6 @@ html[lang='zh-TW'] .logo-zh {
 }
 
 .menu-note:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 3px;
 }
 

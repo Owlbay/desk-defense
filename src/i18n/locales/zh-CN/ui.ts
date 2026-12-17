@@ -324,6 +324,8 @@ export default {
   'ui.wave.groupElite': '{name} ×{n}（精英 {elite}）',
   'ui.wave.groupEliteAffix': '{name} ×{n}（精英 {elite}：{affixes}）',
   'ui.tutorial.ok': '知道了',
+  'ui.tutorial.more': '展开',
+  'ui.tutorial.less': '收起',
   'ui.tutorial.ch1-place.title': '放一座铅笔塔',
   'ui.tutorial.ch1-place.body': '点塔栏里的「铅笔」，再点棋盘上路线旁边的空格放下它。手机上点一次预览，再点同一格确认。',
   'ui.tutorial.ch1-start.title': '开始第 1 波',

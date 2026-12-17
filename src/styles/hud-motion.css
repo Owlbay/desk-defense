@@ -468,6 +468,10 @@
   animation: m-ring 1.8s steps(4, jump-none) infinite;
   --m-k: 1.12;
 }
+/* 键盘聚焦时收起光环，免得压在焦点环上 */
+.start-btn.pulse:not(:disabled):focus-visible::after {
+  content: none;
+}
 /* 最后 3 秒：倒计时环急促跳动 */
 .start-btn.urgent .count-ring {
   animation: m-breathe 0.5s steps(2, jump-none) infinite;

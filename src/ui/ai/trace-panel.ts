@@ -16,10 +16,12 @@ import { fmtNumber, onLocaleChange, t } from '../../i18n';
 import { audio } from '../audio';
 import { append, type Child, clear, copyText, h, setText } from '../dom';
 import { G } from '../icons';
+import { closePop, isClosing, showPop } from '../modal';
 import { reasonName } from './actions';
 import { fmtCost, fmtTokens, providerLabel } from './format';
 import { type Cell, type DecisionOps, type OpsSource, opsTotals } from './ops';
 import { groupSummary, groupTitle, opGold, opIcon, opLine, totalsItems } from './ops-format';
+import { effectText, skipText } from './trace-text';
 
 type Ev<K extends TraceEvent['k']> = Extract<TraceEvent, { k: K }>;
 
@@ -487,6 +489,8 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
     el.style.setProperty('--tr-h', `${Math.round(portrait ? Math.max(340, ar.height) : ar.height)}px`);
   };
 
+  /** 上一次布局时抽屉是开着的（决定这次关上要不要播退场） */
+  let drawerShown = false;
   const applyLayout = (): void => {
     if (embed) {
       mode = 'column';
@@ -517,7 +521,14 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
       host.style.setProperty('--trace-occupy', '0px');
       placeDrawer();
     }
-    el.hidden = mode === 'drawer' && !open;
+    // 抽屉开合走统一的进退场（modal.ts）：关上时先播退场（往出来的那一边滑回去）再隐藏
+    // 只有「开着的抽屉被关上」才播；刚挂载、或从分栏切到抽屉时直接隐藏
+    if (mode === 'drawer' && !open) {
+      if (drawerShown) closePop(el, { keep: true });
+      else if (!isClosing(el)) el.hidden = true;
+    } else if (el.hidden || isClosing(el)) showPop(el, 'solo');
+    drawerShown = mode === 'drawer' && open;
+    if (mode !== 'drawer') el.classList.remove('dd-pop-solo');
     toggle.setAttribute('aria-pressed', visible() ? 'true' : 'false');
     toggle.classList.toggle('on', visible());
     collapseBtn.setAttribute('aria-label', mode === 'column' ? t('agent.trace.collapse') : t('agent.trace.closePanel'));
@@ -1005,7 +1016,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
       h('span.tr-reasons', null, reasons),
       running ? h('span.tr-running', null, h('span.ai-spinner'), t('agent.trace.running')) : null,
       e?.by === 'fallback' ? h('span.badge.ai-bot-badge', null, t('agent.trace.bot')) : null,
-      s?.skipped ? h('span.badge.tr-skip-badge', { attrs: { title: s.skipped } }, t('agent.trace.skipped')) : null,
+      s?.skipped ? h('span.badge.tr-skip-badge', { attrs: { title: skipText(s.skipped) } }, t('agent.trace.skipped')) : null,
       s?.delta ? h('span.badge.tr-delta-badge', { attrs: { title: t('agent.trace.deltaTip') } }, t('agent.trace.delta')) : null,
       opsBadge(c),
       c.instr?.some((x) => x.kind === 'once')
@@ -1196,7 +1207,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
     const s = c.start;
     const e = c.end;
     const parts: HTMLElement[] = [];
-    if (s?.skipped) parts.push(h('p.tr-sum', null, t('agent.trace.skippedSum', { reason: s.skipped })));
+    if (s?.skipped) parts.push(h('p.tr-sum', null, t('agent.trace.skippedSum', { reason: skipText(s.skipped) })));
     else if (e) {
       parts.push(
         h(
@@ -1326,7 +1337,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
           r
             ? h('p.tr-result', null, r.text.length > 400 ? `${r.text.slice(0, 400)}…` : r.text)
             : h('p.tr-result.muted', null, t('agent.trace.toolRunning')),
-          r?.effect ? h('p.tr-effect', null, r.effect) : null,
+          r?.effect ? h('p.tr-effect', null, effectText(r.effect)) : null,
           h(
             'div.tr-rawonly',
             null,
@@ -1394,7 +1405,7 @@ export function mountTracePanel(o: TracePanelOptions): TracePanelHandle {
             null,
             s.ev.acted ? t('agent.trace.botTook', { reason: s.ev.reason }) : t('agent.trace.noResult', { reason: s.ev.reason }),
           ),
-          s.ev.effect ? h('small.muted', null, ` → ${s.ev.effect}`) : null,
+          s.ev.effect ? h('small.muted', null, ` → ${effectText(s.ev.effect)}`) : null,
         );
         break;
       case 'doctrine': {

@@ -15,3 +15,35 @@
   font-style: normal;
   font-display: swap;
 }
+
+/*
+ * 英文界面的西文标点 'DD Hand Punct'。
+ *
+ * 小赖字体是中文字体，· × ÷ — ‘ ’ “ ” … 这几个字形占一整个汉字的宽度（省略号还悬在行中间），放在中文、日文里是对的，
+ * 夹在英文里就成了一个大空档。英文界面（<html lang="en">）下把这几个码位交给系统里的西文字体，其余字符照旧用 'DD Hand'。
+ *
+ *  - unicode-range 只列实测为全宽、且西文里应当是窄字形的码位；箭头、★、①、✓ 这类本来就宽的符号不动。
+ *  - 只用 local()，不下载任何文件；系统里一个都没有时这两条 @font-face 不生效，回到 'DD Hand'（和改之前一样）。
+ *  - 范围里不含空格，所以行高、ex / ch 这些按「首选字体」算的量仍然取自 'DD Hand'。
+ *  - 字体栈本身是 --font-hand-base（doodle.css、about.css 各自定义），这里只在它前面加一层。
+ *  - public/404.html 是独立页面，不引用本文件；它的正文里没有这几个标点，所以没加这条规则。
+ */
+@font-face {
+  font-family: 'DD Hand Punct';
+  src: local('Helvetica Neue'), local('Arial'), local('Roboto'), local('Noto Sans'), local('DejaVu Sans');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+B7, U+D7, U+F7, U+2014, U+2018-2019, U+201C-201D, U+2026;
+}
+/* 同名的第二条排在后面、优先用：带手写感的字体。它缺的字（比如 Chalkboard SE 没有 ×）落到上面那条 */
+@font-face {
+  font-family: 'DD Hand Punct';
+  src: local('Chalkboard SE Regular'), local('ChalkboardSE-Regular'), local('Comic Sans MS'), local('Segoe Print');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+B7, U+D7, U+F7, U+2014, U+2018-2019, U+201C-201D, U+2026;
+}
+
+:root:lang(en) {
+  --font-hand: 'DD Hand Punct', var(--font-hand-base);
+}

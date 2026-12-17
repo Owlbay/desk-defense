@@ -79,19 +79,37 @@ export {
 } from './battle';
 export { planMaze, layers, type MazePlan } from './maze';
 export * from './doctrine';
-export { gateDecision, cheapestUsefulAction, inDanger, eventNeedsDecision, EVENT_DECIDE, type GatingLevel } from './gating';
+export {
+  gateDecision,
+  cheapestUsefulAction,
+  inDanger,
+  eventNeedsDecision,
+  EVENT_DECIDE,
+  parseSkipReason,
+  type GatingLevel,
+  type SkipCode,
+  type SkipReason,
+} from './gating';
 export { claudeThinkingPlan, piThinkingPlan, keepThinkingInHistory, mayCompactHistory, modelLevel } from './thinking';
 export * from './modelinfo';
 export { systemBlocks, catalogText, catalogEntry, cheatSheet, decisionMessage } from './prompts';
 export { BUDGET_STAGE_AT, BUDGET_EXTEND, type BudgetStage, type BudgetState, type BudgetChoice } from './engine';
 export { AgentScheduler, DecisionDetector, type SchedulerOptions } from './scheduler';
-export { DecisionEngine } from './engine';
+export { DecisionEngine, parseEffect, type EffectPart } from './engine';
 export { runAgentGame, type AgentRunConfig, type AgentRunReport, type AttackerRunReport, type PlayStats } from './runner';
 export { createDuelController, type DuelControllerOptions, type DuelSideOptions } from './duel';
 export { createProvider } from './factory';
 export { listModels, testConnection, type ModelListing, type ConnectionDiagnostics } from './models';
 export * from './relay';
-export { connectBridge, originAllowed, makePairingCode, BRIDGE_PROTOCOL } from './bridge';
+export {
+  connectBridge,
+  originAllowed,
+  makePairingCode,
+  BRIDGE_PROTOCOL,
+  BRIDGE_ERRORS,
+  bridgeErrorCode,
+  type BridgeErrorCode,
+} from './bridge';
 export { scriptedFallback, ScriptedProvider, scriptedIntentTurn } from './providers/scripted';
 export { ScriptedAttackerProvider } from './providers/attacker';
 export {

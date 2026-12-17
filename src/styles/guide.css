@@ -127,10 +127,14 @@
   display: none;
 }
 
-/* 输入框聚焦：蓝色虚线框（代替 outline） */
+/* 输入框聚焦：浅蓝底；焦点环内收，免得被侧栏裁掉 */
 .guide-search-input:focus {
-  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
   background-color: var(--c-select-tint);
+}
+
+.guide-search-input:focus-visible {
+  outline-offset: -3px;
+  --focus-shadow: none;
 }
 
 .guide-tab-btn:focus-visible,
@@ -138,7 +142,6 @@
 .guide a:focus-visible,
 .guide summary:focus-visible,
 .guide-table-wrap:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 2px;
 }
 

@@ -88,6 +88,12 @@
   --pop-s: 1;
 }
 
+/* 抽屉退场：dd-pop-out（同一组 --pop-* 参数 = 往底边滑出并淡掉），播完 dock.ts 才把它隐藏 */
+.ai-dock[data-mode='sheet'].is-closing {
+  animation: dd-pop-out var(--dur-s) var(--frames) forwards;
+  pointer-events: none;
+}
+
 .ai-dock[data-mode='sheet'][data-snap='half'] {
   height: var(--dk-half, 50dvh);
 }

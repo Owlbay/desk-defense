@@ -1729,13 +1729,41 @@
   overflow-y: auto;
   /* 按钮行钉在卡片底部（见 .go-actions），卡片自己的下内边距改由按钮行提供 */
   padding-bottom: 0;
+  /* 各段之间收紧一档：英文 / 日文和手机上整张卡片要一屏放完 */
+  padding-top: var(--sp-4);
+  gap: var(--sp-2);
 }
 
 .go-head {
   display: grid;
   justify-items: center;
-  gap: var(--sp-1);
+  gap: 2px;
   text-align: center;
+}
+
+.go-head p {
+  margin: 0;
+}
+
+/* 在线提交面板（样式在 online.css）放进结算卡片时压扁一点：按钮矮一档，昵称和「查看排行榜」尽量排在一行 */
+.go-online .online-submit {
+  gap: var(--sp-1);
+  padding: 6px var(--sp-2) var(--sp-2) var(--sp-3);
+}
+
+.go-online .online-submit .os-line {
+  gap: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-s);
+}
+
+.go-online .online-submit .os-actions {
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.go-online .online-submit .btn {
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: var(--fs-s);
 }
 
 .go-ico {
@@ -1777,9 +1805,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 窄手机：两列，每格改成「名称在左、数值在右」的一行，比上下叠着省一半高度，长数字也放得下 */
 @media (max-width: 400px) {
   .go-stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px var(--sp-2);
+  }
+  .go-stat {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    justify-items: start;
+    align-items: baseline;
+    gap: var(--sp-1);
+    padding: 3px var(--sp-2);
+  }
+  .go-stat span {
+    white-space: nowrap;
+  }
+  .go-stat b {
+    font-size: 16px;
+  }
+  .go-ico {
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -1813,15 +1861,72 @@
 
 .mvp {
   display: grid;
-  /* 各行共用同一组列（subgrid），数值列等宽，伤害条右端对齐 */
-  grid-template-columns: 24px 32px minmax(0, 1fr) auto;
-  gap: var(--sp-1) var(--sp-2);
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.mvp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
 }
 
 .mvp h3 {
-  grid-column: 1 / -1;
-  justify-self: start;
   font-size: var(--fs-m);
+}
+
+/* 各行共用同一组列（subgrid），数值列等宽，伤害条右端对齐 */
+.mvp-list {
+  display: grid;
+  grid-template-columns: 24px 32px minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
+  min-width: 0;
+}
+
+/*
+ * 卡片比屏幕高时（Modals.ts 的 watchMvp 给出 max-height，正好是整数行）：只有这个列表在内部滚动，
+ * 按行吸附，不会停在半行；底边一条铅笔虚线 + 标题右侧的「1–3 / 5」说明下面还有。
+ */
+.mvp-list[data-scroll] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: thin;
+  box-sizing: content-box;
+  border-bottom: 2px dashed var(--pencil-line);
+  /* 「减少动态效果」会让 max-height 变成 0.01ms 的过渡，量高度时读到旧值 */
+  transition: none;
+}
+
+.mvp-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-hand);
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mvp-more[hidden] {
+  display: none;
+}
+
+/* 小箭头：下面还有就朝下，滚到底了朝上 */
+.mvp-more::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-right: var(--line) solid currentColor;
+  border-bottom: var(--line) solid currentColor;
+  transform: rotate(45deg);
+}
+
+.mvp-more[data-end='1']::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
 }
 
 .mvp-row {
@@ -1829,13 +1934,28 @@
   display: grid;
   grid-template-columns: 24px 32px minmax(0, 1fr) auto;
   grid-template-columns: subgrid;
-  gap: var(--sp-2);
+  column-gap: var(--sp-2);
   align-items: center;
+  /* 每行一样高：列表内部滚动时按行吸附，露出的永远是整数行 */
+  height: 32px;
+  scroll-snap-align: start;
 }
 
 .mvp-row > .ico {
   width: 32px;
   height: 32px;
+}
+
+/* 窄手机：排行每行再矮一点 */
+@media (max-width: 400px) {
+  .mvp-list {
+    grid-template-columns: 24px 28px minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .mvp-row > .ico {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 .mvp-rank {
@@ -1850,14 +1970,23 @@
   height: 22px;
 }
 
+.mvp-main {
+  min-width: 0;
+}
+
+/* 行高固定，塔名只占一行，太长就省略 */
 .mvp-name {
   font-family: var(--font-hand);
   font-size: var(--fs-s);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 伤害条：.dd-bar，等级橙；第一名用黄色 */
 .mvp-bar {
-  height: 10px;
+  height: 8px;
 }
 
 .mvp-bar > i {
@@ -1874,6 +2003,7 @@
   font-family: var(--font-hand);
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-s);
+  line-height: 1.2;
 }
 
 .mvp-num small {
@@ -1913,6 +2043,13 @@
   font-size: var(--fs-l);
   line-height: 1.1;
   white-space: normal;
+}
+
+/* 窄手机：次按钮的字再小一号，日文「難易度変更」「メニューへ」不从词中间折行 */
+@media (max-width: 400px) {
+  .go-actions .btn.big:not(.primary) {
+    font-size: var(--fs-m);
+  }
 }
 
 /* —— 读取 —— */
@@ -2034,6 +2171,176 @@
 
 .coach[data-side='none'] .coach-arrow {
   display: none;
+}
+
+/*
+ * 手机竖屏的提示条（Tutorial.ts 的 dockRect / layoutDock 给气泡加 data-dock）：
+ * 不做悬浮气泡，停在棋盘下面的信息栏那一条里，不盖棋盘、入口、出口和顶栏数值。
+ *   收起（默认）  一条：标题 + 按整行截断的正文 + 一个主按钮；放不下的内容用「展开」看
+ *   data-open     展开：完整说明和全部按钮，向下盖住塔栏 / 波次栏（data-dock='up' 时向上长），碰棋盘自动收起
+ */
+.coach-fold {
+  display: none;
+}
+
+.coach[data-dock] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'title fold act'
+    'body body act';
+  gap: 1px var(--sp-2);
+  padding: 3px 6px 3px 10px;
+  overflow: hidden;
+  /* 这一条不在棋盘上，一次性提示也整条可点（点正文展开） */
+  pointer-events: auto;
+}
+
+/*
+ * 排版时要立刻量尺寸（layoutDock）。「减少动态效果」把所有属性都变成 0.01ms 的过渡，
+ * 改完高度、字号马上读到的还是旧值，所以这里整条不参与过渡。
+ */
+.coach[data-dock],
+.coach[data-dock] * {
+  transition: none;
+}
+
+.coach[data-dock][data-maze] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'title title act'
+    'route route act'
+    'body fold act';
+}
+
+.coach[data-dock] .coach-title {
+  grid-area: title;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach[data-dock] .coach-body {
+  grid-area: body;
+  align-self: start;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--coach-lines, 2);
+  line-clamp: var(--coach-lines, 2);
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.coach[data-dock] .coach-route {
+  grid-area: route;
+  margin-top: 0;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach[data-dock] > .coach-ok,
+.coach[data-dock] .coach-actions {
+  grid-area: act;
+  align-self: center;
+  justify-self: end;
+  margin-top: 0;
+}
+
+/* 收起时只留一个主按钮：有「按推荐摆放」就留它，否则留「知道了」；「跳过教学」在展开后 */
+.coach[data-dock]:not([data-open]) .coach-skip,
+.coach[data-dock]:not([data-open]) .coach-place:not([hidden]) ~ .coach-ok {
+  display: none;
+}
+
+.coach[data-dock][data-more] .coach-fold,
+.coach[data-dock][data-open] .coach-fold {
+  grid-area: fold;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  padding: 0 4px 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 文字只有一行高：把可点范围向外扩到 44px 左右 */
+.coach-fold::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px -3px;
+}
+
+.coach-fold-ico {
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: var(--line) solid currentColor;
+  border-bottom: var(--line) solid currentColor;
+  transform: rotate(45deg);
+}
+
+.coach[data-dock='down'][data-open] .coach-fold-ico,
+.coach[data-dock='up']:not([data-open]) .coach-fold-ico {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.coach[data-dock][data-more] .coach-title,
+.coach[data-dock][data-more] .coach-body {
+  cursor: pointer;
+}
+
+.coach[data-dock][data-open] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: none;
+  grid-template-areas:
+    'title fold'
+    'body body'
+    'route route'
+    'act act';
+  gap: var(--sp-1) var(--sp-2);
+  padding: 6px 10px 10px;
+  overflow-y: auto;
+}
+
+.coach[data-dock][data-open] .coach-title {
+  white-space: normal;
+}
+
+.coach[data-dock][data-open] .coach-body {
+  display: block;
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}
+
+.coach[data-dock][data-open] .coach-actions {
+  justify-self: stretch;
+}
+
+/* 很窄的手机（≤ 380）：展开后的说明字小一点，最长的那条（英文摆迷宫 ①）也不用在卡片里滚动 */
+@container gamescreen (max-width: 380px) {
+  .coach[data-dock][data-open] .coach-body {
+    font-size: 12px;
+    line-height: 1.35;
+  }
 }
 
 /* 提示圈：红笔虚线圈 */

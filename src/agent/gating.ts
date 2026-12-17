@@ -3,7 +3,7 @@
  * 追踪里记一条"跳过（无可行动作）"。
  *
  * 永远不跳过：开局、增益三选一、补给箱、随机事件预警、Boss 出场、漏怪、有危险（敌人离出口 ≤3 格）。
- * 没有预警、直接开始的怪物类事件（金币袋怪 / 金色精英 / 急救小队 / 赏金 / 狂暴 / 加练…）在「相关」时也按 event_warn 叫模型，
+ * 没有预警、直接开始的怪物类事件（金币袋怪 / 赏金时刻）在「相关」时也按 event_warn 叫模型，
  * 见 eventNeedsDecision。
  * 其余（建造阶段、波次中定期检查）按激进程度判断"有没有买得起的有用动作"：
  *   normal：金币 ≥ 最便宜的有用动作（建一座攻击塔 / 升级 / 分支 / 进化）才叫模型；
@@ -85,7 +85,12 @@ export interface GateContext {
   quiet?: boolean;
 }
 
-/** 返回跳过原因（中文）；null = 需要叫模型 */
+/**
+ * 返回跳过原因；null = 需要叫模型。
+ * 原因是一句固定格式的中文，会原样写进追踪记录（decision_start / decision_end 的 skipped）和导出的记录文件，不发给模型。
+ * 它同时是「内部标识」：措辞不要改（旧记录、测试都按它识别）；界面不直接显示它，而是用 parseSkipReason 认出是哪一种再按当前语言显示。
+ * 新增一种原因时，在 SKIP_FORMS 里补一条，并给四种语言加上 agent.skip.<code>。
+ */
 export function gateDecision(w: IWorld, reasons: DecisionReason[], level: GatingLevel, gc: GateContext): string | null {
   if (level === 'off' || gc.seq <= 1) return null;
   if (reasons.some((r) => ALWAYS.includes(r))) return null;
@@ -102,6 +107,40 @@ export function gateDecision(w: IWorld, reasons: DecisionReason[], level: Gating
     const gained = gold - gc.goldAtLastCall;
     if (gained < min) return `无新可行动作（上次叫模型后只多了 ${Math.max(0, gained)} 金币）`;
     if (gold < 2 * min) return `波次中省流跳过（金币 ${gold} < 2×${min}）`;
+  }
+  return null;
+}
+
+/** 进攻方在非出题时机被本地处理时记的跳过原因（engine.ts 用；同样是固定写法） */
+export const SKIP_ATTACKER_IDLE = 'attacker: not a build point';
+
+/** 跳过原因的种类（界面文案 key：agent.skip.<code>） */
+export type SkipCode = 'budgetQuiet' | 'nothingToBuy' | 'cantAfford' | 'noNewGold' | 'saverHold' | 'attackerIdle';
+
+export interface SkipReason {
+  code: SkipCode;
+  /** 原因里的数字：gold / min / gained */
+  params: Record<string, number>;
+}
+
+/** gateDecision 各种返回值的写法 → 种类；捕获组依次对应 keys */
+const SKIP_FORMS: { code: SkipCode; re: RegExp; keys: string[] }[] = [
+  { code: 'budgetQuiet', re: /^预算紧张：波次中的定期检查跳过$/, keys: [] },
+  { code: 'nothingToBuy', re: /^没有可买的东西$/, keys: [] },
+  { code: 'cantAfford', re: /^无可行动作（金币 (\d+) < 最便宜动作 (\d+)）$/, keys: ['gold', 'min'] },
+  { code: 'noNewGold', re: /^无新可行动作（上次叫模型后只多了 (\d+) 金币）$/, keys: ['gained'] },
+  { code: 'saverHold', re: /^波次中省流跳过（金币 (\d+) < 2×(\d+)）$/, keys: ['gold', 'min'] },
+  { code: 'attackerIdle', re: /^attacker: not a build point$/, keys: [] },
+];
+
+/** 认出追踪记录里的跳过原因是哪一种；认不出（别的版本写的）返回 null，界面原样显示 */
+export function parseSkipReason(text: string): SkipReason | null {
+  for (const f of SKIP_FORMS) {
+    const m = f.re.exec(text);
+    if (!m) continue;
+    const params: Record<string, number> = {};
+    f.keys.forEach((k, i) => (params[k] = Number(m[i + 1])));
+    return { code: f.code, params };
   }
   return null;
 }

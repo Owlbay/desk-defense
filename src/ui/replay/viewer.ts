@@ -29,6 +29,7 @@ import { audio } from '../audio';
 import { h, isTypingTarget, setText } from '../dom';
 import { type SpectateScreen, spectateScreen } from '../hud/GameScreen';
 import { G } from '../icons';
+import { closePop, flushPop } from '../modal';
 
 export type { ReplayRun } from '../../meta/replay';
 
@@ -70,6 +71,9 @@ export interface ReplayView {
   onClose(fn: () => void): void;
 }
 
+/** 正在播退场的那一页（棋盘还没销毁）：马上再开一个回放时先让它收尾，两局不会同时占着界面状态 */
+let closingRoot: HTMLElement | null = null;
+
 /** 快进 / 快退一次的秒数 */
 const STEP_SEC = 5;
 /** 增益三选一在回放里停留展示的时长（1× 速度；越快越短） */
@@ -86,6 +90,7 @@ export function openReplayView(
     className?: string;
   },
 ): ReplayView {
+  flushPop(closingRoot);
   const labels = (): ReplayLabels => (typeof o.labels === 'function' ? o.labels() : o.labels);
   const L = labels();
   let subText: ReplayText = o.subtitle;
@@ -180,9 +185,8 @@ export function openReplayView(
   const offLocale = onLocaleChange(relabel);
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-  const close = (): void => {
-    if (closed) return;
-    closed = true;
+  /** 销毁棋盘和外挂的面板（顺序不能变：先停播放器，再放外部面板，最后清界面状态）。退场播完、节点移除前才跑 */
+  const teardown = (): void => {
     offLocale();
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onVis);
@@ -196,15 +200,33 @@ export function openReplayView(
       }
     }
     ui.clear();
-    root.remove();
-    // 回放里的配乐跟着波次变过：回到菜单曲
-    audio.setMusicState('menu');
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  };
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    closingRoot = root;
+    // 统一退场（modal.ts）：整页淡出，播完才销毁棋盘、移除节点。退场期间这一页仍挡着点击（shield），
+    // 按键也仍被 onKey 截住，所以这段时间里后面的页面不会被操作。减少动态效果时这里是同步执行的。
+    closePop(root, {
+      shield: true,
+      before: teardown,
+      then: () => {
+        if (closingRoot === root) closingRoot = null;
+        // 回放里的配乐跟着波次变过：回到菜单曲
+        audio.setMusicState('menu');
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+      },
+    });
   };
 
   const onKey = (e: KeyboardEvent): void => {
     // 回放期间截住所有按键，避免触发后面页面 / 对局的快捷键
     e.stopPropagation();
+    // 正在退场：按键一律吞掉（重复按 Esc 不会再关一次，也不会漏到后面的页面）
+    if (closed) {
+      if (e.key === 'Escape') e.preventDefault();
+      return;
+    }
     if (e.key !== 'Escape' && o.keysIgnoredIn && e.target instanceof HTMLElement && e.target.closest(o.keysIgnoredIn)) return;
     if (e.key === 'Escape') {
       e.preventDefault();

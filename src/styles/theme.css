@@ -160,7 +160,6 @@ html.reduce-motion.theme-fade *::after {
 }
 
 .fold-toggle:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 2px;
   border-radius: var(--r-s);
 }

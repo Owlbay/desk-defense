@@ -69,7 +69,9 @@
   --warn: #ff9838;
   --red: #ff5a5f;
   --red-l: #ff8a8e;
-  --focus: #4d8dff;
+  /* 键盘焦点环（规则在 doodle.css「键盘焦点」）：墨色实线 + 纸色垫底。不用蓝色：蓝色虚线 = 选中 */
+  --focus: #26262f;
+  --focus-halo: #fdfcf7;
   /* 当作文字颜色用的强调色（保证在卡片底上读得清） */
   --good-text: #12805a;
   --good-text-strong: #0e6b4b;
@@ -192,7 +194,8 @@
   --good: #23b07a;
   --bad: #ff5a5f;
   --red: #ff5a5f;
-  --focus: #7aaaff;
+  --focus: #eef1f8;
+  --focus-halo: #1d2233;
   --good-text: #5fe0ae;
   --good-text-strong: #7df0c2;
   --bad-text: #ff9498;
@@ -278,7 +281,8 @@
     --good: #23b07a;
     --bad: #ff5a5f;
     --red: #ff5a5f;
-    --focus: #7aaaff;
+    --focus: #eef1f8;
+    --focus-halo: #1d2233;
     --good-text: #5fe0ae;
     --good-text-strong: #7df0c2;
     --bad-text: #ff9498;

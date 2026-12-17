@@ -10,6 +10,7 @@
  *   字号    --fs-xs 12  --fs-s 13.5  --fs-m 15  --fs-l 18  --fs-xl 22  --fs-2xl 28  --fs-3xl 40
  *   间距    --sp-1 4  --sp-2 8  --sp-3 12  --sp-4 16  --sp-5 24  --sp-6 32
  *   语义色  --c-primary（主操作，黄） --c-select（选中，蓝） --c-good --c-bad --c-level（等级 / 星）
+ *   键盘焦点 --focus（墨色实线圈） --focus-halo（垫在圈下面的纸色）：全站只有「键盘焦点」一节那一条规则，各处只调 outline-offset
  *
  * 二、手抖边框（贴图见 doodle-frames.css，由 npm run frames 生成）
  *   给任意元素加手抖墨线框，三行：
@@ -42,7 +43,9 @@
 @import './doodle-frames.css';
 
 :root {
-  --font-hand: 'DD Hand', 'Hannotate SC', 'HanziPen SC', 'Yuanti SC', var(--font-body);
+  /* 手写体分两层：--font-hand-base 是字体栈本身；--font-hand 是各处实际引用的，英文界面下由 fonts.css 在前面加一层西文标点 */
+  --font-hand-base: 'DD Hand', 'Hannotate SC', 'HanziPen SC', 'Yuanti SC', var(--font-body);
+  --font-hand: var(--font-hand-base);
   --font-body:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
     'Source Han Sans SC', 'Helvetica Neue', Arial, sans-serif;
@@ -208,7 +211,6 @@
 }
 
 .dd-btn:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 4px;
 }
 
@@ -471,6 +473,30 @@
   background-size: var(--grid-size) var(--grid-size);
   color: var(--ink);
   padding: var(--sp-5);
+}
+
+/* ───────────── 键盘焦点（全站只有这一条；各处的规则只调 outline-offset） ─────────────
+ * 语义：蓝色虚线 = 选中，黄色填充 = 主操作，墨色实线圈 = 键盘正停在这里。
+ * 画法：元素外面隔一条缝再描一圈 3px 墨色实线（和元素自己的墨线框合起来像"描了两遍"），
+ *       圈的里外垫一层纸色（不带模糊的 box-shadow，比圈宽出 2px）：
+ *       在纸上看不出垫底，在黄 / 蓝 / 彩色便利贴 / 深色面板上，墨圈两侧永远挨着纸色，所以总是看得清。
+ * 只在键盘操作时出现（:focus-visible），鼠标点击不出现。
+ * tabindex="-1" 的元素只接收脚本给的焦点（跳转定位用的容器），不画圈。
+ * 用 !important：这是无障碍底线，局部规则不能把它改成别的样子或关掉；
+ * 圈画在元素里面的（outline-offset 为负）把 --focus-shadow 设成 none。
+ */
+:root {
+  --focus-w: 3px;
+  --focus-shadow: 0 0 0 calc(var(--focus-w) * 2 + 2px) var(--focus-halo);
+}
+
+:where(:focus-visible) {
+  outline-offset: 3px;
+}
+
+:focus-visible:not([tabindex='-1']) {
+  outline: var(--focus-w) solid var(--focus) !important;
+  box-shadow: var(--focus-shadow) !important;
 }
 
 /* ───────────── 弹窗进退场（全游戏只有这一套；打开 / 关闭的代码在 src/ui/modal.ts） ─────────────

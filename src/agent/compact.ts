@@ -159,7 +159,7 @@ export function compactObservation(w: IWorld, o: CompactOptions = {}): CompactOb
       const txt = `${k}#${e.uid} ${r1(e.x)},${r1(e.y)} d${r1(d)} ${Math.round(e.hp + e.shield)}hp`;
       if (!front || d < front.d) front = { d, txt };
       if (e.boss) bosses.push(txt);
-      // 金币袋怪 / 金色精英：击杀掉硬币（事件，值得集火）
+      // 金币袋怪：击杀掉硬币（事件，值得集火）
       if (e.id === 'goldbag') gold.push(txt);
     }
     obs.E = [...groups]

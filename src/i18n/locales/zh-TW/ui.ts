@@ -322,6 +322,8 @@ export default {
   'ui.wave.groupElite': '{name} ×{n}（菁英 {elite}）',
   'ui.wave.groupEliteAffix': '{name} ×{n}（菁英 {elite}：{affixes}）',
   'ui.tutorial.ok': '知道了',
+  'ui.tutorial.more': '展開',
+  'ui.tutorial.less': '收起',
   'ui.tutorial.ch1-place.title': '放一座鉛筆塔',
   'ui.tutorial.ch1-place.body': '點塔欄裡的「鉛筆」，再點棋盤上路線旁邊的空格放下它。手機上點一次預覽，再點同一格確認。',
   'ui.tutorial.ch1-start.title': '開始第 1 波',

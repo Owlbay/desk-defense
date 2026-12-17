@@ -174,7 +174,7 @@ export function createBridgeSession(o: BridgeSessionOptions): BridgeSession {
           return;
         }
         if (used || m.code !== o.code) {
-          o.send({ t: 'error', message: '配对码不对' });
+          o.send({ t: 'error', message: BRIDGE_ERRORS.badCode });
           return;
         }
         paired = true;
@@ -294,6 +294,24 @@ export class BridgeProvider implements LLMProvider {
   }
 }
 
+/**
+ * 连接 / 配对失败的原因。写法固定：桥接器（命令行）把 badCode 这句发给网页，网页和命令行工具都直接显示；
+ * 网页用 bridgeErrorCode 认出是哪一种，再按当前语言显示（agent.setup.bridge.err.<code>）。
+ */
+export const BRIDGE_ERRORS = {
+  timeout: '连接桥接器超时',
+  unreachable: '连不上桥接器：确认已运行 npm run agent:bridge，并允许本地网络访问',
+  badCode: '配对码不对',
+} as const;
+
+export type BridgeErrorCode = keyof typeof BRIDGE_ERRORS;
+
+/** 认出连接失败的原因是哪一种；认不出返回 null（界面原样显示） */
+export function bridgeErrorCode(message: string): BridgeErrorCode | null {
+  for (const k of Object.keys(BRIDGE_ERRORS) as BridgeErrorCode[]) if (BRIDGE_ERRORS[k] === message) return k;
+  return null;
+}
+
 /** 连接本机桥接器并配对（浏览器：connectBridge('ws://127.0.0.1:8787', '123456')） */
 export function connectBridge(
   url: string,
@@ -305,11 +323,11 @@ export function connectBridge(
     const ws = makeWs(url);
     const timer = setTimeout(() => {
       ws.close();
-      reject(new Error('连接桥接器超时'));
+      reject(new Error(BRIDGE_ERRORS.timeout));
     }, timeoutMs);
     ws.onerror = () => {
       clearTimeout(timer);
-      reject(new Error('连不上桥接器：确认已运行 npm run agent:bridge，并允许本地网络访问'));
+      reject(new Error(BRIDGE_ERRORS.unreachable));
     };
     ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', code, client: 'desk-defense', v: BRIDGE_PROTOCOL } satisfies BridgeClientMsg));
     ws.onmessage = (ev) => {

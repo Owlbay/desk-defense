@@ -16,7 +16,7 @@
 
 /* ═════════════ AI 共用件 ═════════════ */
 
-/* —— 聚焦框：蓝色虚线（.btn / .seg / .dd-btn 自带，这里补 AI 自己的可聚焦元素） —— */
+/* —— 键盘焦点圈的样子全站统一（doodle.css「键盘焦点」），这里只调 AI 自己的元素离圈多远 —— */
 .ai-role:focus-visible,
 .ai-model-chip:focus-visible,
 .ai-pick-btn:focus-visible,
@@ -35,7 +35,6 @@
 .ic-chip:focus-visible,
 .ic-pin-x:focus-visible,
 .ic-item-x:focus-visible {
-  outline: 3px dashed var(--focus);
   outline-offset: 2px;
 }
 
@@ -1540,8 +1539,10 @@ html.tab-hidden .ai-hud[data-status] .ai-dot {
   }
 }
 
+/* 菜单项贴着菜单边：圈画在里面，不垫纸色 */
 .ai-menu-item:focus-visible {
   outline-offset: -3px;
+  --focus-shadow: none;
 }
 
 /* 当前角色 = 蓝虚线框 + 淡蓝底 */

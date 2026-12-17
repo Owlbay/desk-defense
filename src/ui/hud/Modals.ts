@@ -445,16 +445,18 @@ export function gameOverView(ctx: GameCtx, d: GameOverData, hd: GameOverHandlers
     rewards.push(h('div.go-reward', null, h('span.gi', { html: G.trophy }), t('ui.modal.goRank', { n: d.rewards.rank })));
   if (d.rewards.newRecord && !campaign) rewards.push(h('div.go-reward.new', null, t('ui.modal.goNewRecord')));
 
-  const mvp =
+  // 伤害排行：放得下就全部列出；卡片比屏幕高时只让这个列表在内部滚动（见 fitMvp），右上角标出「第几名到第几名 / 共几名」
+  const mvpMore = h('span.mvp-more', { attrs: { 'aria-hidden': 'true' } });
+  mvpMore.hidden = true;
+  const mvpList =
     towers.length > 0
       ? h(
-          'div.mvp',
-          null,
-          h('h3', null, t('ui.modal.goDamage')),
+          'div.mvp-list',
+          { attrs: { role: 'list', 'aria-label': t('ui.modal.goDamage') } },
           towers.map((tw, i) =>
             h(
               `div.mvp-row${i === 0 ? '.first' : ''}`,
-              { style: `--i:${i}` },
+              { style: `--i:${i}`, attrs: { role: 'listitem' } },
               h('span.mvp-rank', null, i === 0 ? h('span.gi', { html: G.crown }) : String(i + 1)),
               img(towerIcon(tw.id, tw.tier, tw.branch, tw.level), 'ico'),
               h(
@@ -473,45 +475,101 @@ export function gameOverView(ctx: GameCtx, d: GameOverData, hd: GameOverHandlers
           ),
         )
       : null;
+  const mvp = mvpList ? h('div.mvp', null, h('div.mvp-head', null, h('h3', null, t('ui.modal.goDamage')), mvpMore), mvpList) : null;
 
   const onlineSlot = h('div.go-online', { data: { slot: 'online-submit' } });
   mountOnlineSubmit(onlineSlot, ctx, d.wavesSurvived);
 
-  return overlay(
-    `gameover-overlay.${d.won ? 'won' : 'lost'}`,
+  const card = h(
+    'div.dialog.card.dd-modal.gameover',
+    { attrs: { role: 'dialog', 'aria-modal': 'true' } },
     h(
-      'div.dialog.card.dd-modal.gameover',
-      { attrs: { role: 'dialog', 'aria-modal': 'true' } },
-      h(
-        'div.go-head',
-        null,
-        h('span.go-ico', { html: d.won ? G.crown : G.skull }),
-        h('h2', null, title),
-        h('p.muted', null, sub),
-        assistLine(ctx),
-      ),
-      h(
-        'div.go-stats',
-        null,
-        stat(t('ui.modal.goScore'), fmtNum(d.score), d.score),
-        stat(t('ui.modal.goKillsLabel'), fmtNum(st.stats.kills), st.stats.kills),
-        stat(t('ui.modal.goLives'), `${st.lives}/${st.maxLives}`),
-        stat(t('ui.modal.goLeaks'), fmtNum(st.stats.leaks), st.stats.leaks),
-      ),
-      // 在线排行榜「提交成绩」面板的挂载点（空的时候不占位）：mountOnlineSubmit(onlineSlot, ctx)
-      onlineSlot,
-      rewards.length ? h('div.go-rewards', null, rewards) : null,
-      mvp,
-      h(
-        'div.go-actions',
-        null,
-        h('button.btn.primary.big', { onclick: hd.again }, h('span.gi', { html: G.refresh }), t('ui.modal.goAgain')),
-        h('button.btn.big', { onclick: hd.changeDifficulty }, h('span.gi', { html: G.sliders }), t('ui.modal.goDifficulty')),
-        h('button.btn.big', { onclick: hd.menu }, h('span.gi', { html: G.back }), t('ui.modal.goMenu')),
-      ),
-      h('p.muted.small.center', null, t('ui.modal.goSeed', { seed: st.seed })),
+      'div.go-head',
+      null,
+      h('span.go-ico', { html: d.won ? G.crown : G.skull }),
+      h('h2', null, title),
+      h('p.muted', null, sub),
+      assistLine(ctx),
     ),
+    h(
+      'div.go-stats',
+      null,
+      stat(t('ui.modal.goScore'), fmtNum(d.score), d.score),
+      stat(t('ui.modal.goKillsLabel'), fmtNum(st.stats.kills), st.stats.kills),
+      stat(t('ui.modal.goLives'), `${st.lives}/${st.maxLives}`),
+      stat(t('ui.modal.goLeaks'), fmtNum(st.stats.leaks), st.stats.leaks),
+    ),
+    // 在线排行榜「提交成绩」面板的挂载点（空的时候不占位）：mountOnlineSubmit(onlineSlot, ctx)
+    onlineSlot,
+    rewards.length ? h('div.go-rewards', null, rewards) : null,
+    mvp,
+    h(
+      'div.go-actions',
+      null,
+      h('button.btn.primary.big', { onclick: hd.again }, h('span.gi', { html: G.refresh }), t('ui.modal.goAgain')),
+      h('button.btn.big', { onclick: hd.changeDifficulty }, h('span.gi', { html: G.sliders }), t('ui.modal.goDifficulty')),
+      h('button.btn.big', { onclick: hd.menu }, h('span.gi', { html: G.back }), t('ui.modal.goMenu')),
+    ),
+    h('p.muted.small.center', null, t('ui.modal.goSeed', { seed: st.seed })),
   );
+  if (mvpList) watchMvp(card, mvpList, mvpMore, onlineSlot);
+  return overlay(`gameover-overlay.${d.won ? 'won' : 'lost'}`, card);
+}
+
+/** 伤害排行至少露出几行（再放不下就退回整张卡片滚动） */
+const MVP_MIN_ROWS = 2;
+
+/**
+ * 结算卡片比屏幕高时，把超出的高度全部让伤害排行承担：列表只露出整数行，在自己内部滚动
+ * （滚动按行吸附，不会停在半行），标题右侧显示「1–3 / 5」。放得下时不做任何限制。
+ * 卡片尺寸或在线面板的内容变了（转屏、上传状态变化）就重新算。
+ */
+function watchMvp(card: HTMLElement, list: HTMLElement, more: HTMLElement, online: HTMLElement): void {
+  if (typeof ResizeObserver === 'undefined') return;
+  let keep = 0;
+  let stride = 0;
+  const label = (): void => {
+    const n = list.children.length;
+    if (keep <= 0 || keep >= n || stride <= 0) return;
+    const first = Math.min(n - keep, Math.max(0, Math.round(list.scrollTop / stride))) + 1;
+    setText(more, `${first}–${first + keep - 1} / ${n}`);
+    more.dataset.end = first + keep - 1 >= n ? '1' : '0';
+  };
+  const fit = (): void => {
+    const rows = list.children as HTMLCollectionOf<HTMLElement>;
+    list.style.maxHeight = '';
+    keep = rows.length;
+    if (rows.length > MVP_MIN_ROWS) {
+      const over = card.scrollHeight - card.clientHeight;
+      stride = rows[1].offsetTop - rows[0].offsetTop;
+      if (over > 0 && stride > 0) {
+        // 可滚动时列表底边多一条 2px 的虚线（content-box，不占 max-height）
+        keep = Math.max(MVP_MIN_ROWS, rows.length - Math.ceil((over + 2) / stride));
+        const last = rows[keep - 1];
+        list.style.maxHeight = `${last.offsetTop + last.offsetHeight - rows[0].offsetTop}px`;
+      }
+    }
+    const scroll = keep < rows.length;
+    more.hidden = !scroll;
+    if (scroll) {
+      list.dataset.scroll = '';
+      list.tabIndex = 0;
+      label();
+    } else {
+      delete list.dataset.scroll;
+      list.removeAttribute('tabindex');
+    }
+  };
+  list.addEventListener('scroll', label, { passive: true });
+  const ro = new ResizeObserver(() => {
+    if (!card.isConnected) {
+      ro.disconnect();
+      return;
+    }
+    fit();
+  });
+  ro.observe(card);
+  ro.observe(online);
 }
 
 /** 结算卡片标题下的 AI 助手标记：替我玩过 → 「AI 协助」+ 说明；只用过军师 → 小标记，无限制 */

@@ -380,7 +380,6 @@
 
 .nick-dialog .input:focus,
 .feedback-dialog .input:focus {
-  border-image: var(--dd-frame-s-sel) var(--dd-bi-s);
   background-color: var(--c-select-tint);
 }
 

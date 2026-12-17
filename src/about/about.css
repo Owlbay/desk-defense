@@ -13,7 +13,9 @@
   --font:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Hiragino Sans', 'Microsoft YaHei', 'Noto Sans CJK SC',
     'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
-  --font-hand: 'DD Hand', 'Hannotate SC', 'HanziPen SC', 'Yuanti SC', var(--font);
+  /* 英文界面下 fonts.css 会在 --font-hand 前面加一层西文标点，所以字体栈本身放在 --font-hand-base */
+  --font-hand-base: 'DD Hand', 'Hannotate SC', 'HanziPen SC', 'Yuanti SC', var(--font);
+  --font-hand: var(--font-hand-base);
   --radius: 11px;
   --radius-s: 6px;
   --bw: 2px;
