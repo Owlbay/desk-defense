@@ -198,27 +198,71 @@ if (process.argv.includes('--apply-native')) {
     put(dirOf('ic_launcher_foreground.png'), render(fg, 108 * k));
   }
 
-  // 启动图：方格纸铺满，正中放圆角纸片图标（格子和图标按短边取比例，横竖屏都一样大）
+  // 启动图：方格纸铺满，正中放圆角纸片图标（格子和图标按短边取比例，横竖屏都一样大）。
+  // 浅色、深色各一套，底色和方格线色跟游戏的两套主题一致（src/styles/tokens.css 的 --paper、doodle.css 的 --grid-line）。
+  // 深色那套的图标仍是浅色纸片；纸片的墨线边框在深底上看不出来，所以外面多描一圈粉笔白的细边。
+  const SPLASH_THEMES = {
+    light: { paper: '#fdfcf7', line: '#d3dff0', chalk: null },
+    dark: { paper: '#1d2233', line: '#2b3350', chalk: '#e8ecf5' },
+  };
   const tileUri = `data:image/png;base64,${render(icon, 1024).toString('base64')}`;
-  const splash = (w, h) => {
+  const splash = (w, h, theme) => {
+    const { paper, line, chalk } = SPLASH_THEMES[theme];
     const m = Math.min(w, h);
     const cell = m / 12;
     const lines = [];
     for (let x = (w / 2) % cell; x < w; x += cell) lines.push(`M${x.toFixed(1)} 0V${h}`);
     for (let y = (h / 2) % cell; y < h; y += cell) lines.push(`M0 ${y.toFixed(1)}H${w}`);
     const s = m * 0.34;
+    const x0 = (w - s) / 2;
+    const y0 = (h - s) / 2;
+    // 纸片在 512 的画布里是 x=16…496、圆角 104、边框宽 16（见 public/icon.svg 的 tile）；白边贴着边框外沿画
+    const u = s / 512;
+    const edge = chalk
+      ? `<rect x="${(x0 + 5 * u).toFixed(2)}" y="${(y0 + 5 * u).toFixed(2)}" width="${(502 * u).toFixed(2)}" height="${(502 * u).toFixed(2)}" rx="${(115 * u).toFixed(2)}" fill="none" stroke="${chalk}" stroke-opacity="0.85" stroke-width="${(6 * u).toFixed(2)}"/>`
+      : '';
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
-      `<rect width="${w}" height="${h}" fill="#fdfcf7"/>` +
-      `<path d="${lines.join('')}" fill="none" stroke="#d3dff0" stroke-width="${Math.max(1, m / 360).toFixed(2)}"/>` +
-      `<image href="${tileUri}" x="${(w - s) / 2}" y="${(h - s) / 2}" width="${s}" height="${s}"/></svg>`;
+      `<rect width="${w}" height="${h}" fill="${paper}"/>` +
+      `<path d="${lines.join('')}" fill="none" stroke="${line}" stroke-width="${Math.max(1, m / 360).toFixed(2)}"/>` +
+      `<image href="${tileUri}" x="${x0}" y="${y0}" width="${s}" height="${s}"/>${edge}</svg>`;
     return renderOpaque(svg, w);
   };
-  const ios = splash(2732, 2732);
-  for (const n of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'])
-    put(at('ios/App/App/Assets.xcassets/Splash.imageset', n), ios);
+
+  // iOS：Splash.imageset 里浅色 3 张 + 深色 3 张（Contents.json 里用 appearances: luminosity = dark 登记，这个文件也由这里写）
+  const iosDir = (n) => at('ios/App/App/Assets.xcassets/Splash.imageset', n);
+  const iosLight = splash(2732, 2732, 'light');
+  const iosDark = splash(2732, 2732, 'dark');
+  const iosSlots = [
+    ['1x', '-2'],
+    ['2x', '-1'],
+    ['3x', ''],
+  ];
+  const images = [];
+  for (const [scale, suffix] of iosSlots) {
+    const name = `splash-2732x2732${suffix}.png`;
+    put(iosDir(name), iosLight);
+    images.push({ idiom: 'universal', filename: name, scale });
+  }
+  for (const [scale, suffix] of iosSlots) {
+    const name = `splash-dark-2732x2732${suffix}.png`;
+    put(iosDir(name), iosDark);
+    images.push({ appearances: [{ appearance: 'luminosity', value: 'dark' }], idiom: 'universal', filename: name, scale });
+  }
+  // 写成 Xcode 自己保存这个文件时的格式（两个空格缩进、冒号两边有空格），在 Xcode 里动过资源目录后不会多出无关的差异
+  const contents = JSON.stringify({ images, info: { version: 1, author: 'xcode' } }, null, 2).replace(/^(\s*"[^"]+"):/gm, '$1 :');
+  writeFileSync(iosDir('Contents.json'), `${contents}\n`);
+  console.log('ios/App/App/Assets.xcassets/Splash.imageset/Contents.json');
+
+  // Android：drawable*/splash.png 是浅色；深色放在带 night 限定符的同名目录里。
+  // 限定符有固定顺序（屏幕方向 → night → 密度），所以深色目录是 drawable-night、drawable-port-night-<密度>、drawable-land-night-<密度>。
   const res = (dir) => at('android/app/src/main/res', dir, 'splash.png');
-  put(res('drawable'), splash(480, 320));
+  const night = (dir) => {
+    mkdirSync(at('android/app/src/main/res', dir), { recursive: true });
+    return res(dir);
+  };
+  put(res('drawable'), splash(480, 320, 'light'));
+  put(night('drawable-night'), splash(480, 320, 'dark'));
   for (const [dpi, a, b] of [
     ['mdpi', 320, 480],
     ['hdpi', 480, 800],
@@ -226,7 +270,9 @@ if (process.argv.includes('--apply-native')) {
     ['xxhdpi', 960, 1600],
     ['xxxhdpi', 1280, 1920],
   ]) {
-    put(res(`drawable-port-${dpi}`), splash(a, b));
-    put(res(`drawable-land-${dpi}`), splash(b, a));
+    put(res(`drawable-port-${dpi}`), splash(a, b, 'light'));
+    put(res(`drawable-land-${dpi}`), splash(b, a, 'light'));
+    put(night(`drawable-port-night-${dpi}`), splash(a, b, 'dark'));
+    put(night(`drawable-land-night-${dpi}`), splash(b, a, 'dark'));
   }
 }
