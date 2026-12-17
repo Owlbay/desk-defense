@@ -9,7 +9,9 @@
  * 做的事：
  *   - 在 <html> 上写 data-theme="light|dark"（跟随系统时去掉这个属性，由 CSS 的 prefers-color-scheme 接管，见 styles/tokens.css）
  *   - 更新 <meta name="theme-color"> 和 <meta name="color-scheme">（浏览器地址栏 / 状态栏颜色）
- *   - 通知棋盘换成夜晚的桌面（render/palette.ts 的 setBoardTheme）
+ *   - 通知棋盘换成台灯下的纸（render/palette.ts 的 setBoardTheme）
+ *
+ * 深色主题的长相是「台灯下的纸」（见 styles/tokens.css）：纸是压暗的暖色浅纸、墨线是深色墨线，所以它的 color-scheme 也是 light。
  *   - 把偏好另存一份到 localStorage（dd.theme），下次启动时在读存档之前就能套上，避免闪一下
  *
  * 真正的设置项存在存档里（settings.theme），由 applySettings 调 setTheme 生效。
@@ -21,8 +23,8 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
-/** 地址栏 / 状态栏颜色 = 桌面底色（与 tokens.css 的 --bg 一致） */
-const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#fdfcf7', dark: '#1d2233' };
+/** 地址栏 / 状态栏颜色 = 页面顶边的纸色（浅色是 tokens.css 的 --bg；深色是 --bg 被台灯光晕在顶边压暗后的颜色） */
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#fdfcf7', dark: '#dfd7c4' };
 const STORE_KEY = 'dd.theme';
 const FADE_MS = 200;
 
@@ -79,7 +81,8 @@ function apply(animate: boolean): void {
     if (mode === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', mode);
     setMeta('theme-color', THEME_COLOR[next]);
-    setMeta('color-scheme', mode === 'system' ? 'light dark' : mode);
+    // 两套主题的表面都是浅色（深色 = 台灯下的纸），表单控件和滚动条一律按浅色画
+    setMeta('color-scheme', 'light');
   }
   setBoardTheme(next);
   if (changed) for (const fn of [...subs]) fn(next, mode);

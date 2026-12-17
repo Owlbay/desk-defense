@@ -42,7 +42,7 @@ export const C = {
   bad: 0xff5a5f,
 } as const;
 
-/** 涂鸦风强调色（spec §3，浅色 / 深色通用） */
+/** 涂鸦风强调色（spec §3，浅色 / 深色通用：物件本身的颜色不随主题变，只有纸面和纸面上的标记变） */
 export const D = {
   yellow: 0xffc933,
   red: 0xff5a5f,
@@ -78,7 +78,7 @@ export interface BoardPalette {
   shadowK: number;
   /** 未开放入口的叉 */
   pit: number;
-  /** 直接画在纸面上的墨线（路径勾边、箭头、内圈范围、组合连线的底线…）；深色主题下是粉笔白 */
+  /** 直接画在纸面上的墨线（路径勾边、箭头、内圈范围、组合连线的底线…） */
   line: number;
   /** 路径纸带：底色与排线 */
   pathFill: number;
@@ -89,12 +89,12 @@ export interface BoardPalette {
   bad: number;
   /** 飘字 / 棋盘文字的深色描边 */
   textStroke: number;
-  /** 红笔批注（伤害数字）的描边：白 */
+  /** 红笔批注（伤害数字）的描边：比纸面亮一档的白 */
   textHalo: number;
   /** 画在纸面上的说明小字 */
   textInk: number;
-  /** 深色主题下，敌人身下垫的一块平涂粉笔底（0 = 不画） */
-  haloAlpha: number;
+  /** 标签 / 便签纸的底色：比纸面亮一档 */
+  tag: number;
   /** 高亮整条进攻路线（玩家悬停 / 选中出生点）的折线色 */
   route: number;
   /** 路线折线 / 航点下面垫的一层衬底（保证在纸带排线上看得清） */
@@ -121,33 +121,36 @@ const BOARD_LIGHT: BoardPalette = {
   textStroke: 0x26262f,
   textHalo: 0xffffff,
   textInk: 0x26262f,
-  haloAlpha: 0,
+  tag: 0xffffff,
   route: 0x2f6fe6,
   routeHalo: 0xfdfcf7,
 };
 
-/** 夜间草稿纸 + 粉笔线 */
+/**
+ * 深色主题 = 台灯下的纸：压暗的暖色纸面，墨线仍是深色墨线（和 styles/tokens.css 的深色块一致）。
+ * 标记色按浅色主题同样的办法压深：蓝 / 绿 / 红在纸面 #e9e1cd 上是 4.04 / 3.50 / 3.56，在路径纸带上是 3.70 / 3.20 / 3.26。
+ */
 const BOARD_DARK: BoardPalette = {
-  desk: 0x1d2233,
-  paper2: 0x161a28,
-  grain: 0x7f8cab,
-  grid: 0x3a4568,
-  edge: 0xeef1f8,
-  shadow: 0xeef1f8,
-  shadowK: 0.7,
-  pit: 0x7f8cab,
-  line: 0xeef1f8,
-  pathFill: 0x2a3047,
-  pathHatch: 0x4a5578,
-  select: 0x4d8dff,
-  ok: 0x35c98a,
-  bad: 0xff5a5f,
-  textStroke: 0x161a28,
-  textHalo: 0xffffff,
-  textInk: 0xeef1f8,
-  haloAlpha: 0.16,
-  route: 0x8db4ff,
-  routeHalo: 0x161a28,
+  desk: 0xe9e1cd,
+  paper2: 0xddd4bd,
+  grain: 0x85878c,
+  grid: 0xc2b89e,
+  edge: 0x2a2622,
+  shadow: 0x2a2622,
+  shadowK: 1,
+  pit: 0x85878c,
+  line: 0x2a2622,
+  pathFill: 0xe7d7b2,
+  pathHatch: 0xb9a577,
+  select: 0x2d68cf,
+  ok: 0x118751,
+  bad: 0xda3439,
+  textStroke: 0x2a2622,
+  textHalo: 0xfbf6ea,
+  textInk: 0x2a2622,
+  tag: 0xf5efe0,
+  route: 0x2d68cf,
+  routeHalo: 0xe9e1cd,
 };
 
 export const B: BoardPalette = { ...BOARD_LIGHT };

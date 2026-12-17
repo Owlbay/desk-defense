@@ -77,9 +77,9 @@
 
 ## 主题（浅色 / 深色）
 
-- 颜色只用 `src/styles/tokens.css` 里的**语义变量**（`--bg`、`--surface`、`--ink`、`--border`、`--accent`、`--good` / `--bad` / `--warn` 等），不要直接写色值。浅色是白色方格纸 + 墨线，深色是深蓝方格纸 + 粉笔线。
-- 亮色块（`--pencil`、`--gold-l`、`--sky` …）在两套主题里都是亮色，上面的字必须深色：选择器登记到 `src/styles/theme.css` 开头的「亮色块名单」，或给元素加 `class="on-bright"`。「选中」是淡蓝底，字色跟随主题，不进名单。
-- 深色主题的变量写了两遍（`[data-theme="dark"]` 与 `prefers-color-scheme` 媒体查询），`tokens.css` 和 `doodle.css` 里都是这样，改的时候两处同步。
+- 颜色只用 `src/styles/tokens.css` 里的**语义变量**（`--bg`、`--surface`、`--ink`、`--border`、`--accent`、`--good` / `--bad` / `--warn` 等），不要直接写色值。浅色是白色方格纸 + 墨线；深色是「台灯下的纸」——桌面暗、纸是暖调压暗的浅色、墨线仍是深色，四角由 `:root::after` 的光晕层压暗（`tokens.css` 末尾）。两套主题的字都是深色字，新加的文字颜色要在 `--bg-2` 上不低于 4.5:1。
+- 亮色块（`--pencil`、`--gold-l`、`--sky` …）在两套主题里都是亮色，上面的字用压得更深的一档：选择器登记到 `src/styles/theme.css` 开头的「亮色块名单」，或给元素加 `class="on-bright"`。「选中」是淡蓝底，字色跟随主题，不进名单。
+- 深色主题的变量写了两遍（`[data-theme="dark"]` 与 `prefers-color-scheme` 媒体查询），`tokens.css`、`doodle.css`、`theme.css`（亮色块名单的深色覆盖）、`src/about/about.css` 和 `public/404.html` 里都是这样，改的时候两处同步。
 - 主题切换由 `src/ui/theme.ts` 负责；棋盘配色在 `src/render/palette.ts`（`setBoardTheme`）。
 
 ## 样式约定

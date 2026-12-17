@@ -20,25 +20,59 @@
         --line: #26262f;
         --hl: rgb(255 201 51 / 0.78);
         --shade: rgb(38 38 47 / 0.28);
-        color-scheme: light dark;
+        --btn: #ffc933;
+        color-scheme: light;
       }
+      /* 深色 = 台灯下的纸（照抄 tokens.css 的深色块）：压暗的纸 + 墨线，四周一圈压暗的光晕 */
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: #1d2233;
-          --ink: #eef1f8;
-          --grid: #2b3350;
-          --line: #cfd6ea;
-          --hl: rgb(255 201 51 / 0.34);
-          --shade: rgb(0 0 0 / 0.5);
+          --bg: #e9e1cd;
+          --ink: #2a2622;
+          --grid: #d6cdb6;
+          --line: #2a2622;
+          --hl: rgb(243 188 46 / 0.78);
+          --shade: rgb(42 38 34 / 0.28);
+          --btn: #f3bc2e;
+        }
+        :root:not([data-theme='light'])::after {
+          content: '';
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          background-image: radial-gradient(
+            farthest-corner at 50% 42%,
+            rgb(29 22 17 / 0) 38%,
+            rgb(29 22 17 / 0.03) 52%,
+            rgb(29 22 17 / 0.07) 66%,
+            rgb(29 22 17 / 0.11) 78%,
+            rgb(29 22 17 / 0.155) 90%,
+            rgb(29 22 17 / 0.2) 100%
+          );
         }
       }
       :root[data-theme='dark'] {
-        --bg: #1d2233;
-        --ink: #eef1f8;
-        --grid: #2b3350;
-        --line: #cfd6ea;
-        --hl: rgb(255 201 51 / 0.34);
-        --shade: rgb(0 0 0 / 0.5);
+        --bg: #e9e1cd;
+        --ink: #2a2622;
+        --grid: #d6cdb6;
+        --line: #2a2622;
+        --hl: rgb(243 188 46 / 0.78);
+        --shade: rgb(42 38 34 / 0.28);
+        --btn: #f3bc2e;
+      }
+      :root[data-theme='dark']::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image: radial-gradient(
+          farthest-corner at 50% 42%,
+          rgb(29 22 17 / 0) 38%,
+          rgb(29 22 17 / 0.03) 52%,
+          rgb(29 22 17 / 0.07) 66%,
+          rgb(29 22 17 / 0.11) 78%,
+          rgb(29 22 17 / 0.155) 90%,
+          rgb(29 22 17 / 0.2) 100%
+        );
       }
       body {
         margin: 0;
@@ -94,9 +128,9 @@
         padding: 0 24px;
         border: 3px solid var(--line);
         border-radius: 14px 10px 15px 9px / 10px 15px 9px 14px;
-        background-color: #ffc933;
+        background-color: var(--btn);
         box-shadow: 3px 4px 0 var(--shade);
-        color: #26262f;
+        color: var(--ink);
         font-size: 20px;
         text-decoration: none;
       }

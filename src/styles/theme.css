@@ -3,13 +3,13 @@
 /* ———————————————— 主题：亮色块 / 切换过渡 ———————————————— */
 
 /*
- * 亮色块名单：这些元素的底色在两套主题里都是亮色（铅笔黄、亮金、天蓝…），
- * 所以把文字 / 图标 / 纸面 / 描边相关的变量在它们内部改回浅色主题的取值（里面嵌套的按钮、徽章也跟着用浅色那套）。
- * 「选中」现在是淡蓝底（--c-select-tint，深色主题下是压暗的蓝），字色跟随主题，所以 .btn.on / .seg.on / .tab.on 不在名单里。
+ * 亮色块名单：这些元素的底色是铅笔黄、亮金、天蓝这类亮色。两套主题的文字都是墨色，所以这里不用换字色，
+ * 只把「当文字用的强调色」和次要文字压深一档，保证在黄 / 金底上读得清（里面嵌套的按钮、徽章也跟着用这一档）。
+ * 「选中」是淡蓝底（--c-select-tint），不算亮色块，所以 .btn.on / .seg.on / .tab.on 不在名单里。
  * 菜单主按钮带 .btn.primary，不用单列。
- * 专精说明列表的等级签（.evo-traits .trait-lv）只有未点亮时是亮金底；点亮后是淡绿底（跟随主题），所以名单里带 :not(.on)。
- * 升级按钮上的折扣小签（.btn.upgrade .disc）在 .btn.primary 里面，跟着用浅色那套，也不用单列。
- * 新增亮底元素时把选择器加进来，或直接给元素加 class="on-bright"。
+ * 专精说明列表的等级签（.evo-traits .trait .trait-lv）只有未点亮时是亮金底；点亮后是淡绿底，所以名单里带 :not(.on)。
+ * 升级按钮上的折扣小签（.btn.upgrade .disc）在 .btn.primary 里面，跟着用这一档，也不用单列。
+ * 新增亮底元素时把选择器加进来（下面深色主题那两份名单也要加），或直接给元素加 class="on-bright"。
  */
 :is(
   .on-bright,
@@ -23,38 +23,16 @@
   .evo-traits .trait:not(.on) .trait-lv,
   .stat-pop
 ) {
-  color-scheme: light;
-  --surface: #ffffff;
-  --surface-2: #f4f1e6;
-  --surface-hi: #ffffff;
-  --surface-rgb: 255 255 255;
-  --border: var(--ink-fixed);
-  --shadow-color: var(--ink-fixed);
-  --shadow-rgb: 38 38 47;
-  --inverse: var(--ink-fixed);
-  --on-inverse: #fdfcf7;
-  --hi-rgb: 255 255 255;
-  --hi-k: 1;
-  --ink: var(--ink-fixed);
-  --ink-rgb: 38 38 47;
   --ink-muted: rgba(38, 38, 47, 0.72);
-  --ink-faint: rgba(38, 38, 47, 0.16);
-  --border-soft: rgba(38, 38, 47, 0.6);
-  --border-faint: rgba(38, 38, 47, 0.16);
-  --icon-line: var(--ink-fixed);
-  --good-text: #12805a;
-  --good-text-strong: #0e6b4b;
   --bad-text: #b3202c;
   --bad-text-strong: #b3202c;
   --warn-text: #7a3e00;
-  --info-text: #2456c4;
-  --purple-text: #6a48c9;
   --gold-text: #6e5510;
 }
 
-/* 深色主题下，亮色块里没有自己写 color 的元素要改用深色字（特异性压到最低，只盖过 button{color:inherit}） */
-html:where([data-theme='dark'])
-  :where(
+/* 深色主题（台灯下的纸）的黄更暗一点，同一组文字色按它重新压到 4.5:1 以上。名单与上面相同，写两遍（属性选择器 + 媒体查询） */
+:root[data-theme='dark']
+  :is(
     .on-bright,
     .btn.primary,
     .t3 .tier-badge,
@@ -66,12 +44,20 @@ html:where([data-theme='dark'])
     .evo-traits .trait:not(.on) .trait-lv,
     .stat-pop
   ) {
-  color: var(--ink);
+  --ink-muted: rgba(42, 38, 34, 0.78);
+  --good-text: #0d5c3e;
+  --good-text-strong: #0c5a3d;
+  --bad-text: #951b24;
+  --bad-text-strong: #951b24;
+  --warn-text: #813e00;
+  --info-text: #204ba6;
+  --purple-text: #5a3ca3;
+  --gold-text: #674d00;
 }
 
 @media (prefers-color-scheme: dark) {
-  html:where(:not([data-theme='light']))
-    :where(
+  :root:not([data-theme='light'])
+    :is(
       .on-bright,
       .btn.primary,
       .t3 .tier-badge,
@@ -83,7 +69,15 @@ html:where([data-theme='dark'])
       .evo-traits .trait:not(.on) .trait-lv,
       .stat-pop
     ) {
-    color: var(--ink);
+    --ink-muted: rgba(42, 38, 34, 0.78);
+    --good-text: #0d5c3e;
+    --good-text-strong: #0c5a3d;
+    --bad-text: #951b24;
+    --bad-text-strong: #951b24;
+    --warn-text: #813e00;
+    --info-text: #204ba6;
+    --purple-text: #5a3ca3;
+    --gold-text: #674d00;
   }
 }
 

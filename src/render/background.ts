@@ -17,7 +17,7 @@ import {
   wobY,
 } from './doodle';
 import { BOARD_H, BOARD_W, CELL, PAD_B, PAD_R } from './layout';
-import { B, C, D, getBoardTheme } from './palette';
+import { B, C, D } from './palette';
 
 /**
  * 棋盘底板（specs/doodle-ui/spec.md §5）：方格纸 + 手抖墨线框 + 外侧排线阴影，
@@ -328,9 +328,9 @@ function rot(pts: Pt[], cx: number, cy: number, ang: number): Pt[] {
   return pts.map((p) => ({ x: cx + (p.x - cx) * c - (p.y - cy) * s, y: cy + (p.x - cx) * s + (p.y - cy) * c }));
 }
 
-/** 标签 / 便签纸的底色：浅色主题纯白，深色主题用更暗的一档纸色 */
+/** 标签 / 便签纸的底色：比纸面亮一档（随主题） */
 function tagFill(): number {
-  return getBoardTheme() === 'dark' ? B.paper2 : D.white;
+  return B.tag;
 }
 
 /**

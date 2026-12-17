@@ -26,16 +26,16 @@
 }
 
 :root[data-theme='dark'] {
-  --grid-line: #2b3350;
-  --pencil-line: #7f8cab;
-  --hl: rgb(255 201 51 / 0.34);
+  --grid-line: #d6cdb6;
+  --pencil-line: #85878c;
+  --hl: rgb(243 188 46 / 0.78);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --grid-line: #2b3350;
-    --pencil-line: #7f8cab;
-    --hl: rgb(255 201 51 / 0.34);
+    --grid-line: #d6cdb6;
+    --pencil-line: #85878c;
+    --hl: rgb(243 188 46 / 0.78);
   }
 }
 

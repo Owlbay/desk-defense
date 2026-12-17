@@ -157,7 +157,7 @@ if (dir) {
     }
     return parts.join('');
   };
-  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 608" width="1180" height="608">${row(0, '#e9edf3')}${row(304, '#1d2233')}</svg>`;
+  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 608" width="1180" height="608">${row(0, '#e9edf3')}${row(304, '#2b211a')}</svg>`;
   writeFileSync(resolve(dir, 'icons-sheet.png'), render(sheet, 1180));
   console.log(`预览写到 ${dir}（icons-sheet.png：红虚线 = maskable 安全区，蓝圈 = 圆形裁切）`);
 }
@@ -198,34 +198,36 @@ if (process.argv.includes('--apply-native')) {
     put(dirOf('ic_launcher_foreground.png'), render(fg, 108 * k));
   }
 
-  // 启动图：方格纸铺满，正中放圆角纸片图标（格子和图标按短边取比例，横竖屏都一样大）。
-  // 浅色、深色各一套，底色和方格线色跟游戏的两套主题一致（src/styles/tokens.css 的 --paper、doodle.css 的 --grid-line）。
-  // 深色那套的图标仍是浅色纸片；纸片的墨线边框在深底上看不出来，所以外面多描一圈粉笔白的细边。
+  // 启动图：正中放圆角纸片图标（图标按短边取比例，横竖屏都一样大）。浅色、深色各一套，和游戏的两套主题一致：
+  //   浅色 = 方格纸铺满（src/styles/tokens.css 的 --bg、doodle.css 的 --grid-line）；
+  //   深色 = 「台灯下的纸」：暗木桌面铺底（doodle.css 深色块的 --desk-1），几条竖的木板缝（--desk-2），不画方格；
+  //          纸片图标按「白纸 → 灯下的纸」的比例压暗偏暖（正片叠底 #ebe4d4，白纸 #fdfcf7 正好变成游戏里的纸色 #e9e1cd）。
   const SPLASH_THEMES = {
-    light: { paper: '#fdfcf7', line: '#d3dff0', chalk: null },
-    dark: { paper: '#1d2233', line: '#2b3350', chalk: '#e8ecf5' },
+    light: { paper: '#fdfcf7', line: '#d3dff0', desk: false, lamp: null },
+    dark: { paper: '#2b211a', line: '#1d1611', desk: true, lamp: '#ebe4d4' },
   };
   const tileUri = `data:image/png;base64,${render(icon, 1024).toString('base64')}`;
   const splash = (w, h, theme) => {
-    const { paper, line, chalk } = SPLASH_THEMES[theme];
+    const { paper, line, desk, lamp } = SPLASH_THEMES[theme];
     const m = Math.min(w, h);
-    const cell = m / 12;
+    // 方格纸：每格 = 短边的 1/12，格线过正中；木桌：木板宽 = 短边的一半，只有竖缝，图标落在一块木板正中
+    const cell = desk ? m / 2 : m / 12;
     const lines = [];
-    for (let x = (w / 2) % cell; x < w; x += cell) lines.push(`M${x.toFixed(1)} 0V${h}`);
-    for (let y = (h / 2) % cell; y < h; y += cell) lines.push(`M0 ${y.toFixed(1)}H${w}`);
+    for (let x = (w / 2 + (desk ? cell / 2 : 0)) % cell; x < w; x += cell) lines.push(`M${x.toFixed(1)} 0V${h}`);
+    if (!desk) for (let y = (h / 2) % cell; y < h; y += cell) lines.push(`M0 ${y.toFixed(1)}H${w}`);
     const s = m * 0.34;
     const x0 = (w - s) / 2;
     const y0 = (h - s) / 2;
-    // 纸片在 512 的画布里是 x=16…496、圆角 104、边框宽 16（见 public/icon.svg 的 tile）；白边贴着边框外沿画
+    // 纸片在 512 的画布里是 x=16…496、圆角 104（见 public/icon.svg 的 tile）；压暗只盖住纸片本身
     const u = s / 512;
-    const edge = chalk
-      ? `<rect x="${(x0 + 5 * u).toFixed(2)}" y="${(y0 + 5 * u).toFixed(2)}" width="${(502 * u).toFixed(2)}" height="${(502 * u).toFixed(2)}" rx="${(115 * u).toFixed(2)}" fill="none" stroke="${chalk}" stroke-opacity="0.85" stroke-width="${(6 * u).toFixed(2)}"/>`
+    const warm = lamp
+      ? `<rect x="${(x0 + 16 * u).toFixed(2)}" y="${(y0 + 16 * u).toFixed(2)}" width="${(480 * u).toFixed(2)}" height="${(480 * u).toFixed(2)}" rx="${(104 * u).toFixed(2)}" fill="${lamp}" style="mix-blend-mode:multiply"/>`
       : '';
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
       `<rect width="${w}" height="${h}" fill="${paper}"/>` +
-      `<path d="${lines.join('')}" fill="none" stroke="${line}" stroke-width="${Math.max(1, m / 360).toFixed(2)}"/>` +
-      `<image href="${tileUri}" x="${x0}" y="${y0}" width="${s}" height="${s}"/>${edge}</svg>`;
+      `<path d="${lines.join('')}" fill="none" stroke="${line}" stroke-width="${Math.max(1, m / (desk ? 180 : 360)).toFixed(2)}"/>` +
+      `<image href="${tileUri}" x="${x0}" y="${y0}" width="${s}" height="${s}"/>${warm}</svg>`;
     return renderOpaque(svg, w);
   };
 

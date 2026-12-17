@@ -4,7 +4,7 @@ import type { EnemyId, EnemyState } from '../core/types';
 import type { RenderCtx } from './ctx';
 import { CELL, DEPTH } from './layout';
 import { easeOutBack } from './motion';
-import { B, C, D, handFont, hex } from './palette';
+import { C, D, handFont, hex } from './palette';
 import { PartSet } from './parts';
 import { TEX } from './sprites';
 
@@ -424,7 +424,7 @@ class EnemyView {
     const r = this.rpx(e); // 世界像素
     const liftW = this.lift * s;
     const bodyY = -liftW * k;
-    // 金币袋怪：一圈转动的黄色虚线（不用模糊光晕）；否则深色主题下身下垫一块很淡的平涂粉笔底
+    // 金币袋怪：一圈转动的黄色虚线（不用模糊光晕）
     const golden = e.id === 'goldbag';
     if (golden) {
       const gp = 0.5 + 0.5 * Math.sin(this.ctx.vtime * 4 + this.phase);
@@ -437,15 +437,6 @@ class EnemyView {
         .setDisplaySize(d, d)
         .setRotation(this.ctx.reduced ? 0 : this.ctx.vtime * 0.9)
         .setAlpha(0.95);
-    } else if (B.haloAlpha > 0) {
-      if (this.haloTex !== TEX.disc) this.halo.setTexture((this.haloTex = TEX.disc));
-      this.halo
-        .setVisible(true)
-        .setTint(B.line)
-        .setPosition(0, bodyY)
-        .setDisplaySize(r * 2.9 * k, r * 2.9 * k)
-        .setRotation(0)
-        .setAlpha(B.haloAlpha);
     } else this.halo.setVisible(false);
     // 精英环
     if (e.elite) {

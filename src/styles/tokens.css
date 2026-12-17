@@ -1,19 +1,19 @@
 /*
- * 书桌防线 · 设计变量（浅色 / 深色两套）
+ * 书桌防线 · 设计变量（浅色 / 深色两套；深色 = 「台灯下的纸」，表面也是浅的）
  *
  * 写样式时只用这里的「语义变量」，不要直接写色值：
  *   背景      --bg（桌面） --bg-2 --bg-3     --surface（纸张卡片） --surface-2（凹下去的格子） --surface-hi（悬停 / 输入框）
  *   文字      --ink  --ink-muted  --ink-faint          反色块：--inverse 底 + --on-inverse 字
  *   描边      --border（所有 2px 描边） --border-soft --border-faint     硬投影：--shadow-color / --shadow
  *   强调      --accent（青） --accent-ink（青底上的字）   --good --bad --warn   文字用 --good-text --bad-text --warn-text --info-text
- *   亮色块    --pencil --gold-l --sky --orange --pink --cyan：两套主题里都是亮色，上面的字必须是深色，
+ *   亮色块    --pencil --gold-l --sky --orange --pink --cyan：上面的字是墨色；黄 / 金底上的彩色文字要再深一档，
  *             选择器要登记到 theme.css 的「亮色块」名单里，或者直接给元素加 class="on-bright"
- *   淡色底    --tint-yellow / amber / peach / red / green / blue / pink / purple（各有 -2 加深档）：浅色下是粉彩，深色下是压暗的同色相
+ *   淡色底    --tint-yellow / amber / peach / red / green / blue / pink / purple（各有 -2 加深档）：浅色下是粉彩，深色下是同一组粉彩压暗偏暖
  *   稀有度    --rarity-common --rarity-rare --rarity-epic      形态：--tier-2 --tier-3 --branch-a --branch-b
- *   深渊      --abyss-bg --abyss-card --abyss-card-2 --abyss-line --abyss-text（两套主题都是紫色夜景，深色下更深一档）
+ *   深渊      --abyss-bg --abyss-card --abyss-card-2 --abyss-line --abyss-text（两套主题都是同一组紫色夜景）
  *
  * 主题切换：<html data-theme="light|dark">；不写 data-theme 时跟随系统（prefers-color-scheme）。
- * 由 src/ui/theme.ts 负责写这个属性。深色那一段写了两遍（属性选择器 + 媒体查询），改的时候两处一起改。
+ * 由 src/ui/theme.ts 负责写这个属性。深色那一段（变量和台灯光晕）各写了两遍（属性选择器 + 媒体查询），改的时候两处一起改。
  *
  * 旧变量名（--desk --paper --white --teal …）保留为别名，新代码请用语义名。
  */
@@ -157,177 +157,257 @@
   --teal: var(--accent);
 }
 
-/* ———————————————— 深色：夜晚的书桌 ———————————————— */
+/*
+ * ———————————————— 深色：台灯下的纸 ————————————————
+ * 夜里开着台灯看草稿本：纸是压暗的暖色浅纸，墨线仍是深色墨线，桌面（--desk-1 / --desk-2，见 doodle.css）是暗的。
+ * 所以这套主题的表面是「浅」的：color-scheme 是 light，文字一律墨色，没有「深底浅字」。
+ * 取色办法：浅色主题的值按「白纸 #fdfcf7 → 灯下的纸 #e9e1cd」的比例压暗偏暖（淡色底按全量，强调色按六成），
+ * 当文字用的强调色再压深到在 --bg-2 上、以及被台灯光晕压暗的边角上都不低于 4.5:1。
+ * 依据与实测见 specs/doodle-ui/reports/lamp-theme.md。
+ */
 :root[data-theme='dark'] {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --bg: #1d2233;
-  --bg-2: #161a28;
-  --bg-3: #10131e;
-  --surface: #262c42;
-  --surface-2: #1a1f30;
-  --surface-hi: #323a55;
-  --bg-rgb: 29 34 51;
-  --surface-rgb: 38 44 66;
-  --grain-rgb: 58 69 104;
-  --hi-rgb: 220 230 255;
-  --hi-k: 0.18;
+  --bg: #e9e1cd;
+  --bg-2: #ddd4bd;
+  --bg-3: #cfc5ab;
+  --surface: #f5efe0;
+  --surface-2: #e2d9c3;
+  --surface-hi: #fbf6ea;
+  --bg-rgb: 233 225 205;
+  --surface-rgb: 245 239 224;
+  --grain-rgb: 194 184 158;
+  --hi-rgb: 255 250 236;
+  --hi-k: 0.85;
 
-  --ink: #eef1f8;
-  --ink-rgb: 238 241 248;
-  --ink-muted: rgba(238, 241, 248, 0.72);
-  --ink-faint: rgba(238, 241, 248, 0.16);
-  --inverse: #eef1f8;
-  --on-inverse: #1d2233;
-  --outline-ink: #0b0d15;
+  --ink: #2a2622;
+  --ink-rgb: 42 38 34;
+  --ink-muted: rgba(42, 38, 34, 0.78);
+  --ink-faint: rgba(42, 38, 34, 0.16);
+  --inverse: #2a2622;
+  --on-inverse: #f5efe0;
+  --outline-ink: #2a2622;
+  --ink-fixed: #2a2622;
 
-  --border: #cfd6ea;
-  --border-soft: rgba(238, 241, 248, 0.5);
-  --border-faint: rgba(238, 241, 248, 0.16);
-  --shadow-color: #0b0d15;
-  --shadow-rgb: 0 0 0;
-  --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.4);
-  --scrim: rgba(8, 10, 18, 0.74);
-  --icon-line: #eef1f8;
+  --border: #2a2622;
+  --border-soft: rgba(42, 38, 34, 0.6);
+  --border-faint: rgba(42, 38, 34, 0.16);
+  --shadow-color: #2a2622;
+  --shadow-rgb: 42 38 34;
+  --scrim: rgba(29, 22, 17, 0.6);
+  --icon-line: #2a2622;
 
-  --accent: #3f7df0;
-  --good: #23b07a;
-  --bad: #ff5a5f;
-  --red: #ff5a5f;
-  --focus: #eef1f8;
-  --focus-halo: #1d2233;
-  --good-text: #5fe0ae;
-  --good-text-strong: #7df0c2;
-  --bad-text: #ff9498;
-  --bad-text-strong: #ffabb0;
-  --warn-text: #ffb866;
-  --info-text: #a9c4ff;
-  --purple-text: #c9b6ff;
-  --gold-text: #ffd75e;
+  --accent: #2d68c9;
+  --good: #21a56e;
+  --bad: #f35455;
+  --warn: #f38e32;
+  --red: #f35455;
+  --red-l: #f38180;
+  --focus: #2a2622;
+  --focus-halo: #fbf6ea;
+  --good-text: #0e6343;
+  --good-text-strong: #0c5a3d;
+  --bad-text: #a8252c;
+  --bad-text-strong: #951b24;
+  --warn-text: #8b4300;
+  --info-text: #2351b3;
+  --purple-text: #6141b0;
+  --gold-text: #6d5200;
 
-  --pencil: #ffc933;
-  --pencil-hi: #ffd75e;
-  --gold-l: #ffdf70;
-  --sky: #9cc9ff;
-  --neutral: #6f7a96;
+  --pencil: #f3bc2e;
+  --pencil-hi: #f3c954;
+  --gold: #dba100;
+  --gold-l: #f3d165;
+  --gold-d: #957219;
+  --orange: #f38e32;
+  --pink: #f3869e;
+  --sky: #95bce5;
+  --cyan: #5ad2bb;
 
-  --tint-yellow: #4a4020;
-  --tint-yellow-2: #5c4e1c;
-  --tint-cream: #33374a;
-  --tint-amber: #544220;
-  --tint-amber-2: #5f3f1f;
-  --tint-peach: #55382e;
-  --tint-red: #4d2a30;
-  --tint-red-2: #66313a;
-  --tint-green: #1f4539;
-  --tint-green-2: #235043;
-  --tint-blue: #27365c;
-  --tint-blue-2: #2c4170;
-  --tint-pink: #54304a;
-  --tint-purple: #3a2f5c;
-  --tint-silver: #3a3f52;
-  --tint-bronze: #4d3a2b;
-  --tint-grey: #343a4e;
-  --tint-tan: #4f4434;
-  --tint-tan-2: #433c32;
+  --book: #d54d54;
+  --blue: #4984e5;
+  --navy: #2a3a80;
+  --purple: #744dc9;
+  --epic: #9464e5;
+  --magenta: #d5438a;
+  --neutral: #b0b4ba;
+  --legend-obst: #bfc1c5;
 
-  --branch-a-line: #4fe0d2;
-  --branch-b-line: #f06bb4;
+  --tint-yellow: #ebd9a3;
+  --tint-yellow-2: #ebcc73;
+  --tint-cream: #ebdfc7;
+  --tint-amber: #ebcd90;
+  --tint-amber-2: #ebb977;
+  --tint-peach: #ebcbad;
+  --tint-red: #ebc9bc;
+  --tint-red-2: #ebafa5;
+  --tint-green: #c8dfcb;
+  --tint-green-2: #afdac0;
+  --tint-blue: #d0d9e6;
+  --tint-blue-2: #bacae5;
+  --tint-pink: #ebc5cd;
+  --tint-purple: #d7cadd;
+  --tint-silver: #dad8d4;
+  --tint-bronze: #e0c4a4;
+  --tint-grey: #cecfcd;
+  --tint-tan: #decaa3;
+  --tint-tan-2: #e3d3b2;
 
-  --code-bg: #10131e;
-  --code-ink: #eef1f8;
+  --rarity-common: #a1aab7;
+  --rarity-rare: #4984e5;
+  --rarity-epic: #9464e5;
+  --tier-2: #32bc7c;
+  --tier-3: #dba100;
+  --branch-a: #2dbaa5;
+  --branch-b: #d5438a;
+  --branch-a-line: #138171;
+  --branch-b-line: #a02761;
 
-  --abyss-bg: #130d1a;
-  --abyss-card: #241a30;
-  --abyss-card-2: #342644;
-  --abyss-line: #a97be0;
-  --abyss-text: #eadcff;
+  --code-bg: #2a2622;
+  --code-ink: #f5efe0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    color-scheme: dark;
+    color-scheme: light;
 
-    --bg: #1d2233;
-    --bg-2: #161a28;
-    --bg-3: #10131e;
-    --surface: #262c42;
-    --surface-2: #1a1f30;
-    --surface-hi: #323a55;
-    --bg-rgb: 29 34 51;
-    --surface-rgb: 38 44 66;
-    --grain-rgb: 58 69 104;
-    --hi-rgb: 220 230 255;
-    --hi-k: 0.18;
+    --bg: #e9e1cd;
+    --bg-2: #ddd4bd;
+    --bg-3: #cfc5ab;
+    --surface: #f5efe0;
+    --surface-2: #e2d9c3;
+    --surface-hi: #fbf6ea;
+    --bg-rgb: 233 225 205;
+    --surface-rgb: 245 239 224;
+    --grain-rgb: 194 184 158;
+    --hi-rgb: 255 250 236;
+    --hi-k: 0.85;
 
-    --ink: #eef1f8;
-    --ink-rgb: 238 241 248;
-    --ink-muted: rgba(238, 241, 248, 0.72);
-    --ink-faint: rgba(238, 241, 248, 0.16);
-    --inverse: #eef1f8;
-    --on-inverse: #1d2233;
-    --outline-ink: #0b0d15;
+    --ink: #2a2622;
+    --ink-rgb: 42 38 34;
+    --ink-muted: rgba(42, 38, 34, 0.78);
+    --ink-faint: rgba(42, 38, 34, 0.16);
+    --inverse: #2a2622;
+    --on-inverse: #f5efe0;
+    --outline-ink: #2a2622;
+    --ink-fixed: #2a2622;
 
-    --border: #cfd6ea;
-    --border-soft: rgba(238, 241, 248, 0.5);
-    --border-faint: rgba(238, 241, 248, 0.16);
-    --shadow-color: #0b0d15;
-    --shadow-rgb: 0 0 0;
-    --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.4);
-    --scrim: rgba(8, 10, 18, 0.74);
-    --icon-line: #eef1f8;
+    --border: #2a2622;
+    --border-soft: rgba(42, 38, 34, 0.6);
+    --border-faint: rgba(42, 38, 34, 0.16);
+    --shadow-color: #2a2622;
+    --shadow-rgb: 42 38 34;
+    --scrim: rgba(29, 22, 17, 0.6);
+    --icon-line: #2a2622;
 
-    --accent: #3f7df0;
-    --good: #23b07a;
-    --bad: #ff5a5f;
-    --red: #ff5a5f;
-    --focus: #eef1f8;
-    --focus-halo: #1d2233;
-    --good-text: #5fe0ae;
-    --good-text-strong: #7df0c2;
-    --bad-text: #ff9498;
-    --bad-text-strong: #ffabb0;
-    --warn-text: #ffb866;
-    --info-text: #a9c4ff;
-    --purple-text: #c9b6ff;
-    --gold-text: #ffd75e;
+    --accent: #2d68c9;
+    --good: #21a56e;
+    --bad: #f35455;
+    --warn: #f38e32;
+    --red: #f35455;
+    --red-l: #f38180;
+    --focus: #2a2622;
+    --focus-halo: #fbf6ea;
+    --good-text: #0e6343;
+    --good-text-strong: #0c5a3d;
+    --bad-text: #a8252c;
+    --bad-text-strong: #951b24;
+    --warn-text: #8b4300;
+    --info-text: #2351b3;
+    --purple-text: #6141b0;
+    --gold-text: #6d5200;
 
-    --pencil: #ffc933;
-    --pencil-hi: #ffd75e;
-    --gold-l: #ffdf70;
-    --sky: #9cc9ff;
-    --neutral: #6f7a96;
+    --pencil: #f3bc2e;
+    --pencil-hi: #f3c954;
+    --gold: #dba100;
+    --gold-l: #f3d165;
+    --gold-d: #957219;
+    --orange: #f38e32;
+    --pink: #f3869e;
+    --sky: #95bce5;
+    --cyan: #5ad2bb;
 
-    --tint-yellow: #4a4020;
-    --tint-yellow-2: #5c4e1c;
-    --tint-cream: #33374a;
-    --tint-amber: #544220;
-    --tint-amber-2: #5f3f1f;
-    --tint-peach: #55382e;
-    --tint-red: #4d2a30;
-    --tint-red-2: #66313a;
-    --tint-green: #1f4539;
-    --tint-green-2: #235043;
-    --tint-blue: #27365c;
-    --tint-blue-2: #2c4170;
-    --tint-pink: #54304a;
-    --tint-purple: #3a2f5c;
-    --tint-silver: #3a3f52;
-    --tint-bronze: #4d3a2b;
-    --tint-grey: #343a4e;
-    --tint-tan: #4f4434;
-    --tint-tan-2: #433c32;
+    --book: #d54d54;
+    --blue: #4984e5;
+    --navy: #2a3a80;
+    --purple: #744dc9;
+    --epic: #9464e5;
+    --magenta: #d5438a;
+    --neutral: #b0b4ba;
+    --legend-obst: #bfc1c5;
 
-    --branch-a-line: #4fe0d2;
-    --branch-b-line: #f06bb4;
+    --tint-yellow: #ebd9a3;
+    --tint-yellow-2: #ebcc73;
+    --tint-cream: #ebdfc7;
+    --tint-amber: #ebcd90;
+    --tint-amber-2: #ebb977;
+    --tint-peach: #ebcbad;
+    --tint-red: #ebc9bc;
+    --tint-red-2: #ebafa5;
+    --tint-green: #c8dfcb;
+    --tint-green-2: #afdac0;
+    --tint-blue: #d0d9e6;
+    --tint-blue-2: #bacae5;
+    --tint-pink: #ebc5cd;
+    --tint-purple: #d7cadd;
+    --tint-silver: #dad8d4;
+    --tint-bronze: #e0c4a4;
+    --tint-grey: #cecfcd;
+    --tint-tan: #decaa3;
+    --tint-tan-2: #e3d3b2;
 
-    --code-bg: #10131e;
-    --code-ink: #eef1f8;
+    --rarity-common: #a1aab7;
+    --rarity-rare: #4984e5;
+    --rarity-epic: #9464e5;
+    --tier-2: #32bc7c;
+    --tier-3: #dba100;
+    --branch-a: #2dbaa5;
+    --branch-b: #d5438a;
+    --branch-a-line: #138171;
+    --branch-b-line: #a02761;
 
-    --abyss-bg: #130d1a;
-    --abyss-card: #241a30;
-    --abyss-card-2: #342644;
-    --abyss-line: #a97be0;
-    --abyss-text: #eadcff;
+    --code-bg: #2a2622;
+    --code-ink: #f5efe0;
+  }
+}
+
+/*
+ * 台灯光晕：盖在整页最上面的一层静态渐变，中间不动，四周朝暗桌面的颜色（--desk-2）压暗。
+ * 不接收点击，不动（减少动态效果下也一样）。这是全站唯一允许的「软」渐变。
+ * 角上最深 0.2：再深的话边角的次要文字对比度会掉到 4.5:1 以下。
+ */
+:root[data-theme='dark']::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background-image: radial-gradient(
+    farthest-corner at 50% 42%,
+    rgb(29 22 17 / 0) 38%,
+    rgb(29 22 17 / 0.03) 52%,
+    rgb(29 22 17 / 0.07) 66%,
+    rgb(29 22 17 / 0.11) 78%,
+    rgb(29 22 17 / 0.155) 90%,
+    rgb(29 22 17 / 0.2) 100%
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    background-image: radial-gradient(
+      farthest-corner at 50% 42%,
+      rgb(29 22 17 / 0) 38%,
+      rgb(29 22 17 / 0.03) 52%,
+      rgb(29 22 17 / 0.07) 66%,
+      rgb(29 22 17 / 0.11) 78%,
+      rgb(29 22 17 / 0.155) 90%,
+      rgb(29 22 17 / 0.2) 100%
+    );
   }
 }

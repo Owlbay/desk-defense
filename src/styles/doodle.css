@@ -95,29 +95,28 @@
   --sticky: #fff3a6;
 }
 
+/* 深色 = 台灯下的纸（见 tokens.css）：暖色压暗的纸和格线，暗木桌面；排线阴影和浅色主题一样是墨色，不用另写 */
 :root[data-theme='dark'] {
-  --grid-line: #2b3350;
-  --grid-strong: #3a4568;
-  --pencil-line: #7f8cab;
-  --margin-line: #b85a66;
-  --desk-1: #141826;
-  --desk-2: #0f1119;
-  --hl: rgb(255 201 51 / 0.34);
-  --hatch: repeating-linear-gradient(-45deg, rgb(var(--ink-rgb) / 0.4) 0 1.5px, transparent 1.5px 5.5px);
-  --sticky: #5a5120;
+  --grid-line: #d6cdb6;
+  --grid-strong: #c2b89e;
+  --pencil-line: #85878c;
+  --margin-line: #e07a7a;
+  --desk-1: #2b211a;
+  --desk-2: #1d1611;
+  --hl: rgb(243 188 46 / 0.78);
+  --sticky: #ebd98a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --grid-line: #2b3350;
-    --grid-strong: #3a4568;
-    --pencil-line: #7f8cab;
-    --margin-line: #b85a66;
-    --desk-1: #141826;
-    --desk-2: #0f1119;
-    --hl: rgb(255 201 51 / 0.34);
-    --hatch: repeating-linear-gradient(-45deg, rgb(var(--ink-rgb) / 0.4) 0 1.5px, transparent 1.5px 5.5px);
-    --sticky: #5a5120;
+    --grid-line: #d6cdb6;
+    --grid-strong: #c2b89e;
+    --pencil-line: #85878c;
+    --margin-line: #e07a7a;
+    --desk-1: #2b211a;
+    --desk-2: #1d1611;
+    --hl: rgb(243 188 46 / 0.78);
+    --sticky: #ebd98a;
   }
 }
 

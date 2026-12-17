@@ -132,7 +132,8 @@ const SIZES = {
 };
 const THEMES = {
   light: { ink: '#26262f', blue: '#3b7df0', green: '#1fae76', red: '#ef4a50', hatchOpacity: 0.62 },
-  dark: { ink: '#cfd6ea', blue: '#7aaaff', green: '#5fe0ae', red: '#ff8085', hatchOpacity: 0.42 },
+  // 深色主题 = 台灯下的纸：仍是墨线，只是偏暖；蓝 / 绿 / 红压深到在纸面和各自的淡色底上都不低于 3:1
+  dark: { ink: '#2a2622', blue: '#3570cf', green: '#198657', red: '#cd3e41', hatchOpacity: 0.62 },
 };
 
 function vars(theme) {
