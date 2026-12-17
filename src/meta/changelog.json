@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-17",
+    "notes": {
+      "zh-CN": [
+        "清理了 11 张用不到的旧素材，游戏体积略微变小",
+        "iOS、Android 和桌面版应用换上涂鸦风的图标和启动画面（下次安装包更新后生效）"
+      ],
+      "zh-TW": [
+        "清理了 11 張用不到的舊素材，遊戲體積略微變小",
+        "iOS、Android 和桌面版應用程式換上塗鴉風的圖示和啟動畫面（下次安裝包更新後生效）"
+      ],
+      "en": [
+        "Removed 11 unused old images, making the game slightly smaller",
+        "The iOS, Android and desktop apps get doodle-style icons and launch screens (they take effect with the next app package update)"
+      ],
+      "ja": [
+        "使われていない古い画像 11 枚を削除し、ゲームのサイズが少し小さくなりました",
+        "iOS・Android・デスクトップ版アプリのアイコンと起動画面を落書き風に変更（次回のアプリ更新から反映されます）"
+      ]
+    }
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-15",
     "notes": {
